@@ -48,6 +48,8 @@ docker exec -i tako-pg psql -U tako -d tako -v ON_ERROR_STOP=1 -q < db/init.sql
 # docker exec -i tako-pg psql -U tako -d tako -v ON_ERROR_STOP=1 -q < db/migrations/2026-12-provider-keys.sql
 
 # 3) 网站（先打包再跑 jar）。供应商目录见 server/src/main/resources/provider-catalog.json，启动时同步到网关
+# 本地开发凭据放仓库根目录 .env（0600，不入库）：cp .env.example .env 后填 TAKO_GATEWAY_SETUP_TOKEN
+# （值是 Bifrost 启动环境里的 BIFROST_SETUP_TOKEN）；application.yml 会自动读取 .env
 cd server && mvn -B -q -DskipTests package && java -jar target/tako-server-0.1.0-SNAPSHOT.jar
 # 另开终端 →
 
