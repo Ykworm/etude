@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登录 · Tako-j</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body data-page="L-01" data-crumb="登录">
+<main id="content">
+  <div style="min-height:100vh; display:flex; align-items:center; justify-content:center; background:linear-gradient(160deg,#eef2fe 0%,#f5f6f8 45%,#fdf1e7 100%);">
+    <div style="width:400px;">
+      <!-- 品牌 -->
+      <div style="display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:24px;">
+        <div class="brand-mark" style="width:40px;height:40px;font-size:20px;border-radius:10px;">T</div>
+        <div>
+          <div style="font-size:20px;font-weight:700;line-height:1.2;">Tako-j</div>
+          <div class="small faint">企业 AI 工作搭子</div>
+        </div>
+      </div>
+
+      <div class="card" style="padding:28px;">
+        <div style="font-size:16px;font-weight:600;margin-bottom:18px;">登录企业控制台</div>
+
+        <div class="form-item">
+          <label class="form-label">账号 <span class="req">*</span></label>
+          <input class="form-input" id="login-account" name="account" data-required data-label="账号"
+                 placeholder="账号或邮箱" value="shenyizhou" autocomplete="off">
+          <div class="form-error"></div>
+        </div>
+        <div class="form-item">
+          <label class="form-label">密码 <span class="req">*</span></label>
+          <input class="form-input" id="login-password" name="password" type="password" data-required data-label="密码"
+                 placeholder="请输入密码" value="demo-1234" autocomplete="off">
+          <div class="form-error"></div>
+        </div>
+
+        <button class="btn btn-primary btn-lg btn-block" id="btn-password-login" style="margin-top:6px;">登 录</button>
+
+        <div style="display:flex;align-items:center;gap:12px;margin:18px 0;">
+          <div style="flex:1;height:1px;background:var(--c-border);"></div>
+          <span class="small faint">或使用以下方式登录</span>
+          <div style="flex:1;height:1px;background:var(--c-border);"></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <button class="btn btn-lg" id="btn-wecom" style="justify-content:center;">
+            <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M6 2.5C3.2 2.5 1 4.4 1 6.8c0 1.3.7 2.5 1.8 3.3L2.2 12l2-1c.5.2 1.1.3 1.8.3"/><path d="M6 2.5c2.8 0 5 1.9 5 4.3s-2.2 4.3-5 4.3"/><path d="M10.2 6.5c-2.5 0-4.5 1.7-4.5 3.8 0 .8.3 1.5.8 2.1l-.4 1.6 1.6-.8c.7.3 1.6.5 2.5.5 2.5 0 4.5-1.7 4.5-3.8s-2-3.9-4.5-3.9z"/></svg>
+            企业微信
+          </button>
+          <button class="btn btn-lg" id="btn-feishu" style="justify-content:center;">
+            <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M2 6l6-3.5v11L2 6z"/><path d="M8 6.5l6-2.5v6l-6 3V6.5z"/></svg>
+            飞书
+          </button>
+        </div>
+
+        <div id="demo-accounts" style="margin-top:16px;"></div>
+
+        <div style="margin-top:16px;">
+          <div class="small faint" style="margin-bottom:8px;">直接以某个身份进去（顶栏也能随时切）</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button class="btn" data-as="platform">平台运营 · 企业列表</button>
+            <button class="btn" data-as="owner">主管理员 · 企业控制台</button>
+            <button class="btn" data-as="deputy">副管理员 · 不能任命</button>
+            <button class="btn" data-as="member">普通成员 · 只有「我的」</button>
+          </div>
+          <div style="text-align:center;margin-top:12px;">
+            <a href="overview.html" style="font-size:12px;">先看看这个原型一共有哪些页面 →</a>
+          </div>
+        </div>
+
+        <div class="form-hint" style="margin-top:16px;text-align:center;">
+          原型说明：账号密码进入是<b>主管理员</b>；企业微信 / 飞书进入是<b>普通成员</b>。<br>
+          进入后可在顶栏随时切换四种身份。
+        </div>
+      </div>
+
+      <div class="small faint" style="text-align:center;margin-top:16px;">
+        登录即代表同意企业策略 · 本页为演示原型，任意输入均可登录
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="data/mock.js"></script>
+<script src="assets/layout.js"></script>
+<script src="assets/app.js"></script>
+<script>
+/* 登录页：不带左侧导航（layout.js 虽会渲染外壳，但本页内容自绘成居中卡片；
+   严格说 L-01 是独立页，下面用 CSS 把外壳隐藏，保持纯净）。 */
+(function () {
+  // 登录页隐藏左侧导航与顶栏，只保留内容
+  var style = document.createElement('style');
+  style.textContent = '.sidebar,.topbar,.crumbbar{display:none!important}';
+  document.head.appendChild(style);
+
+  function loginAs(role) {
+    var p = MOCK.demoUsers[role];
+    TakoSession.set({ role: p.role, userId: p.userId, enterpriseId: p.enterpriseId, name: p.name });
+    var target = role === 'member' ? 'me/m-01-my-projects.html'
+      : (role === 'platform' ? 'platform/p-01-enterprises.html' : 'admin/a-01-home.html');
+    location.href = target;
+  }
+
+  document.getElementById('btn-password-login').addEventListener('click', function () {
+    var root = document.getElementById('content');
+    var res = Tako.validateForm(root);
+    if (!res.ok) { Tako.toast(res.errors[0].message, 'warning'); return; }
+    // 原型不校验密码：账号密码登录一律进入主管理员
+    loginAs('owner');
+  });
+  document.getElementById('login-password').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') document.getElementById('btn-password-login').click();
+  });
+  document.getElementById('btn-wecom').addEventListener('click', function () { loginAs('member'); });
+  document.getElementById('btn-feishu').addEventListener('click', function () { loginAs('member'); });
+
+  // 四个身份的直达入口：免得登进来只看到「我的」三页，以为原型就这么点东西
+  document.querySelectorAll('[data-as]').forEach(function (b) {
+    b.addEventListener('click', function () { loginAs(b.getAttribute('data-as')); });
+  });
+
+  // 本次浏览里刚开通的企业：可以直接用它新建的主管理员账号登录（流程 1 的收尾）
+  (function renderDemoAccounts() {
+    var box = document.getElementById('demo-accounts');
+    var d = Tako.demo.read();
+    var ents = (d.enterprises || []).slice().reverse();
+    var members = d.members || [];
+    if (!ents.length) { box.innerHTML = ''; return; }
+    var rows = ents.map(function (e) {
+      var owner = members.filter(function (m) { return m.enterpriseId === e.id && m.role === 'owner'; })[0];
+      if (!owner) return '';
+      return '<button class="btn btn-block" style="margin-bottom:8px; justify-content:space-between;" data-demo-user="' +
+        Tako.esc(owner.id) + '" data-demo-ent="' + Tako.esc(e.id) + '" data-demo-name="' + Tako.esc(owner.name) + '">' +
+        '<span>用「' + Tako.esc(e.name) + '」的主管理员登录</span>' +
+        '<span class="small faint">' + Tako.esc(owner.name) + ' · ' + Tako.esc(owner.account) + '</span></button>';
+    }).join('');
+    if (!rows) { box.innerHTML = ''; return; }
+    box.innerHTML = '<div class="small faint" style="margin-bottom:8px;">本次刚开通的企业（演示）</div>' + rows;
+    box.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-demo-user]');
+      if (!btn) return;
+      TakoSession.set({
+        role: 'owner',
+        userId: btn.getAttribute('data-demo-user'),
+        enterpriseId: btn.getAttribute('data-demo-ent'),
+        name: btn.getAttribute('data-demo-name')
+      });
+      location.href = 'admin/a-01-home.html';
+    });
+  })();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>组件示例 · Tako-j 原型</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body data-page="_components" data-crumb="组件示例（不在菜单里）">
+<main id="content">
+  <div class="page-head">
+    <div>
+      <div class="page-title">组件示例</div>
+      <div class="page-desc">做页面时从这里复制。每个组件：上面是可运行的示例，下面是「怎么用」（函数名、参数、返回值）。代码见 assets/app.js。</div>
+    </div>
+  </div>
+
+  <div class="toc">
+    <a href="#c-table">1 表格</a><a href="#c-form">2 表单校验</a><a href="#c-modal">3 弹窗</a><a href="#c-drawer">4 抽屉</a>
+    <a href="#c-tabs">5 标签页</a><a href="#c-policy">6 策略卡片</a><a href="#c-roster">7 名单选择器</a><a href="#c-status">8 状态标签</a>
+    <a href="#c-stat">9 统计卡与趋势图</a><a href="#c-empty">10 空状态与无权限</a><a href="#c-tokens">附 设计变量</a><a href="#c-role">附 身份判断</a>
+  </div>
+
+  <!-- 1 表格 -->
+  <div class="doc-section" id="c-table">
+    <div class="doc-head"><h2>1. 表格（搜索、筛选、分页、行内操作）</h2><span class="doc-anchor">Tako.table</span></div>
+    <div class="doc-note">所有列表页的基础。传列定义和数据数组，自带搜索框、下拉筛选、分页和空状态。行内操作就是在 columns 里加一个 render 返回按钮的列。</div>
+    <div class="demo-area"><div id="demo-table"></div></div>
+    <div class="doc-code"><b>const tbl = Tako.table(mount, {</b>
+  columns: [ { key:'name', title:'姓名', width:'20%',
+              render: row => '&lt;b&gt;' + Tako.esc(row.name) + '&lt;/b&gt;' },   // render 返回 HTML，返回 undefined 则显示 row[key]
+             { key:'ops', title:'操作', align:'right', render: row =>
+              '&lt;button class="link-btn" data-id="'+row.id+'"&gt;停用&lt;/button&gt;' } ],
+  data: MOCK.members,
+  search: { placeholder:'搜索姓名/账号', keys:['name','account'] },   // 可省
+  filters: [ { key:'deptId', label:'部门', options:[{value:'D-1001',label:'研发部'}] } ],  // 可省
+  pageSize: 10,                                      // 默认 10
+  onRowClick: row => Tako.toast('点了 ' + row.name)  // 可省，点按钮/链接不触发
+<b>}</b>
+tbl.update(newData)   // 数据变了重画（保留搜索筛选条件，回到第 1 页）
+tbl.getFiltered()     // 当前筛选+搜索后的行
+tbl.toolsSlot         // 工具栏右侧 DOM，放「添加成员」这类页面级按钮：tbl.toolsSlot.appendChild(btn)</div>
+  </div>
+
+  <!-- 2 表单 -->
+  <div class="doc-section" id="c-form">
+    <div class="doc-head"><h2>2. 表单和校验提示</h2><span class="doc-anchor">Tako.validateForm / clearFormErrors</span></div>
+    <div class="doc-note">校验规则写在 input 的 data 属性上，报错文案自动落到 .form-error。点「校验一下」看效果。</div>
+    <div class="demo-area" style="max-width:640px;">
+      <div id="demo-form">
+        <div class="form-grid">
+          <div class="form-item"><label class="form-label">姓名 <span class="req">*</span></label>
+            <input class="form-input" name="name" data-required data-label="姓名" placeholder="必填"><div class="form-error"></div></div>
+          <div class="form-item"><label class="form-label">邮箱</label>
+            <input class="form-input" name="email" data-type="email" data-label="邮箱" placeholder="选填，填了就查格式"><div class="form-error"></div></div>
+          <div class="form-item"><label class="form-label">账号</label>
+            <input class="form-input" name="account" data-pattern="^[a-zA-Z][a-zA-Z0-9._-]*$" data-label="账号" placeholder="字母开头"><div class="form-error"></div></div>
+          <div class="form-item"><label class="form-label">备注</label>
+            <input class="form-input" name="note" data-minlen="6" data-label="备注" placeholder="最少 6 个字符"><div class="form-error"></div></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button class="btn btn-primary" id="btn-validate">校验一下</button>
+        <button class="btn" id="btn-clear-err">清掉提示</button>
+      </div>
+    </div>
+    <div class="doc-code"><b>const res = Tako.validateForm(rootEl)</b>  // → { ok: true|false, errors:[{name,message}] }
+// 规则写在控件上：data-required 必填；data-type="email"；data-minlen="6"；data-pattern="正则"
+// 控件要带 data-label（报错文案用）；.form-item 里放一个 .form-error 接收文案
+<b>Tako.clearFormErrors(rootEl)</b>            // 清掉所有 .is-error 和文案</div>
+  </div>
+
+  <!-- 3 弹窗 -->
+  <div class="doc-section" id="c-modal">
+    <div class="doc-head"><h2>3. 弹窗（确认 / 表单）</h2><span class="doc-anchor">Tako.confirm / Tako.modal</span></div>
+    <div class="doc-note">确认弹窗返回 Promise，适合停用、删除这类二次确认。表单弹窗用 Tako.modal 自己拼内容，成员页的「添加成员」是完整例子。</div>
+    <div class="demo-area">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-danger-plain" id="btn-confirm-danger">危险确认（停用成员）</button>
+        <button class="btn" id="btn-confirm-info">普通确认（轮换 Key）</button>
+        <button class="btn btn-primary" id="btn-form-modal">表单弹窗</button>
+      </div>
+    </div>
+    <div class="doc-code"><b>Tako.confirm({</b> title, message, sub,      // sub 是灰色小字，可选
+              confirmText:'确认停用', cancelText:'取消',
+              danger:true,   // true=红色按钮；或 tone:'info'|'warn'|'danger'
+              width:440 <b>}).then(ok =&gt; { if (ok) ... })</b>
+
+<b>const m = Tako.modal({</b> title:'标题', width:520,
+             content: domOrHtml,        // 节点或 HTML 字符串；表单弹窗在这里放 .form-item
+             footer: null,              // 不传默认「取消/确定」；null 不渲染底部
+             confirmText:'确定', onClose: fn <b>})</b>
+m.body / m.foot     // DOM，给「确定」绑自己的逻辑：m.foot.querySelector('[data-ok]').addEventListener(...)
+m.close()           // 关掉（点遮罩、ESC、取消也关）</div>
+  </div>
+
+  <!-- 4 抽屉 -->
+  <div class="doc-section" id="c-drawer">
+    <div class="doc-head"><h2>4. 抽屉</h2><span class="doc-anchor">Tako.drawer</span></div>
+    <div class="doc-note">从右侧滑出，适合详情查看。成员页点行打开的「成员详情」就是它。</div>
+    <div class="demo-area"><button class="btn btn-primary" id="btn-drawer">打开抽屉</button></div>
+    <div class="doc-code"><b>const d = Tako.drawer({</b> title:'成员详情', width:460,   // 默认 480
+            content: domOrHtml,
+            footer: '&lt;button class="btn" data-close&gt;关闭&lt;/button&gt;...'  // 可省
+          <b>})</b>
+d.el / d.overlay / d.close()   // data-close 的按钮自动绑关闭</div>
+  </div>
+
+  <!-- 5 标签页 -->
+  <div class="doc-section" id="c-tabs">
+    <div class="doc-head"><h2>5. 标签页</h2><span class="doc-anchor">Tako.tabs</span></div>
+    <div class="doc-note">切换时才渲染对应内容，省事且天然支持每页独立初始化。添加成员弹窗、项目详情在用。</div>
+    <div class="demo-area" style="max-width:640px;"><div id="demo-tabs"></div></div>
+    <div class="doc-code"><b>const tp = Tako.tabs(mount, [</b>
+  { key:'manual', label:'手动添加', render: el =&gt; el.appendChild(myFormEl) },
+  { key:'import', label:'批量导入', render: el =&gt; ... }
+<b>], { initial:'manual', onChange: key =&gt; {} })</b>
+tp.setActive('import')   // 手动切
+tp.activeKey             // 当前 key</div>
+  </div>
+
+  <!-- 6 策略卡片 -->
+  <div class="doc-section" id="c-policy">
+    <div class="doc-head"><h2>6. 策略卡片（四选一）</h2><span class="doc-anchor">Tako.policyCard</span></div>
+    <div class="doc-note">功能开关的标配。选「仅名单内」或「名单外可用」会自动展开名单选择器。点下面的卡片试试。</div>
+    <div class="demo-area" style="max-width:860px;"><div id="demo-policy"></div></div>
+    <div class="doc-code"><b>const pc = Tako.policyCard(mount, {</b>
+  value: 'none',             // 初始值：'all' | 'whitelist' | 'blacklist' | 'none'
+  roster: { departments: MOCK.departments, members: MOCK.help.entMembers('E-1001'),
+            value: { departments:['D-1001'], members:['M-1004'] } },  // 配了才显示名单区
+  onChange: (value, rosterValue) =&gt; ...
+<b>})</b>
+pc.value → 'whitelist'      // 读当前策略
+pc.rosterValue → { departments:[...], members:[...] }
+pc.value = 'all'            // 程序赋值</div>
+  </div>
+
+  <!-- 7 名单选择器 -->
+  <div class="doc-section" id="c-roster">
+    <div class="doc-head"><h2>7. 名单选择器（部门 / 成员）</h2><span class="doc-anchor">Tako.rosterPicker</span></div>
+    <div class="doc-note">左待选右已选，带搜索；部门一栏勾选即整部门入选。模型可见范围、策略名单都用它。</div>
+    <div class="demo-area" style="max-width:860px;"><div id="demo-roster"></div></div>
+    <div class="doc-code"><b>const rp = Tako.rosterPicker(mount, {</b>
+  departments: MOCK.departments,
+  members: MOCK.help.entMembers('E-1001'),   // 已停用成员自动隐藏
+  value: { departments:['D-1002'], members:['M-1004'] },
+  onChange: v =&gt; ...            // v = { departments:[...], members:[...] }
+<b>})</b>
+rp.value / rp.value = {...}    // 读写选中值，成员编号按 deptId 分组展示</div>
+  </div>
+
+  <!-- 8 状态标签 -->
+  <div class="doc-section" id="c-status">
+    <div class="doc-head"><h2>8. 状态标签</h2><span class="doc-anchor">Tako.statusTag / Tako.badge</span></div>
+    <div class="doc-note">业务状态 → 颜色的映射集中在 Tako.STATUS_TONE，别在页面里自己挑颜色。</div>
+    <div class="demo-area">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;" id="demo-status"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;" id="demo-status2"></div>
+    </div>
+    <div class="doc-code"><b>Tako.statusTag(row.status)</b>      // '正常'→绿、'停用中'→黄、'失败'→红……查表自动配色
+<b>Tako.badge('自定义文案', 'success')</b>  // tone: success|warning|danger|info|primary|neutral
+                                      // 第 3 参 false 不显示圆点</div>
+  </div>
+
+  <!-- 9 统计卡与趋势图 -->
+  <div class="doc-section" id="c-stat">
+    <div class="doc-head"><h2>9. 统计卡片与趋势图</h2><span class="doc-anchor">Tako.statCard / trendChart / sparkline</span></div>
+    <div class="doc-note">图表是内联 SVG 字符串，没有图表库。趋势图带网格、面积、最大值点；sparkline 用于小空间。</div>
+    <div class="demo-area">
+      <div class="stat-grid" id="demo-stats"></div>
+      <div style="margin-top:16px;" id="demo-chart"></div>
+    </div>
+    <div class="doc-code"><b>Tako.statCard({</b> label:'成员数', value:'12', unit:'人', hint:'正常 11 · 停用 1', hintTone:'trend-up' <b>})</b>  // → HTML 字符串
+
+<b>Tako.trendChart(valuesArray, {</b> width:720, height:200, color:'var(--c-primary)',
+               labels:['11-24',...,'12-23'],   // 与 values 等长，只画首/中/尾三个
+               yFormat: v =&gt; Tako.fmtNumber(v)  // 可省 <b>})</b>  // → SVG 字符串
+
+<b>Tako.sparkline(values, {</b> width:120, height:36 <b>})</b>            // → SVG 字符串</div>
+  </div>
+
+  <!-- 10 空状态与无权限 -->
+  <div class="doc-section" id="c-empty">
+    <div class="doc-head"><h2>10. 空状态与无权限提示</h2><span class="doc-anchor">Tako.empty / Tako.noPermission</span></div>
+    <div class="doc-note">列表页筛选无结果时表格组件已内置空状态；这里两个是整块用的场景（页面级无数据、成员身份打开管理页）。</div>
+    <div class="demo-area">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div style="border:1px solid var(--c-border);border-radius:10px;" id="demo-empty"></div>
+        <div id="demo-noperm"></div>
+      </div>
+    </div>
+    <div class="doc-code"><b>Tako.empty({</b> icon:'inbox', title:'暂无数据', description:'说明文字', actionText:'去添加' <b>})</b>
+// actionText 有值时会带一个 data-empty-action 按钮，自己绑事件
+<b>Tako.noPermission({</b> title:'没有查看权限', description:'这一页只有主管理员和副管理员能看。' <b>})</b>
+// 页面开头的标准写法：if (!Tako.hasRole('owner','deputy')) { mount.innerHTML = Tako.noPermission(); return; }</div>
+  </div>
+
+  <!-- 附：设计变量 -->
+  <div class="doc-section" id="c-tokens">
+    <div class="doc-head"><h2>附：设计变量（CSS 变量）</h2><span class="doc-anchor">app.css :root</span></div>
+    <div class="doc-note">颜色、间距、圆角、字号全在 :root。页面里写样式优先用变量，别写死色值。</div>
+    <div class="demo-area">
+      <div style="display:flex;gap:14px;flex-wrap:wrap;">
+        <div style="text-align:center;"><div style="width:72px;height:44px;border-radius:8px;background:var(--c-primary);"></div><div class="small faint">--c-primary</div></div>
+        <div style="text-align:center;"><div style="width:72px;height:44px;border-radius:8px;background:var(--c-success);"></div><div class="small faint">--c-success</div></div>
+        <div style="text-align:center;"><div style="width:72px;height:44px;border-radius:8px;background:var(--c-warning);"></div><div class="small faint">--c-warning</div></div>
+        <div style="text-align:center;"><div style="width:72px;height:44px;border-radius:8px;background:var(--c-danger);"></div><div class="small faint">--c-danger</div></div>
+        <div style="text-align:center;"><div style="width:72px;height:44px;border-radius:8px;background:var(--c-text);"></div><div class="small faint">--c-text</div></div>
+        <div style="text-align:center;"><div style="width:72px;height:44px;border-radius:8px;background:var(--c-text-2);"></div><div class="small faint">--c-text-2</div></div>
+        <div style="text-align:center;"><div style="width:72px;height:44px;border-radius:8px;background:var(--c-text-3);"></div><div class="small faint">--c-text-3</div></div>
+        <div style="text-align:center;"><div style="width:72px;height:44px;border-radius:8px;background:var(--c-border);border:1px solid var(--c-border-2);"></div><div class="small faint">--c-border</div></div>
+        <div style="text-align:center;"><div style="width:72px;height:44px;border-radius:8px;background:var(--c-bg);border:1px solid var(--c-border);"></div><div class="small faint">--c-bg</div></div>
+        <div style="text-align:center;"><div style="width:72px;height:44px;border-radius:8px;background:var(--c-primary-bg);border:1px solid var(--c-primary-border);"></div><div class="small faint">--c-primary-bg</div></div>
+      </div>
+    </div>
+    <div class="doc-code">文字层级：正文 var(--fs-14) / 表格 13 / 辅助 var(--fs-12) / 页标题 var(--fs-20)
+圆角：--radius-s 4 / --radius-m 6 / --radius-l 10（卡片）
+图标：Tako.icon('名字', 尺寸)，可用名字见 app.js 的 ICONS：
+  search plus close check warn lock info ban refresh download upload doc folder
+  user users key task arrow edit chart list settings shield log home book spark
+  robot inbox enterprise play</div>
+  </div>
+
+  <!-- 附：身份判断 -->
+  <div class="doc-section" id="c-role">
+    <div class="doc-head"><h2>附：身份判断与权限演示</h2><span class="doc-anchor">Tako.hasRole / restrictOwner</span></div>
+    <div class="doc-note">身份存在 localStorage 的 tako.session，layout.js 已保证存在。四层：platform 平台运营 / owner 主管理员 / deputy 副管理员 / member 普通成员。用顶栏切换身份感受差异。</div>
+    <div class="demo-area">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <span class="small muted">当前身份：</span><span id="role-now"></span>
+        <button class="btn btn-primary" id="btn-owner-only">任命副管理员</button>
+        <span class="small faint">← 用 restrictOwner 包过：非主管理员点了弹提示</span>
+      </div>
+    </div>
+    <div class="doc-code"><b>Tako.session()</b>                 // { role, userId, enterpriseId, name }
+<b>Tako.hasRole('owner')</b>            // 当前是不是主管理员；hasRole('owner','deputy') 二选一
+<b>Tako.restrictOwner(btn, '只有主管理员能任命')</b>
+  // 非 owner 时：按钮禁用样式，点了弹 warning 提示；owner 时原样返回
+
+// 页面级权限的标准写法（写在 render 开头）：
+// if (!Tako.hasRole('owner', 'deputy')) { mount.innerHTML = Tako.noPermission(); return; }</div>
+  </div>
+</main>
+
+<script src="data/mock.js"></script>
+<script src="assets/layout.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  document.addEventListener('tako:ready', function () {
+    initTable(); initForm(); initModal(); initDrawer(); initTabs();
+    initPolicy(); initRoster(); initStatus(); initStat(); initEmpty(); initRole();
+  });
+
+  /* 1 表格 */
+  function initTable() {
+    var btn = Tako.el('<button class="btn btn-primary">' + Tako.icon('plus', 14) + '新增一行（update 示例）</button>');
+    btn.addEventListener('click', function () {
+      MOCK.members.push({ id: 'M-9999', name: '演示成员' + (MOCK.members.length - 11), account: 'demo.member', deptId: 'D-1001', role: 'member', status: '正常', vkey: { status: '已开通' }, lastLoginAt: MOCK.FIXED_TODAY + ' 09:00' });
+      tbl.update(MOCK.members.slice(0, 12));
+    });
+    var tbl = Tako.table(document.getElementById('demo-table'), {
+      data: MOCK.members.slice(0, 12),
+      pageSize: 5,
+      search: { placeholder: '搜索姓名 / 账号', keys: ['name', 'account'] },
+      filters: [
+        { key: 'deptId', label: '部门', options: MOCK.departments.map(function (d) { return { value: d.id, label: d.name }; }) },
+        { key: 'status', label: '状态', options: [{ value: '正常', label: '正常' }, { value: '停用中', label: '停用中' }, { value: '已停用', label: '已停用' }] }
+      ],
+      columns: [
+        { key: 'name', title: '姓名', width: '18%', render: function (m) { return '<div class="cell-user"><div class="avatar">' + Tako.esc(m.name.charAt(0)) + '</div><div class="cell-main">' + Tako.esc(m.name) + '</div></div>'; } },
+        { key: 'account', title: '账号', render: function (m) { return '<span class="mono">' + Tako.esc(m.account) + '</span>'; } },
+        { key: 'deptId', title: '部门', render: function (m) { return Tako.esc(MOCK.help.deptName(m.deptId)); } },
+        { key: 'status', title: '状态', render: function (m) { return Tako.statusTag(m.status); } },
+        { key: 'ops', title: '操作', align: 'right', render: function (m) { return '<button class="link-btn" onclick="Tako.toast(\'演示行内操作：' + Tako.esc(m.name) + '\')">操作</button>'; } }
+      ],
+      onRowClick: function (row) { Tako.toast('点了行：' + row.name, 'info'); }
+    });
+    tbl.toolsSlot.appendChild(btn);
+  }
+
+  /* 2 表单 */
+  function initForm() {
+    document.getElementById('btn-validate').addEventListener('click', function () {
+      var res = Tako.validateForm(document.getElementById('demo-form'));
+      Tako.toast(res.ok ? '校验通过' : res.errors[0].message, res.ok ? 'success' : 'warning');
+    });
+    document.getElementById('btn-clear-err').addEventListener('click', function () {
+      Tako.clearFormErrors(document.getElementById('demo-form'));
+    });
+  }
+
+  /* 3 弹窗 */
+  function initModal() {
+    document.getElementById('btn-confirm-danger').addEventListener('click', function () {
+      Tako.confirm({
+        title: '停用成员「吴倩文」？',
+        message: '停用后该成员立即无法登录，也无法再调用模型。',
+        sub: '确认后状态变为「停用中」，删除虚拟 Key 后变成「已停用」。',
+        confirmText: '确认停用', danger: true
+      }).then(function (ok) { if (ok) Tako.toast('演示：已确认停用', 'success'); });
+    });
+    document.getElementById('btn-confirm-info').addEventListener('click', function () {
+      Tako.confirm({
+        title: '轮换虚拟 Key？', message: '旧 Key 立即失效。', sub: 'Key 名：bf-E1001-M1004',
+        confirmText: '轮换', tone: 'info'
+      }).then(function (ok) { if (ok) Tako.toast('演示：已轮换', 'success'); });
+    });
+    document.getElementById('btn-form-modal').addEventListener('click', function () {
+      var m = Tako.modal({
+        title: '表单弹窗示例', width: 520,
+        content: '<div class="form-item"><label class="form-label">名称 <span class="req">*</span></label><input class="form-input" name="n" data-required data-label="名称"><div class="form-error"></div></div>',
+        confirmText: '保存'
+      });
+      m.foot.querySelector('[data-ok]').addEventListener('click', function () {
+        var res = Tako.validateForm(m.body);
+        if (!res.ok) return;
+        m.close(); Tako.toast('演示：已保存', 'success');
+      });
+    });
+  }
+
+  /* 4 抽屉 */
+  function initDrawer() {
+    document.getElementById('btn-drawer').addEventListener('click', function () {
+      Tako.drawer({
+        title: '抽屉示例', width: 460,
+        content: '<div class="desc-list">' +
+          '<div class="desc-label">用途</div><div class="desc-value">详情查看，成员页点行打开的就是这个</div>' +
+          '<div class="desc-label">宽度</div><div class="desc-value">width 参数控制，默认 480</div></div>',
+        footer: '<button class="btn" data-close>关闭</button><button class="btn btn-primary" onclick="Tako.toast(\'演示：底部操作\')">底部操作</button>'
+      });
+    });
+  }
+
+  /* 5 标签页 */
+  function initTabs() {
+    var box = document.createElement('div'); box.style.minHeight = '80px';
+    Tako.tabs(document.getElementById('demo-tabs'), [
+      { key: 'a', label: '第一个', render: function (el) { el.innerHTML = '<div class="muted">第一个标签的内容，切换时才渲染。</div>'; } },
+      { key: 'b', label: '第二个', render: function (el) { el.innerHTML = '<div class="muted">第二个标签的内容。</div>'; } }
+    ]);
+  }
+
+  /* 6 策略卡片 */
+  function initPolicy() {
+    Tako.policyCard(document.getElementById('demo-policy'), {
+      value: 'whitelist',
+      roster: { departments: MOCK.departments, members: MOCK.help.entMembers('E-1001'), value: { departments: ['D-1001'], members: ['M-1004'] } },
+      onChange: function (v, roster) {
+        Tako.toast('策略=' + v + '，名单：部门 ' + roster.departments.length + ' 个、成员 ' + roster.members.length + ' 名', 'info');
+      }
+    });
+  }
+
+  /* 7 名单选择器 */
+  function initRoster() {
+    Tako.rosterPicker(document.getElementById('demo-roster'), {
+      departments: MOCK.departments,
+      members: MOCK.help.entMembers('E-1001'),
+      value: { departments: ['D-1002'], members: [] },
+      onChange: function () { /* 示例不提示，免得吵 */ }
+    });
+  }
+
+  /* 8 状态标签 */
+  function initStatus() {
+    var group1 = ['正常', '停用中', '已停用', '已开通', '运行中', '启动中', '完成', '失败'];
+    var group2 = ['允许所有成员', '仅名单内可用', '名单外可用', '禁止所有成员', '主管理员', '副管理员', '普通成员', '负责人', '只读'];
+    document.getElementById('demo-status').innerHTML = group1.map(Tako.statusTag).join(' ');
+    document.getElementById('demo-status2').innerHTML = group2.map(Tako.statusTag).join(' ');
+  }
+
+  /* 9 统计卡与趋势图 */
+  function initStat() {
+    var usage = MOCK.usage;
+    document.getElementById('demo-stats').innerHTML =
+      Tako.statCard({ label: '成员数', value: '12', unit: '人', hint: '正常 11 · 停用中 1' }) +
+      Tako.statCard({ label: '今日模型调用', value: Tako.fmtNumber(usage.today.calls), unit: '次', hint: '较昨日 +5%', hintTone: 'trend-up' }) +
+      Tako.statCard({ label: '本月令牌', value: Tako.fmtTokens(usage.today.tokens * 28), unit: '', hint: '部门额度剩余 62%', hintTone: 'trend-down' });
+    var labels = usage.dates.map(function (d) { return d.slice(5); });
+    document.getElementById('demo-chart').innerHTML = Tako.trendChart(
+      usage.byMember['M-1004'].map(function (s) { return s.calls; }),
+      { width: 900, height: 220, labels: labels }
+    );
+  }
+
+  /* 10 空状态与无权限 */
+  function initEmpty() {
+    document.getElementById('demo-empty').innerHTML = Tako.empty({ title: '还没有项目', description: '建一个项目，把成员和文档放进来', actionText: '新建项目' });
+    document.querySelector('#demo-empty [data-empty-action]').addEventListener('click', function () { Tako.toast('演示：新建项目', 'info'); });
+    document.getElementById('demo-noperm').innerHTML = Tako.noPermission();
+  }
+
+  /* 附：身份 */
+  function initRole() {
+    var now = Tako.session();
+    document.getElementById('role-now').innerHTML = Tako.badge(TakoSession.roleLabel(), 'primary');
+    var btn = document.getElementById('btn-owner-only');
+    btn.addEventListener('click', function () {
+      // restrictOwner 会在非 owner 时拦截，这里只有 owner 能走到
+      Tako.toast('演示：任命成功（当前是主管理员）', 'success');
+    });
+    Tako.restrictOwner(btn, '只有主管理员能任命');
+  }
+})();
+</script>
+</body>
+</html>

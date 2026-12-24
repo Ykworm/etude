@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>首页 · Tako-j 企业控制台</title>
+<link rel="stylesheet" href="../assets/app.css">
+</head>
+<body data-page="A-01">
+<main id="content">
+  <div class="page-head">
+    <div>
+      <div class="page-title">概览</div>
+      <div class="page-desc" id="home-updated">数据更新于 —</div>
+    </div>
+  </div>
+  <div id="home-body"></div>
+</main>
+
+<script src="../data/mock.js"></script>
+<script src="../assets/layout.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+(function () {
+  document.addEventListener('tako:ready', render);
+
+  function render() {
+    var session = Tako.session();
+    var root = document.getElementById('home-body');
+
+    // 权限演示：普通成员直接打开这一页时给无权限提示
+    if (!Tako.hasRole('owner', 'deputy')) {
+      root.innerHTML = Tako.noPermission();
+      return;
+    }
+
+    var ent = MOCK.help.ent(session.enterpriseId) || MOCK.enterprises[0];
+    var members = MOCK.help.entMembers(ent.id);
+    var normalCount = members.filter(function (m) { return m.status === '正常'; }).length;
+    var disabledCount = members.length - normalCount;
+    // 只算本企业的项目：刚开通的企业还没有项目，页面不能崩
+    var entMemberIds = members.map(function (m) { return m.id; });
+    var inEnt = function (ids) {
+      return (ids || []).some(function (id) { return entMemberIds.indexOf(id) >= 0; });
+    };
+    var projects = MOCK.projects.filter(function (p) {
+      return entMemberIds.indexOf(p.leadId) >= 0 || inEnt(p.memberIds);
+    });
+    var docs = MOCK.documents.filter(function (d) {
+      var p = MOCK.help.project(d.projectId);
+      return p && p.status === '进行中' && projects.indexOf(p) >= 0;
+    });
+    var usage = MOCK.usage;
+    // 这个企业还没有用量数据时（刚开通的企业），趋势按 0 画
+    var emptySeries = (usage.dates || []).map(function (d) { return { date: d, calls: 0, tokens: 0 }; });
+    var seriesSrc = members.length && usage.byMember[members[0].id] ? usage.byMember[members[0].id] : emptySeries;
+    var series = seriesSrc.map(function (_, i) {
+      return members.reduce(function (a, m) {
+        var s = usage.byMember[m.id];
+        return a + (s && s[i] ? s[i].calls : 0);
+      }, 0);
+    });
+    var tokenSeries = seriesSrc.map(function (_, i) {
+      return members.reduce(function (a, m) {
+        var s = usage.byMember[m.id];
+        return a + (s && s[i] ? s[i].tokens : 0);
+      }, 0);
+    });
+    // 今日 / 昨日：只算本企业成员的
+    var sumLast = function (offset) {
+      return members.reduce(function (a, m) {
+        var s = usage.byMember[m.id];
+        if (!s || !s.length) return a;
+        var idx = s.length - 1 - offset;
+        return a + (s[idx] ? s[idx].calls : 0);
+      }, 0);
+    };
+    var todayCalls = sumLast(0);
+    var yesterdayCalls = sumLast(1);
+    var delta = yesterdayCalls ? Math.round((todayCalls - yesterdayCalls) / yesterdayCalls * 100) : 0;
+    var deltaTxt = (delta >= 0 ? '较昨日 +'+delta+'%' : '较昨日 '+delta+'%');
+
+    document.getElementById('home-updated').textContent = '数据更新于 ' + MOCK.FIXED_TODAY + ' 10:05';
+
+    root.innerHTML = [
+      /* 企业信息 */
+      '<div class="card">' +
+        '<div class="card-head"><div><div class="card-title">' + Tako.esc(ent.name) + ' ' + Tako.statusTag(ent.status) + '</div>' +
+        '<div class="card-sub">企业编号 ' + ent.id + ' · 开通于 ' + ent.createdAt + '</div></div>' +
+        '<button class="btn" data-go="admin/a-21-settings.html">' + Tako.icon('settings', 14) + '企业设置</button></div>' +
+        '<div class="kv-grid">' +
+          '<div><div class="kv-label">主管理员</div><div class="kv-value">' + Tako.esc(ent.ownerName) + '</div></div>' +
+          '<div><div class="kv-label">部门数</div><div class="kv-value">' + MOCK.help.entDepts(ent.id).length + ' 个</div></div>' +
+          '<div><div class="kv-label">进行中的项目</div><div class="kv-value">' + projects.length + ' 个 · 在线文档 ' + docs.length + ' 份</div></div>' +
+        '</div>' +
+      '</div>',
+
+      /* 三个统计卡 */
+      '<div class="stat-grid" style="margin-top:16px;">' +
+        Tako.statCard({ label: '成员数', value: String(members.length), unit: '人',
+          hint: '正常 ' + normalCount + ' · 停用中 ' + disabledCount + ' <a data-go="admin/a-02-members.html">去管理</a>' }) +
+        Tako.statCard({ label: '项目数', value: String(projects.length), unit: '个',
+          hint: '在线文档 ' + docs.length + ' 份 <a data-go="admin/a-13-projects.html">查看项目</a>' }) +
+        Tako.statCard({ label: '今日模型调用', value: Tako.fmtNumber(todayCalls), unit: '次',
+          hint: deltaTxt + ' · 今日令牌 ' + Tako.fmtTokens(usage.today.tokens) + ' <a data-go="admin/a-19-usage.html">用量详情</a>' }) +
+      '</div>',
+
+      /* 用量趋势 */
+      '<div class="card">' +
+        '<div class="card-head"><div><div class="card-title">用量趋势</div><div class="card-sub">近 30 天（' + usage.dates[0] + ' 至 ' + usage.dates[29] + '）</div></div>' +
+        '<div class="seg" id="usage-seg">' +
+          '<button class="seg-btn is-active" data-series="calls">调用次数</button>' +
+          '<button class="seg-btn" data-series="tokens">令牌数</button>' +
+        '</div></div>' +
+        '<div id="trend-mount" class="chart-box"></div>' +
+      '</div>',
+
+      /* 四步快速指引 */
+      '<div class="card">' +
+        '<div class="card-head"><div><div class="card-title">快速指引</div><div class="card-sub">四步把企业用起来，点击卡片跳到对应页面</div></div></div>' +
+        '<div class="guide-grid">' +
+          guide(1, '添加成员', '手动添加或从企业微信、飞书同步组织架构', 'admin/a-02-members.html', '去添加成员') +
+          guide(2, '配置模型', '选择要开放的模型，设置可见范围、额度和限流', 'admin/a-08-models.html', '去配置模型') +
+          guide(3, '配置功能开关', '逐个功能选策略：允许所有、仅名单内、名单外、禁止', 'admin/a-11-feature-toggles.html', '去配置开关') +
+          guide(4, '建立项目', '建线上项目，指定负责人、成员和只读', 'admin/a-13-projects.html', '去建立项目') +
+        '</div>' +
+      '</div>'
+    ].join('');
+
+    // 趋势图（调用次数 / 令牌数 可切换）
+    var labels = usage.dates.map(function (d) { return d.slice(5); });
+    function drawChart(key) {
+      var vs = key === 'calls' ? series : tokenSeries;
+      document.getElementById('trend-mount').innerHTML = Tako.trendChart(vs, {
+        width: 1160, height: 220, labels: labels,
+        yFormat: key === 'calls' ? function (v) { return Tako.fmtNumber(v); } : function (v) { return Tako.fmtTokens(v); }
+      });
+    }
+    drawChart('calls');
+    document.getElementById('usage-seg').addEventListener('click', function (e) {
+      var btn = e.target.closest('.seg-btn');
+      if (!btn) return;
+      document.querySelectorAll('#usage-seg .seg-btn').forEach(function (b) { b.classList.remove('is-active'); });
+      btn.classList.add('is-active');
+      drawChart(btn.getAttribute('data-series'));
+    });
+
+    // 指引卡片与按钮跳转
+    root.querySelectorAll('[data-go]').forEach(function (a) {
+      a.addEventListener('click', function () { Tako.go(a.getAttribute('data-go')); });
+    });
+  }
+
+  function guide(num, title, desc, file, linkText) {
+    return '<a class="guide-card" data-go="' + file + '">' +
+      '<div class="guide-num">' + num + '</div>' +
+      '<div class="guide-title">' + title + '</div>' +
+      '<div class="guide-desc">' + Tako.esc(desc) + '</div>' +
+      '<div class="guide-link">' + linkText + ' ' + Tako.icon('arrow', 12) + '</div>' +
+      '</a>';
+  }
+})();
+</script>
+</body>
+</html>

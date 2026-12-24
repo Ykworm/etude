@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>开通企业 · Tako-j 平台后台</title>
+<link rel="stylesheet" href="../assets/app.css">
+<style>
+  .steps { display: flex; align-items: center; gap: 14px; }
+  .step { display: flex; align-items: center; gap: 10px; color: var(--c-text-3); }
+  .step-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 1px solid var(--c-border); background: var(--c-card);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600; flex: none;
+  }
+  .step-title { font-size: 14px; }
+  .step-sub { font-size: 12px; color: var(--c-text-3); margin-top: 1px; }
+  .step.is-active { color: var(--c-text); }
+  .step.is-active .step-num { background: var(--c-primary); border-color: var(--c-primary); color: #fff; }
+  .step.is-active .step-title { font-weight: 600; }
+  .step.is-done .step-num { background: var(--c-success-bg); border-color: var(--c-success-border); color: var(--c-success); }
+  .step.is-done .step-title { color: var(--c-text); font-weight: 600; }
+  .step-sep { flex: 1; height: 1px; background: var(--c-border); min-width: 40px; }
+  .review-row {
+    display: flex; align-items: flex-start; gap: 28px;
+    padding: 12px 14px; margin-bottom: 16px;
+    background: var(--c-bg); border: 1px dashed var(--c-border); border-radius: var(--radius-m);
+  }
+  .review-value { font-size: 14px; font-weight: 500; margin-top: 2px; }
+  .review-row .link-btn { margin-left: auto; }
+  .success-ic {
+    width: 44px; height: 44px; border-radius: 50%; flex: none;
+    background: var(--c-success-bg); color: var(--c-success);
+    display: flex; align-items: center; justify-content: center;
+  }
+</style>
+</head>
+<body data-page="P-02">
+<main id="content">
+  <div class="page-head">
+    <div>
+      <div class="page-title">开通企业</div>
+      <div class="page-desc">分两步完成：填写企业信息，再指定主管理员。开通后可让主管理员用账号密码登录企业控制台。</div>
+    </div>
+  </div>
+  <div id="p02-body"></div>
+</main>
+
+<script src="../data/mock.js"></script>
+<script src="../assets/layout.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+(function () {
+  document.addEventListener('tako:ready', init);
+
+  var root;
+  var state = {
+    step: 1,
+    name: '',
+    note: '',
+    ownerName: '',
+    ownerAccount: '',
+    ownerEmail: ''
+  };
+
+  function init() {
+    root = document.getElementById('p02-body');
+
+    // 权限守卫：平台后台只对平台运营开放
+    if (!Tako.hasRole('platform')) {
+      root.innerHTML = Tako.noPermission({
+        title: '没有操作权限',
+        description: '开通企业只有平台运营能操作。用顶栏的身份切换换成「平台运营」试试。'
+      });
+      return;
+    }
+    renderStep();
+  }
+
+  function renderStep() {
+    root.innerHTML =
+      '<div class="card" style="max-width:820px;">' +
+        '<div class="steps">' +
+          '<div class="step ' + (state.step === 1 ? 'is-active' : 'is-done') + '">' +
+            '<span class="step-num">' + (state.step === 2 ? Tako.icon('check', 14) : '1') + '</span>' +
+            '<div><div class="step-title">填写企业信息</div><div class="step-sub">企业名称与备注</div></div>' +
+          '</div>' +
+          '<div class="step-sep"></div>' +
+          '<div class="step ' + (state.step === 2 ? 'is-active' : '') + '">' +
+            '<span class="step-num">2</span>' +
+            '<div><div class="step-title">指定主管理员</div><div class="step-sub">姓名、账号、邮箱</div></div>' +
+          '</div>' +
+        '</div>' +
+        '<div id="step-form" style="margin-top:20px;"></div>' +
+      '</div>';
+
+    if (state.step === 1) renderStep1();
+    else renderStep2();
+  }
+
+  /* ---------- 第一步：企业信息 ---------- */
+  function renderStep1() {
+    var form = document.getElementById('step-form');
+    form.innerHTML =
+      '<div class="form-grid">' +
+        '<div class="form-item">' +
+          '<label class="form-label">企业名称 <span class="req">*</span></label>' +
+          '<input class="form-input" name="name" data-required data-minlen="2" data-label="企业名称" placeholder="例如：星云智造" value="' + Tako.esc(state.name) + '">' +
+          '<div class="form-error"></div>' +
+        '</div>' +
+        '<div class="form-item">' +
+          '<label class="form-label">企业编号</label>' +
+          '<div class="form-static">提交后自动生成（例如 E-1004）</div>' +
+        '</div>' +
+        '<div class="form-item" style="grid-column:1 / -1;">' +
+          '<label class="form-label">备注</label>' +
+          '<textarea class="form-textarea" name="note" data-label="备注" placeholder="选填，例如合同编号或开通说明">' + Tako.esc(state.note) + '</textarea>' +
+          '<div class="form-error"></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="form-hint">开通后企业状态为「刚开通」；主管理员登录企业控制台后可添加成员、配置模型与功能开关。</div>' +
+      '<div class="form-actions">' +
+        '<button class="btn" id="btn-cancel">返回企业列表</button>' +
+        '<button class="btn btn-primary" id="btn-next">下一步：指定主管理员</button>' +
+      '</div>';
+
+    form.querySelector('#btn-cancel').addEventListener('click', function () {
+      Tako.go('platform/p-01-enterprises.html');
+    });
+    form.querySelector('#btn-next').addEventListener('click', function () {
+      var res = Tako.validateForm(form);
+      if (!res.ok) { Tako.toast(res.errors[0].message, 'warning'); return; }
+      collectStep1();
+      state.step = 2;
+      renderStep();
+    });
+  }
+
+  function collectStep1() {
+    var form = document.getElementById('step-form');
+    state.name = form.querySelector('[name="name"]').value.trim();
+    state.note = form.querySelector('[name="note"]').value.trim();
+  }
+
+  /* ---------- 第二步：指定主管理员 ---------- */
+  function renderStep2() {
+    var form = document.getElementById('step-form');
+    form.innerHTML =
+      '<div class="review-row">' +
+        '<div><div class="kv-label">企业名称</div><div class="review-value">' + Tako.esc(state.name) + '</div></div>' +
+        '<div><div class="kv-label">备注</div><div class="review-value">' + Tako.esc(state.note || '未填写') + '</div></div>' +
+        '<button class="link-btn" id="btn-edit-step1">修改企业信息</button>' +
+      '</div>' +
+      '<div class="form-grid">' +
+        '<div class="form-item">' +
+          '<label class="form-label">姓名 <span class="req">*</span></label>' +
+          '<input class="form-input" name="ownerName" data-required data-label="姓名" placeholder="主管理员真实姓名" value="' + Tako.esc(state.ownerName) + '">' +
+          '<div class="form-error"></div>' +
+        '</div>' +
+        '<div class="form-item">' +
+          '<label class="form-label">账号 <span class="req">*</span></label>' +
+          '<input class="form-input" name="ownerAccount" data-required data-pattern="^[a-zA-Z][a-zA-Z0-9._-]*$" data-label="账号" placeholder="字母开头，如 weiziqian" value="' + Tako.esc(state.ownerAccount) + '">' +
+          '<div class="form-error"></div>' +
+        '</div>' +
+        '<div class="form-item" style="grid-column:1 / -1;">' +
+          '<label class="form-label">邮箱 <span class="req">*</span></label>' +
+          '<input class="form-input" name="ownerEmail" type="email" data-required data-type="email" data-label="邮箱" placeholder="用于接收开通通知和重置密码" value="' + Tako.esc(state.ownerEmail) + '">' +
+          '<div class="form-error"></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="form-hint">主管理员是企业的第一位用户，可以用账号密码登录企业控制台，可任命副管理员、添加成员并配置模型和功能开关。</div>' +
+      '<div class="form-actions">' +
+        '<button class="btn" id="btn-prev">上一步</button>' +
+        '<button class="btn btn-primary" id="btn-submit">完成开通</button>' +
+      '</div>';
+
+    form.querySelector('#btn-edit-step1').addEventListener('click', backToStep1);
+    form.querySelector('#btn-prev').addEventListener('click', backToStep1);
+    form.querySelector('#btn-submit').addEventListener('click', function () {
+      var res = Tako.validateForm(form);
+      if (!res.ok) { Tako.toast(res.errors[0].message, 'warning'); return; }
+      collectStep2();
+      var occupied = MOCK.members.some(function (m) { return m.account === state.ownerAccount; });
+      if (occupied) {
+        Tako.toast('账号「' + state.ownerAccount + '」已存在，请换一个账号', 'warning');
+        return;
+      }
+      submit();
+    });
+  }
+
+  function backToStep1() {
+    collectStep2();
+    state.step = 1;
+    renderStep();
+  }
+
+  function collectStep2() {
+    var form = document.getElementById('step-form');
+    state.ownerName = form.querySelector('[name="ownerName"]').value.trim();
+    state.ownerAccount = form.querySelector('[name="ownerAccount"]').value.trim();
+    state.ownerEmail = form.querySelector('[name="ownerEmail"]').value.trim();
+  }
+
+  function nextMemberId() {
+    var max = 0;
+    MOCK.members.forEach(function (m) {
+      var n = parseInt(String(m.id).replace(/^M-/, ''), 10);
+      if (n > max) max = n;
+    });
+    return 'M-' + (max + 1);
+  }
+
+  function submit() {
+    var maxEnt = 1000;
+    MOCK.enterprises.forEach(function (e) {
+      var n = parseInt(String(e.id).replace(/^E-/, ''), 10);
+      if (n > maxEnt) maxEnt = n;
+    });
+    var entId = 'E-' + (maxEnt + 1);
+    var memId = nextMemberId();
+
+    var ent = {
+      id: entId,
+      name: state.name,
+      status: '刚开通',
+      ownerName: state.ownerName,
+      adminAccount: state.ownerAccount,
+      memberCount: 1,
+      createdAt: MOCK.FIXED_TODAY,
+      note: state.note
+    };
+    MOCK.enterprises.push(ent);
+    var owner = {
+      id: memId,
+      enterpriseId: entId,
+      name: state.ownerName,
+      account: state.ownerAccount,
+      email: state.ownerEmail,
+      phone: '',
+      deptId: null,
+      role: 'owner',
+      status: '正常',
+      source: 'manual',
+      vkey: {
+        status: '已开通',
+        name: 'bf-' + entId.replace('-', '') + '-' + memId.replace('-', ''),
+        createdAt: MOCK.FIXED_TODAY,
+        expiresAt: '2027-06-23',
+        rotatedAt: null
+      },
+      lastLoginAt: null,
+      createdAt: MOCK.FIXED_TODAY
+    };
+    MOCK.members.push(owner);
+    // 存进「本次浏览的演示数据」：跳到企业列表或登录页时都还在，关掉标签页就没了
+    Tako.demo.addEnterprise(ent, owner);
+
+    Tako.toast('企业「' + state.name + '」已开通', 'success');
+    renderSuccess(ent);
+  }
+
+  function renderSuccess(ent) {
+    root.innerHTML =
+      '<div class="card" style="max-width:720px;">' +
+        '<div style="display:flex; align-items:center; gap:14px; margin-bottom:18px;">' +
+          '<div class="success-ic">' + Tako.icon('check', 22) + '</div>' +
+          '<div>' +
+            '<div class="card-title">企业已开通</div>' +
+            '<div class="card-sub">「' + Tako.esc(ent.name) + '」已创建，主管理员账号已就绪</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="desc-list">' +
+          '<div class="desc-label">企业名称</div><div class="desc-value">' + Tako.esc(ent.name) + ' ' + Tako.statusTag(ent.status) + '</div>' +
+          '<div class="desc-label">企业编号</div><div class="desc-value mono">' + Tako.esc(ent.id) + '</div>' +
+          '<div class="desc-label">开通时间</div><div class="desc-value">' + Tako.esc(ent.createdAt) + '</div>' +
+          '<div class="desc-label">主管理员</div><div class="desc-value">' + Tako.esc(ent.ownerName) + '</div>' +
+          '<div class="desc-label">登录账号</div><div class="desc-value mono">' + Tako.esc(ent.adminAccount) + '</div>' +
+          '<div class="desc-label">邮箱</div><div class="desc-value">' + Tako.esc(state.ownerEmail) + '</div>' +
+        '</div>' +
+        '<div style="display:flex; gap:10px; justify-content:flex-end; margin-top:20px;">' +
+          '<button class="btn" id="btn-back-list">返回企业列表</button>' +
+          '<button class="btn btn-primary" id="btn-go-login">' + Tako.icon('arrow', 14) + '去登录</button>' +
+        '</div>' +
+        '<div class="form-hint" style="margin-top:14px;">原型说明：跨页状态不保留，新开通的企业不会出现在企业列表里。点「去登录」会清除平台运营会话并打开登录页，用账号密码登录即进入主管理员首页。</div>' +
+      '</div>';
+
+    root.querySelector('#btn-back-list').addEventListener('click', function () {
+      Tako.go('platform/p-01-enterprises.html');
+    });
+    root.querySelector('#btn-go-login').addEventListener('click', function () {
+      if (window.TakoSession) TakoSession.clear();
+      Tako.go('login.html');
+    });
+  }
+})();
+</script>
+</body>
+</html>

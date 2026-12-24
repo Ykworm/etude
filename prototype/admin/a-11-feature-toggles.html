@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>功能开关 · Tako-j 企业控制台</title>
+<link rel="stylesheet" href="../assets/app.css">
+<style>
+  .policy-summary { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; padding: 12px 18px; }
+  .sum-item { display: inline-flex; align-items: center; gap: 4px; }
+  .sum-count { font-size: 12px; font-weight: 600; color: var(--c-text-2); }
+  .feat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 14px; }
+  .feat-card {
+    background: var(--c-card); border: 1px solid var(--c-border);
+    border-radius: var(--radius-l); box-shadow: var(--shadow-1);
+    padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .feat-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .feat-name { font-size: 15px; font-weight: 600; }
+  .feat-id { font-size: 12px; color: var(--c-text-3); margin-top: 2px; }
+  .feat-desc { font-size: 13px; color: var(--c-text-2); line-height: 1.6; }
+  .feat-roster { min-height: 44px; font-size: 12px; color: var(--c-text-2); }
+  .feat-roster-label { color: var(--c-text-3); margin-bottom: 6px; }
+  .feat-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .feat-chips .chip { padding: 0 10px; }
+  .feat-foot {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 2px; padding-top: 10px; border-top: 1px solid var(--c-border-2);
+  }
+</style>
+</head>
+<body data-page="A-11">
+<main id="content">
+  <div class="page-head">
+    <div>
+      <div class="page-title">功能开关</div>
+      <div class="page-desc">按功能配置客户端能力的使用策略：允许所有、仅名单内、名单外可用或禁止所有。每个功能默认禁止所有成员，操作只改内存数据，刷新后恢复。</div>
+    </div>
+  </div>
+  <div id="p11-body"></div>
+</main>
+
+<script src="../data/mock.js"></script>
+<script src="../assets/layout.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+(function () {
+  document.addEventListener('tako:ready', init);
+
+  var root, session;
+
+  var POLICY_BY_VALUE = {
+    all: '允许所有成员',
+    whitelist: '仅名单内可用',
+    blacklist: '名单外可用',
+    none: '禁止所有成员'
+  };
+  var VALUE_BY_POLICY = {
+    '允许所有成员': 'all',
+    '仅名单内可用': 'whitelist',
+    '名单外可用': 'blacklist',
+    '禁止所有成员': 'none'
+  };
+
+  function init() {
+    root = document.getElementById('p11-body');
+
+    // 权限守卫：企业控制台管理页只对主管理员、副管理员开放
+    if (!Tako.hasRole('owner', 'deputy')) {
+      root.innerHTML = Tako.noPermission();
+      return;
+    }
+
+    session = Tako.session();
+    render();
+  }
+
+  function render() {
+    var list = MOCK.featureToggles;
+    var counts = { all: 0, whitelist: 0, blacklist: 0, none: 0 };
+    list.forEach(function (t) {
+      var v = VALUE_BY_POLICY[t.policy] || 'none';
+      counts[v]++;
+    });
+
+    var cards = list.map(function (t) {
+      return '<div class="feat-card" data-id="' + Tako.esc(t.id) + '">' +
+        '<div class="feat-head">' +
+          '<div><div class="feat-name">' + Tako.esc(t.name) + '</div>' +
+          '<div class="feat-id mono">' + Tako.esc(t.id) + '</div></div>' +
+          Tako.statusTag(t.policy) +
+        '</div>' +
+        '<div class="feat-desc">' + Tako.esc(t.description) + '</div>' +
+        '<div class="feat-roster">' + rosterSummary(t) + '</div>' +
+        '<div class="feat-foot">' +
+          '<span class="small faint">更新于 ' + Tako.esc(t.updatedAt) + '</span>' +
+          '<button class="btn btn-sm" data-op="config" data-id="' + Tako.esc(t.id) + '">' + Tako.icon('edit', 13) + '配置策略</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    root.innerHTML =
+      '<div class="card policy-summary">' +
+        '<span class="small muted">共 ' + list.length + ' 个功能 · 默认禁止所有成员</span>' +
+        '<span style="display:flex; gap:14px; flex-wrap:wrap; margin-left:auto;">' +
+          sumItem('允许所有成员', counts.all) +
+          sumItem('仅名单内可用', counts.whitelist) +
+          sumItem('名单外可用', counts.blacklist) +
+          sumItem('禁止所有成员', counts.none) +
+        '</span>' +
+      '</div>' +
+      '<div class="feat-grid">' + cards + '</div>';
+  }
+
+  function sumItem(label, count) {
+    return '<span class="sum-item">' + Tako.statusTag(label) + '<span class="sum-count">' + count + '</span></span>';
+  }
+
+  function rosterSummary(t) {
+    if (t.policy === '允许所有成员') {
+      return '<span class="small muted">企业内全部成员都可以使用这个功能。</span>';
+    }
+    if (t.policy === '禁止所有成员') {
+      return '<span class="small muted">企业内全部成员都不可使用这个功能。</span>';
+    }
+    var r = t.roster || { departments: [], members: [] };
+    var total = r.departments.length + r.members.length;
+    var label = t.policy === '仅名单内可用'
+      ? '以下名单内可用：'
+      : '以下名单内不可用（名单外可用）：';
+    if (!total) return '<div class="feat-roster-label">' + label + '</div><span class="small faint">未选择名单</span>';
+
+    var chips = '';
+    r.departments.forEach(function (id) {
+      chips += '<span class="chip dept">' + Tako.icon('folder', 12) + Tako.esc(MOCK.help.deptName(id)) + '</span>';
+    });
+    r.members.forEach(function (id) {
+      chips += '<span class="chip">' + Tako.icon('user', 12) + Tako.esc(MOCK.help.memberName(id)) + '</span>';
+    });
+    return '<div class="feat-roster-label">' + label + '</div><div class="feat-chips">' + chips + '</div>';
+  }
+
+  function openPolicyModal(t) {
+    var depts = MOCK.help.entDepts(session.enterpriseId);
+    var members = MOCK.help.entMembers(session.enterpriseId);
+    var mount = document.createElement('div');
+
+    var modal = Tako.modal({
+      title: '修改「' + t.name + '」的策略',
+      width: 720,
+      content: mount,
+      confirmText: '保存策略'
+    });
+
+    var pc = Tako.policyCard(mount, {
+      value: VALUE_BY_POLICY[t.policy] || 'none',
+      roster: {
+        departments: depts,
+        members: members,
+        value: {
+          departments: ((t.roster && t.roster.departments) || []).slice(),
+          members: ((t.roster && t.roster.members) || []).slice()
+        }
+      }
+    });
+
+    modal.foot.querySelector('[data-ok]').addEventListener('click', function () {
+      var value = pc.value;
+      var rv = pc.rosterValue || { departments: [], members: [] };
+      var policy = POLICY_BY_VALUE[value] || '禁止所有成员';
+      var roster = null;
+      if (value === 'whitelist' || value === 'blacklist') {
+        if (!rv.departments.length && !rv.members.length) {
+          Tako.toast('请至少选择一个部门或成员', 'warning');
+          return;
+        }
+        roster = { departments: rv.departments.slice(), members: rv.members.slice() };
+      }
+      t.policy = policy;
+      t.roster = roster;
+      t.updatedAt = MOCK.FIXED_TODAY;
+      modal.close();
+      render();
+      Tako.toast('已保存「' + t.name + '」策略：' + policy, 'success');
+    });
+  }
+
+  // 配置按钮统一用事件委托
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-op="config"]');
+    if (!btn) return;
+    var id = btn.getAttribute('data-id');
+    var t = MOCK.featureToggles.filter(function (x) { return x.id === id; })[0];
+    if (t) openPolicyModal(t);
+  });
+})();
+</script>
+</body>
+</html>

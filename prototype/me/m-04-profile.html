@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>个人中心 · Tako-j 企业控制台</title>
+<link rel="stylesheet" href="../assets/app.css">
+<style>
+  /* M-04 个人中心页局部样式（只本页用，不放进公共 css） */
+  .pf-head { display: flex; align-items: center; gap: 14px; padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--c-border-2); }
+  .pf-avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--c-primary); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 600; flex: none; }
+  .pf-name { font-size: 16px; font-weight: 600; }
+  .pf-sub { font-size: 13px; color: var(--c-text-2); margin-top: 2px; }
+  .pf-kv-note { margin-top: 14px; font-size: 12px; color: var(--c-text-3); line-height: 1.7; }
+  .pf-login-row { display: flex; align-items: center; gap: 14px; border: 1px solid var(--c-border); border-radius: var(--radius-l); padding: 14px 16px; background: var(--c-card); }
+  .pf-login-row + .pf-login-row { margin-top: 10px; }
+  .pf-login-icon { width: 38px; height: 38px; border-radius: 10px; background: var(--c-primary-bg); color: var(--c-primary); display: flex; align-items: center; justify-content: center; flex: none; }
+  .pf-login-icon.off { background: var(--c-bg); color: var(--c-text-3); }
+  .pf-login-name { font-weight: 600; font-size: 14px; width: 96px; flex: none; }
+  .pf-login-main { flex: 1; min-width: 0; }
+  .pf-login-desc { font-size: 13px; color: var(--c-text); }
+  .pf-login-sub { font-size: 12px; color: var(--c-text-3); margin-top: 2px; }
+  .pf-login-state { display: flex; align-items: center; gap: 8px; flex: none; }
+  .pf-note { margin-top: 14px; font-size: 12px; color: var(--c-text-3); line-height: 1.7; }
+</style>
+</head>
+<body data-page="M-04">
+<main id="content">
+  <div class="page-head">
+    <div>
+      <div class="page-title">个人中心</div>
+      <div class="page-desc">我在当前企业下的身份信息和登录方式。身份资料由企业管理员维护，如需修改请联系管理员。</div>
+    </div>
+  </div>
+  <div id="pf-body"></div>
+</main>
+
+<script src="../data/mock.js"></script>
+<script src="../assets/layout.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+(function () {
+  document.addEventListener('tako:ready', init);
+
+  var SOURCE_LABEL = { manual: '手动添加', wecom: '企业微信同步', feishu: '飞书同步', import: '批量导入' };
+  var ROLE_LABEL = { owner: '主管理员', deputy: '副管理员', member: '普通成员' };
+
+  function init() {
+    var body = document.getElementById('pf-body');
+    // 事件委托只绑一次：按钮用 data-action 标记
+    body.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      var act = btn.getAttribute('data-action');
+      var me = currentMember();
+      if (act === 'edit-phone') openPhoneModal(me);
+      else if (act === 'edit-email') openEmailModal(me);
+      else if (act === 'pwd') openPwdModal(me);
+      else if (act === 'wecom') Tako.toast('演示：重新授权会跳转到企业微信扫码，这里只提示不跳转', 'info');
+    });
+    render();
+  }
+
+  function render() {
+    var body = document.getElementById('pf-body');
+
+    // 权限守卫：只有普通成员能看「我的」（个人中心也一样）
+    if (!Tako.hasRole('member')) {
+      body.innerHTML = Tako.noPermission({ title: '这是普通成员的页面', description: '这一页只有普通成员能看。用顶栏的身份切换切到普通成员（林知远）试试。' });
+      return;
+    }
+
+    var me = currentMember();
+    var ent = MOCK.help.ent(me.enterpriseId) || { name: '—' };
+    var deptName = MOCK.help.deptName(me.deptId);
+    var lm = {};
+    MOCK.loginMethods.forEach(function (m) { lm[m.id] = m; });
+
+    body.innerHTML = [
+      /* 身份信息 */
+      '<div class="card">' +
+        '<div class="card-head"><div><div class="card-title">身份信息</div>' +
+        '<div class="card-sub">你在当前登录企业下的身份资料，由企业管理员维护</div></div>' +
+        '<a class="btn btn-sm" href="m-03-my-usage.html">' + Tako.icon('chart', 14) + '查看我的用量</a></div>' +
+        '<div class="pf-head">' +
+          '<div class="pf-avatar">' + Tako.esc(me.name.charAt(0)) + '</div>' +
+          '<div><div class="pf-name">' + Tako.esc(me.name) + '</div>' +
+          '<div class="pf-sub">' + Tako.esc(ent.name) + ' · ' + Tako.esc(deptName) + ' · ' + Tako.esc(ROLE_LABEL[me.role] || me.role) + '</div></div>' +
+          '<div style="margin-left:auto;">' + Tako.statusTag(me.status) + '</div>' +
+        '</div>' +
+        '<div class="kv-grid">' +
+          kv('姓名', Tako.esc(me.name)) +
+          kv('成员编号', '<span class="mono">' + me.id + '</span>') +
+          kv('登录账号', '<span class="mono">' + Tako.esc(me.account) + '</span>') +
+          kv('来源', Tako.esc(SOURCE_LABEL[me.source] || me.source)) +
+          kv('邮箱', '<div class="mono" style="word-break:break-all;">' + Tako.esc(me.email) + '</div><button class="link-btn" data-action="edit-email" style="padding-left:0;">换绑</button>') +
+          kv('手机号', '<div class="mono">' + Tako.esc(me.phone) + '</div><button class="link-btn" data-action="edit-phone" style="padding-left:0;">更换</button>') +
+          kv('所属企业', Tako.esc(ent.name)) +
+          kv('部门', Tako.esc(deptName)) +
+          kv('企业角色', Tako.statusTag(ROLE_LABEL[me.role] || me.role)) +
+          kv('成员状态', Tako.statusTag(me.status)) +
+          kv('加入时间', Tako.esc(me.createdAt)) +
+          kv('最近登录', Tako.esc(me.lastLoginAt ? Tako.relativeTime(me.lastLoginAt) : '从未登录')) +
+        '</div>' +
+        '<div class="pf-kv-note">姓名、部门、企业角色、状态由企业管理员维护，如需修改请联系管理员。手机号和邮箱可在本页自行更换（原型里只改内存数据，刷新后恢复）。</div>' +
+      '</div>',
+
+      /* 登录信息 */
+      '<div class="card">' +
+        '<div class="card-head"><div><div class="card-title">登录信息</div>' +
+        '<div class="card-sub">你可以通过已启用的登录方式登录当前账号；登录方式由企业管理员在「登录与同步」里统一开关</div></div>' +
+        '<span class="small faint">虚拟 Key：' + Tako.statusTag(me.vkey.status) + '</span></div>' +
+        loginRow('password', lm.password, me) +
+        loginRow('wecom', lm.wecom, me) +
+        loginRow('feishu', lm.feishu, me) +
+        '<div class="pf-note">登录用户名不可自行修改；忘记密码走邮箱重置。企业微信和飞书的绑定来自组织架构同步，个人不能单独解绑。</div>' +
+      '</div>'
+    ].join('');
+  }
+
+  function kv(label, valueHtml) {
+    return '<div><div class="kv-label">' + Tako.esc(label) + '</div><div class="kv-value">' + valueHtml + '</div></div>';
+  }
+
+  function loginRow(id, m, me) {
+    if (!m) return '';
+    var iconName = id === 'password' ? 'key' : id === 'wecom' ? 'users' : 'user';
+    var enabled = !!m.enabled;
+    var isBound = id === 'password' ? true : me.source === id;
+    var desc, sub, btn;
+    if (id === 'password') {
+      desc = '登录用户名 <span class="mono">' + Tako.esc(me.account) + '</span> · 密码：已设置';
+      sub = m.description || 'IAM 自带，忘记密码走邮箱重置';
+      btn = '<button class="btn btn-sm" data-action="pwd"' + (enabled ? '' : ' disabled') + '>' + (enabled ? '修改密码' : '未启用') + '</button>';
+    } else if (id === 'wecom') {
+      desc = '扫码登录，可同步组织架构';
+      sub = isBound ? '已绑定当前账号' : '未绑定当前账号';
+      btn = enabled
+        ? '<button class="btn btn-sm" data-action="wecom">重新授权</button>'
+        : '<button class="btn btn-sm" disabled>未启用</button>';
+    } else {
+      desc = '扫码登录，可同步组织架构';
+      sub = isBound ? '已绑定当前账号' : '未绑定当前账号';
+      btn = enabled
+        ? '<button class="btn btn-sm" data-action="wecom">重新授权</button>'
+        : '<button class="btn btn-sm" disabled>未启用</button>';
+    }
+    return '<div class="pf-login-row">' +
+      '<div class="pf-login-icon' + (enabled ? '' : ' off') + '">' + Tako.icon(iconName, 18) + '</div>' +
+      '<div class="pf-login-name">' + Tako.esc(m.name) + '</div>' +
+      '<div class="pf-login-main">' +
+        '<div class="pf-login-desc">' + desc + '</div>' +
+        '<div class="pf-login-sub">' + Tako.esc(sub) + (enabled ? '' : ' · 企业未开启这种登录方式') + '</div>' +
+      '</div>' +
+      '<div class="pf-login-state">' + Tako.statusTag(enabled ? '已启用' : '已停用') + btn + '</div>' +
+    '</div>';
+  }
+
+  function currentMember() {
+    var s = Tako.session();
+    return MOCK.help.member(s.userId) || MOCK.help.member(MOCK.demoUsers.member.userId);
+  }
+
+  /* ---------- 更换手机号 ---------- */
+  function openPhoneModal(me) {
+    var modal = Tako.modal({
+      title: '更换手机号',
+      width: 440,
+      content:
+        '<div class="form-item"><label class="form-label">当前手机号</label><div class="form-static mono">' + Tako.esc(me.phone) + '</div></div>' +
+        '<div class="form-item"><label class="form-label">新手机号 <span class="req">*</span></label>' +
+          '<input class="form-input" id="pf-phone" name="phone" value="' + Tako.esc(me.phone) + '" data-required data-label="手机号" data-pattern="^1[0-9]{2}[- ]?[0-9]{4}[- ]?[0-9]{4}$">' +
+          '<div class="form-error"></div><div class="form-hint">例如 138-0101-0004；更换后用于登录和找回密码。</div></div>',
+      confirmText: '保存'
+    });
+    modal.foot.querySelector('[data-ok]').addEventListener('click', function () {
+      var res = Tako.validateForm(modal.body);
+      if (!res.ok) { Tako.toast(res.errors[0].message, 'warning'); return; }
+      me.phone = modal.el.querySelector('#pf-phone').value.trim();
+      modal.close();
+      render();
+      Tako.toast('手机号已更换（演示：只改内存数据）', 'success');
+    });
+  }
+
+  /* ---------- 换绑邮箱 ---------- */
+  function openEmailModal(me) {
+    var modal = Tako.modal({
+      title: '换绑邮箱',
+      width: 440,
+      content:
+        '<div class="form-item"><label class="form-label">当前邮箱</label><div class="form-static mono">' + Tako.esc(me.email) + '</div></div>' +
+        '<div class="form-item"><label class="form-label">新邮箱 <span class="req">*</span></label>' +
+          '<input class="form-input" id="pf-email" name="email" value="' + Tako.esc(me.email) + '" data-required data-type="email" data-label="邮箱">' +
+          '<div class="form-error"></div><div class="form-hint">换绑后用于邮箱登录和密码重置。</div></div>',
+      confirmText: '保存'
+    });
+    modal.foot.querySelector('[data-ok]').addEventListener('click', function () {
+      var res = Tako.validateForm(modal.body);
+      if (!res.ok) { Tako.toast(res.errors[0].message, 'warning'); return; }
+      me.email = modal.el.querySelector('#pf-email').value.trim();
+      modal.close();
+      render();
+      Tako.toast('邮箱已换绑（演示：只改内存数据）', 'success');
+    });
+  }
+
+  /* ---------- 修改密码 ---------- */
+  function openPwdModal(me) {
+    var modal = Tako.modal({
+      title: '修改密码',
+      width: 440,
+      content:
+        '<div class="form-item"><label class="form-label">当前密码 <span class="req">*</span></label>' +
+          '<input class="form-input" id="pf-pwd-old" type="password" name="oldPwd" data-required data-label="当前密码" placeholder="输入当前登录密码">' +
+          '<div class="form-error"></div></div>' +
+        '<div class="form-item"><label class="form-label">新密码 <span class="req">*</span></label>' +
+          '<input class="form-input" id="pf-pwd-new" type="password" name="newPwd" data-required data-minlen="8" data-label="新密码" placeholder="至少 8 个字符">' +
+          '<div class="form-error"></div></div>' +
+        '<div class="form-item"><label class="form-label">确认新密码 <span class="req">*</span></label>' +
+          '<input class="form-input" id="pf-pwd-confirm" type="password" name="confirmPwd" data-required data-label="确认新密码" placeholder="再输入一次新密码">' +
+          '<div class="form-error"></div></div>' +
+        '<div class="form-hint">登录用户名 ' + Tako.esc(me.account) + ' 不可自行修改；修改密码只改演示数据，不会真正改登录凭据。</div>',
+      confirmText: '保存'
+    });
+    modal.foot.querySelector('[data-ok]').addEventListener('click', function () {
+      Tako.clearFormErrors(modal.body);
+      var res = Tako.validateForm(modal.body);
+      if (!res.ok) { Tako.toast(res.errors[0].message, 'warning'); return; }
+      var oldV = modal.el.querySelector('#pf-pwd-old').value;
+      var newV = modal.el.querySelector('#pf-pwd-new').value;
+      var cfmV = modal.el.querySelector('#pf-pwd-confirm').value;
+      if (newV === oldV) { Tako.toast('新密码不能和当前密码相同', 'warning'); return; }
+      if (newV !== cfmV) { Tako.toast('两次输入的新密码不一致', 'warning'); return; }
+      modal.close();
+      Tako.toast('密码已修改（演示：不会真正改登录凭据）', 'success');
+    });
+  }
+})();
+</script>
+</body>
+</html>

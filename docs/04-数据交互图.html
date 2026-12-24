@@ -1,0 +1,242 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Tako-j 数据交互图</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin:0; background:#f6f7f9; color:#1f2328;
+         font-family: "PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,sans-serif; }
+  .wrap { max-width:1690px; margin:0 auto; padding:28px 20px 60px; }
+  h1 { font-size:24px; margin:0 0 6px; }
+  .sub { color:#6b7280; font-size:13px; margin:0 0 22px; }
+  .card { background:#fff; border:1px solid #e3e6ec; border-radius:14px; padding:18px 18px 8px; margin-bottom:22px;
+          box-shadow:0 1px 2px rgba(16,24,40,.04); }
+  .card h2 { font-size:16px; margin:0 0 12px; }
+  .svgbox { overflow:auto; }
+  svg { max-width:100%; height:auto; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { border-bottom:1px solid #eceef2; padding:9px 10px; text-align:left; vertical-align:top; }
+  th { background:#f7f8fa; color:#4b5563; font-weight:600; white-space:nowrap; }
+  td:first-child { white-space:nowrap; font-weight:700; }
+  ul.notes { font-size:14px; line-height:1.75; padding-left:20px; margin:0 0 12px; }
+  .hint { font-size:12px; color:#8b929e; margin-top:6px; }
+</style></head><body><div class="wrap">
+<h1>Tako-j 数据交互图</h1>
+<p class="sub">方框 = 系统与组件 · 线上带圈数字 = 数据流向（编号与下方交互清单一致）</p>
+<div class="card"><div class="svgbox"><svg xmlns="http://www.w3.org/2000/svg" width="1690" viewBox="0 0 1690 1262" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif">
+<defs>
+<marker id="ah-site" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f6fb5"/></marker>
+<marker id="ah-gw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f8f5b"/></marker>
+<marker id="ah-edge" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d98f2b"/></marker>
+<marker id="ah-idp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2607a"/></marker>
+<marker id="ah-store" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7a7a86"/></marker>
+</defs>
+<rect width="1690" height="1262" fill="#ffffff"/>
+<text x="40" y="40" font-size="22" font-weight="700" fill="#1f2328">Tako-j · 系统与数据交互图</text>
+<text x="40" y="64" font-size="12.5" fill="#6b7280">实线 = 请求或同步调用 · 虚线 = 定时任务或内部读写 · 箭头方向 = 数据流向 · 圈内数字对应下方交互清单</text>
+<rect x="450" y="90" width="440" height="625" rx="14" fill="#eaf2fd" stroke="#2f6fb5" stroke-width="2"/>
+<text x="465" y="116" font-size="15" font-weight="700" fill="#1b4b86">网站（Java 21 · Spring Boot 3）</text>
+<text x="465" y="133" font-size="11" fill="#1b4b86" opacity="0.75">控制台 API · 协作 · 计量 · 审计</text>
+<rect x="980" y="90" width="320" height="380" rx="14" fill="#e9f7ef" stroke="#2f8f5b" stroke-width="2"/>
+<text x="995" y="116" font-size="15" font-weight="700" fill="#1f6b45">模型网关 Bifrost</text>
+<text x="995" y="133" font-size="11" fill="#1f6b45" opacity="0.75">额度 · 路由 · 审计</text>
+<rect x="465" y="560" width="410" height="66" rx="9" fill="#ffffff" stroke="#2f6fb5" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="479" y="586" font-size="12" fill="#39414f">对外接口统一挂在 /api/**，鉴权用 IAM 签发的访问令牌；</text>
+<text x="479" y="606" font-size="12" fill="#39414f">平台 / 管理员 / 成员三类身份的权限都在网站侧判定。</text>
+<text x="995" y="400" font-size="11" fill="#1f6b45">⑨ 模型请求从推理面进（客户端直连）</text>
+<text x="995" y="418" font-size="11" fill="#1f6b45">网关不存业务数据，供应商密钥只在这里</text>
+<text x="995" y="444" font-size="11" fill="#1f6b45">⑥ 建网关对象 · ⑦ 拉用量日志 · ⑧ 对账补偿</text>
+<rect x="40" y="90" width="250" height="75" rx="10" fill="#fdeef2" stroke="#c2607a" stroke-width="1.8"/>
+<text x="54" y="117" font-size="14" font-weight="700" fill="#8f3f56">企业微信 / 飞书 / LDAP</text>
+<text x="54" y="137" font-size="11.5" fill="#5b6472">组织架构同步 · 扫码登录</text>
+<rect x="40" y="195" width="250" height="120" rx="10" fill="#fff4e6" stroke="#d98f2b" stroke-width="1.8"/>
+<text x="54" y="222" font-size="14" font-weight="700" fill="#8a5a12">桌面客户端（DSH）</text>
+<text x="54" y="242" font-size="11.5" fill="#5b6472">员工电脑 · 本机任务</text>
+<text x="54" y="260" font-size="11.5" fill="#5b6472">本机文件 · 直连网关推理</text>
+<rect x="40" y="345" width="250" height="100" rx="10" fill="#fff4e6" stroke="#d98f2b" stroke-width="1.8"/>
+<text x="54" y="372" font-size="14" font-weight="700" fill="#8a5a12">员工浏览器</text>
+<text x="54" y="392" font-size="11.5" fill="#5b6472">企业控制台 19 页 + 「我的」4 页</text>
+<rect x="40" y="465" width="250" height="100" rx="10" fill="#fff4e6" stroke="#d98f2b" stroke-width="1.8"/>
+<text x="54" y="492" font-size="14" font-weight="700" fill="#8a5a12">平台运营浏览器</text>
+<text x="54" y="512" font-size="11.5" fill="#5b6472">平台后台 3 页</text>
+<rect x="465" y="140" width="200" height="70" rx="9" fill="#ffffff" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="478" y="166" font-size="13.5" font-weight="600" fill="#1b4b86">IAM 模块</text>
+<text x="478" y="186" font-size="11" fill="#5b6472">账号 · 租户 · 部门</text>
+<rect x="465" y="250" width="200" height="70" rx="9" fill="#ffffff" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="478" y="276" font-size="13.5" font-weight="600" fill="#1b4b86">在线文档服务</text>
+<text x="478" y="296" font-size="11" fill="#5b6472">Tiptap + Hocuspocus</text>
+<text x="478" y="316" font-size="11" fill="#5b6472">协作鉴权回调网站 IAM</text>
+<rect x="675" y="140" width="195" height="70" rx="9" fill="#ffffff" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="688" y="166" font-size="13.5" font-weight="600" fill="#1b4b86">技能 · 专家</text>
+<text x="688" y="186" font-size="11" fill="#5b6472">下发策略（黑名单优先）</text>
+<rect x="675" y="250" width="195" height="70" rx="9" fill="#ffffff" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="688" y="276" font-size="13.5" font-weight="600" fill="#1b4b86">策略与功能开关</text>
+<text x="688" y="296" font-size="11" fill="#5b6472">禁止 &gt; 需确认 &gt; 允许</text>
+<rect x="465" y="335" width="405" height="70" rx="9" fill="#ffffff" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="478" y="361" font-size="13.5" font-weight="600" fill="#1b4b86">计量与对账</text>
+<text x="478" y="381" font-size="11" fill="#5b6472">成员 · 部门 · 企业三维汇总 · 与网关核对</text>
+<rect x="465" y="420" width="410" height="60" rx="9" fill="#ffffff" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="478" y="446" font-size="13.5" font-weight="600" fill="#1b4b86">审计与日志</text>
+<text x="478" y="466" font-size="11" fill="#5b6472">登录 / 配置变更 / 模型调用 / 工具调用</text>
+<rect x="465" y="490" width="410" height="60" rx="9" fill="#ffffff" stroke="#2f6fb5" stroke-width="1.5"/>
+<text x="478" y="516" font-size="13.5" font-weight="600" fill="#1b4b86">对账与补偿任务（每 10 分钟）</text>
+<text x="478" y="536" font-size="11" fill="#5b6472">查残留 · 补状态 · 覆盖网关</text>
+<rect x="995" y="140" width="290" height="60" rx="9" fill="#ffffff" stroke="#2f8f5b" stroke-width="1.5"/>
+<text x="1008" y="166" font-size="13.5" font-weight="600" fill="#1f6b45">额度与限流</text>
+<text x="1008" y="186" font-size="11" fill="#5b6472">令牌窗口 1M · rpm · 模型可见范围</text>
+<rect x="995" y="210" width="290" height="90" rx="9" fill="#ffffff" stroke="#2f8f5b" stroke-width="1.5"/>
+<text x="1008" y="236" font-size="13.5" font-weight="600" fill="#1f6b45">管理面</text>
+<text x="1008" y="256" font-size="11" fill="#5b6472">/api/governance · /api/providers</text>
+<text x="1008" y="276" font-size="11" fill="#5b6472">/api/logs · /api/config</text>
+<rect x="995" y="310" width="290" height="60" rx="9" fill="#ffffff" stroke="#2f8f5b" stroke-width="1.5"/>
+<text x="1008" y="336" font-size="13.5" font-weight="600" fill="#1f6b45">推理面</text>
+<text x="1008" y="356" font-size="11" fill="#5b6472">/v1/... · /openai/... · 虚拟 Key sk-bf-*</text>
+<rect x="1360" y="290" width="260" height="120" rx="10" fill="#fdeef2" stroke="#c2607a" stroke-width="1.8"/>
+<text x="1374" y="317" font-size="14" font-weight="700" fill="#8f3f56">模型供应商</text>
+<text x="1374" y="337" font-size="11.5" fill="#5b6472">OpenAI · Anthropic</text>
+<text x="1374" y="355" font-size="11.5" fill="#5b6472">国产模型</text>
+<rect x="1342" y="430" width="280" height="70" rx="10" fill="#f1f2f6" stroke="#7a7a86" stroke-width="1.8"/>
+<text x="1356" y="457" font-size="14" font-weight="700" fill="#4b4b57">网关自有存储</text>
+<text x="1356" y="477" font-size="11.5" fill="#5b6472">config.db / logs.db</text>
+<rect x="450" y="755" width="180" height="100" rx="10" fill="#f1f2f6" stroke="#7a7a86" stroke-width="1.8"/>
+<text x="464" y="782" font-size="14" font-weight="700" fill="#4b4b57">PostgreSQL</text>
+<text x="464" y="802" font-size="11.5" fill="#5b6472">业务表 · 项目 · 文档</text>
+<text x="464" y="820" font-size="11.5" fill="#5b6472">写锁 · 额度投影 · 日志</text>
+<rect x="650" y="755" width="240" height="100" rx="10" fill="#f1f2f6" stroke="#7a7a86" stroke-width="1.8"/>
+<text x="664" y="782" font-size="14" font-weight="700" fill="#4b4b57">sa-token 令牌与会话</text>
+<text x="664" y="802" font-size="11.5" fill="#5b6472">网站进程内存</text>
+<text x="664" y="820" font-size="11.5" fill="#5b6472">（以后换 Redis）</text>
+<path d="M290 125 L450 125" fill="none" stroke="#2f6fb5" stroke-width="1.9" marker-end="url(#ah-site)"/>
+<circle cx="310" cy="125" r="11.5" fill="#2f6fb5" stroke="#ffffff" stroke-width="1.6"/>
+<text x="310" y="129.5" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+<text x="326" y="111" font-size="10.5" fill="#6b7280">组织架构</text>
+<path d="M290 215 L450 215" fill="none" stroke="#2f6fb5" stroke-width="1.9" marker-end="url(#ah-site)"/>
+<circle cx="310" cy="215" r="11.5" fill="#2f6fb5" stroke="#ffffff" stroke-width="1.6"/>
+<text x="310" y="219.5" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+<text x="326" y="201" font-size="10.5" fill="#6b7280">账号密码登录</text>
+<path d="M450 265 L290 265" fill="none" stroke="#2f6fb5" stroke-width="1.9" marker-end="url(#ah-site)"/>
+<circle cx="430" cy="265" r="11.5" fill="#2f6fb5" stroke="#ffffff" stroke-width="1.6"/>
+<text x="430" y="269.5" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+<text x="326" y="251" font-size="10.5" fill="#6b7280">bootstrap</text>
+<path d="M290 375 L450 375" fill="none" stroke="#2f6fb5" stroke-width="1.9" marker-end="url(#ah-site)"/>
+<circle cx="310" cy="375" r="11.5" fill="#2f6fb5" stroke="#ffffff" stroke-width="1.6"/>
+<text x="310" y="379.5" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
+<text x="326" y="361" font-size="10.5" fill="#6b7280">控制台读写</text>
+<path d="M290 515 L450 515" fill="none" stroke="#2f6fb5" stroke-width="1.9" marker-end="url(#ah-site)"/>
+<circle cx="310" cy="515" r="11.5" fill="#2f6fb5" stroke="#ffffff" stroke-width="1.6"/>
+<text x="310" y="519.5" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">5</text>
+<text x="326" y="501" font-size="10.5" fill="#6b7280">平台操作</text>
+<path d="M890 228 L995 228" fill="none" stroke="#2f8f5b" stroke-width="1.9" marker-end="url(#ah-gw)"/>
+<circle cx="910" cy="228" r="11.5" fill="#2f8f5b" stroke="#ffffff" stroke-width="1.6"/>
+<text x="910" y="232.5" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">6</text>
+<path d="M890 255 L995 255" fill="none" stroke="#2f8f5b" stroke-width="1.9" marker-end="url(#ah-gw)"/>
+<circle cx="910" cy="255" r="11.5" fill="#2f8f5b" stroke="#ffffff" stroke-width="1.6"/>
+<text x="910" y="259.5" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">7</text>
+<path d="M890 282 L995 282" fill="none" stroke="#2f8f5b" stroke-width="1.9" marker-end="url(#ah-gw)"/>
+<circle cx="910" cy="282" r="11.5" fill="#2f8f5b" stroke="#ffffff" stroke-width="1.6"/>
+<text x="910" y="286.5" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">8</text>
+<path d="M40 255 L26 255 L26 900 L1260 900 L1260 370" fill="none" stroke="#d98f2b" stroke-width="1.9" marker-end="url(#ah-edge)"/>
+<text x="430" y="884" font-size="10.5" fill="#6b7280">推理请求（虚拟 Key sk-bf-*）</text>
+<path d="M1285 340 L1360 340" fill="none" stroke="#d98f2b" stroke-width="1.9" marker-end="url(#ah-edge)"/>
+<circle cx="1305" cy="340" r="11.5" fill="#d98f2b" stroke="#ffffff" stroke-width="1.6"/>
+<text x="1305" y="344.5" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">10</text>
+<text x="1336" y="326" font-size="10.5" fill="#6b7280">转发</text>
+<path d="M290 425 L450 425" fill="none" stroke="#2f6fb5" stroke-width="1.9" marker-start="url(#ah-site)" marker-end="url(#ah-site)"/>
+<circle cx="310" cy="425" r="11.5" fill="#2f6fb5" stroke="#ffffff" stroke-width="1.6"/>
+<text x="310" y="429.5" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">11</text>
+<text x="326" y="411" font-size="10.5" fill="#6b7280">文档协作</text>
+<path d="M500 715 L500 755" fill="none" stroke="#2f6fb5" stroke-width="1.9" marker-end="url(#ah-site)"/>
+<circle cx="500" cy="735" r="11.5" fill="#2f6fb5" stroke="#ffffff" stroke-width="1.6"/>
+<text x="500" y="739.5" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">12</text>
+<text x="530" y="741" font-size="10.5" fill="#6b7280">业务写入</text>
+<path d="M740 715 L740 755" fill="none" stroke="#2f6fb5" stroke-width="1.9" marker-end="url(#ah-site)"/>
+<circle cx="740" cy="735" r="11.5" fill="#2f6fb5" stroke="#ffffff" stroke-width="1.6"/>
+<text x="740" y="739.5" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">13</text>
+<text x="770" y="741" font-size="10.5" fill="#6b7280">令牌会话</text>
+<path d="M1300 380 L1322 380 L1322 465 L1342 465" fill="none" stroke="#2f8f5b" stroke-width="1.9" marker-end="url(#ah-gw)"/>
+<circle cx="1320" cy="380" r="11.5" fill="#2f8f5b" stroke="#ffffff" stroke-width="1.6"/>
+<text x="1320" y="384.5" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">14</text>
+<text x="1344" y="418" font-size="10.5" fill="#6b7280">网关存储</text>
+<path d="M565 250 L565 210" fill="none" stroke="#2f6fb5" stroke-width="1.9" marker-end="url(#ah-site)"/>
+<circle cx="565" cy="230" r="11.5" fill="#2f6fb5" stroke="#ffffff" stroke-width="1.6"/>
+<text x="565" y="234.5" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">15</text>
+<text x="584" y="227" font-size="10.5" fill="#6b7280">权限判定回调 IAM</text>
+<circle cx="26" cy="800" r="11.5" fill="#d98f2b" stroke="#ffffff" stroke-width="1.6"/>
+<text x="26" y="804.5" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">9</text>
+<rect x="40" y="904" width="1610" height="318" rx="10" fill="#fbfbfd" stroke="#dcdfe6" stroke-width="1"/>
+<text x="58" y="924" font-size="13" font-weight="700" fill="#1f2328">交互清单（编号与图上圆圈一致）</text>
+<text x="58" y="956" font-size="12.5" font-weight="700" fill="#1f2328">①</text>
+<text x="78" y="956" font-size="12" fill="#39414f">企业微信 / 飞书 / LDAP → 网站 · IAM 模块：部门、成员、组织关系、用户身份</text>
+<text x="848" y="956" font-size="12.5" font-weight="700" fill="#1f2328">②</text>
+<text x="868" y="956" font-size="12" fill="#39414f">桌面客户端（DSH） → 网站 · IAM 模块：账号、密码</text>
+<text x="58" y="990" font-size="12.5" font-weight="700" fill="#1f2328">③</text>
+<text x="78" y="990" font-size="12" fill="#39414f">网站 · IAM 模块 → 桌面客户端（DSH）：企业策略、功能开关、模型可见范围、虚拟 Key、项目清单</text>
+<text x="848" y="990" font-size="12.5" font-weight="700" fill="#1f2328">④</text>
+<text x="868" y="990" font-size="12" fill="#39414f">员工浏览器 → 网站：页面数据、提交的操作</text>
+<text x="58" y="1024" font-size="12.5" font-weight="700" fill="#1f2328">⑤</text>
+<text x="78" y="1024" font-size="12" fill="#39414f">平台运营浏览器 → 网站：开通企业、更换主管理员、停用企业、设企业额度上限</text>
+<text x="848" y="1024" font-size="12.5" font-weight="700" fill="#1f2328">⑥</text>
+<text x="868" y="1024" font-size="12" fill="#39414f">网站 · IAM 模块 → 模型网关 · 管理面：Customer、Team、虚拟 Key 的创建 / 修改 / 删除</text>
+<text x="58" y="1058" font-size="12.5" font-weight="700" fill="#1f2328">⑦</text>
+<text x="78" y="1058" font-size="12" fill="#39414f">网站 · 计量与对账 → 模型网关 · 管理面：网关回传的用量日志</text>
+<text x="848" y="1058" font-size="12.5" font-weight="700" fill="#1f2328">⑧</text>
+<text x="868" y="1058" font-size="12" fill="#39414f">网站 · 对账与补偿任务 → 模型网关 · 管理面：双向：删掉无主的虚拟 Key、把额度覆盖回 IAM 口径</text>
+<text x="58" y="1092" font-size="12.5" font-weight="700" fill="#1f2328">⑨</text>
+<text x="78" y="1092" font-size="12" fill="#39414f">桌面客户端（DSH） → 模型网关 · 推理面：推理请求（模型、消息、参数）+ 虚拟 Key sk-bf-*</text>
+<text x="848" y="1092" font-size="12.5" font-weight="700" fill="#1f2328">⑩</text>
+<text x="868" y="1092" font-size="12" fill="#39414f">模型网关 · 推理面 → 模型供应商：用只存在网关里的供应商密钥转发</text>
+<text x="58" y="1126" font-size="12.5" font-weight="700" fill="#1f2328">⑪</text>
+<text x="78" y="1126" font-size="12" fill="#39414f">员工浏览器 → 网站 · 在线文档服务：协同编辑（块级同步、在线状态）</text>
+<text x="848" y="1126" font-size="12.5" font-weight="700" fill="#1f2328">⑫</text>
+<text x="868" y="1126" font-size="12" fill="#39414f">网站 → PostgreSQL：业务表（企业、成员、项目、文档、写锁、额度投影、日志）</text>
+<text x="58" y="1160" font-size="12.5" font-weight="700" fill="#1f2328">⑬</text>
+<text x="78" y="1160" font-size="12" fill="#39414f">网站 → sa-token 令牌与会话：访问令牌与会话</text>
+<text x="848" y="1160" font-size="12.5" font-weight="700" fill="#1f2328">⑭</text>
+<text x="868" y="1160" font-size="12" fill="#39414f">模型网关 → 网关自有存储：config.db（配置）、logs.db（用量日志）</text>
+<text x="58" y="1194" font-size="12.5" font-weight="700" fill="#1f2328">⑮</text>
+<text x="78" y="1194" font-size="12" fill="#39414f">在线文档服务 → 网站 · IAM 模块：员工访问令牌 + 文档编号</text>
+</svg></div></div>
+<div class="card"><h2>交互清单</h2><table><thead><tr><th>编号</th><th>起点</th><th>终点</th><th>什么时候发生</th><th>传的是什么数据</th><th>接口 / 位置</th></tr></thead><tbody>
+<tr><td>①</td><td>企业微信 / 飞书 / LDAP</td><td>网站 · IAM 模块</td><td>组织架构变动时定时同步；用户扫码时回调</td><td>部门、成员、组织关系、用户身份</td><td>企业微信 / 飞书开放接口、LDAP 协议 → members / departments 表</td></tr>
+<tr><td>②</td><td>桌面客户端（DSH）</td><td>网站 · IAM 模块</td><td>用户在客户端登录</td><td>账号、密码</td><td>POST /api/auth/login → 访问令牌 + 刷新令牌</td></tr>
+<tr><td>③</td><td>网站 · IAM 模块</td><td>桌面客户端（DSH）</td><td>登录成功后客户端拉一次</td><td>企业策略、功能开关、模型可见范围、虚拟 Key、项目清单</td><td>GET /api/client/bootstrap（虚拟 Key 明文仅此一次）</td></tr>
+<tr><td>④</td><td>员工浏览器</td><td>网站</td><td>打开控制台任意页面并操作</td><td>页面数据、提交的操作</td><td>/api/tenants/** 与 /api/me/** 共 19 页 + 「我的」4 页的读写</td></tr>
+<tr><td>⑤</td><td>平台运营浏览器</td><td>网站</td><td>平台运营动作</td><td>开通企业、更换主管理员、停用企业、设企业额度上限</td><td>/api/platform/tenants/**、/api/platform/enterprises/{tenantId}/gateway</td></tr>
+<tr><td>⑥</td><td>网站 · IAM 模块</td><td>模型网关 · 管理面</td><td>企业开通、成员/部门/额度变更后</td><td>Customer、Team、虚拟 Key 的创建 / 修改 / 删除</td><td>POST /api/governance/customers|teams|virtual-keys、POST /api/governance/virtual-keys/{id}/rotate</td></tr>
+<tr><td>⑦</td><td>网站 · 计量与对账</td><td>模型网关 · 管理面</td><td>每日定时拉取 + 控制台「立即对账」</td><td>网关回传的用量日志</td><td>GET /api/logs（按时间窗分页拉取）</td></tr>
+<tr><td>⑧</td><td>网站 · 对账与补偿任务</td><td>模型网关 · 管理面</td><td>每 10 分钟一次</td><td>双向：删掉无主的虚拟 Key、把额度覆盖回 IAM 口径</td><td>GET /api/governance/virtual-keys、PUT .../rate_limit</td></tr>
+<tr><td>⑨</td><td>桌面客户端（DSH）</td><td>模型网关 · 推理面</td><td>每一次模型调用</td><td>推理请求（模型、消息、参数）+ 虚拟 Key sk-bf-*</td><td>POST /v1/chat/completions 等推理接口（直连网关，不经网站）</td></tr>
+<tr><td>⑩</td><td>模型网关 · 推理面</td><td>模型供应商</td><td>推理请求转发</td><td>用只存在网关里的供应商密钥转发</td><td>网关 → OpenAI / Anthropic / 国产模型</td></tr>
+<tr><td>⑪</td><td>员工浏览器</td><td>网站 · 在线文档服务</td><td>多人同时编辑同一份文档</td><td>协同编辑（块级同步、在线状态）</td><td>WebSocket / Hocuspocus 协作通道</td></tr>
+<tr><td>⑫</td><td>网站</td><td>PostgreSQL</td><td>每一次业务写入</td><td>业务表（企业、成员、项目、文档、写锁、额度投影、日志）</td><td>不存任务行，也不存 session_event 与会话事件（D28）</td></tr>
+<tr><td>⑬</td><td>网站</td><td>sa-token 令牌与会话</td><td>登录后每次请求</td><td>访问令牌与会话</td><td>网站进程内存（以后换 Redis）</td></tr>
+<tr><td>⑭</td><td>模型网关</td><td>网关自有存储</td><td>网关自身运行时</td><td>config.db（配置）、logs.db（用量日志）</td><td>网关内部实现，控制台不直接读它的库</td></tr>
+<tr><td>⑮</td><td>在线文档服务</td><td>网站 · IAM 模块</td><td>协作连接建立时判定能不能读、能不能写</td><td>员工访问令牌 + 文档编号</td><td>POST /api/internal/doc-permissions（判定结果按「员工 + 文档」缓存 30 秒，每次连接强制刷新）</td></tr>
+</tbody></table></div>
+<div class="card"><h2>组件清单</h2><table><thead><tr><th>所属系统</th><th>组件</th><th>它管什么</th><th>一句话说明</th></tr></thead><tbody>
+<tr><td>网站</td><td>IAM 模块</td><td>账号、租户、部门、登录、令牌</td><td>签发访问令牌；持有每个成员的虚拟 Key</td></tr>
+<tr><td>网站</td><td>在线文档服务</td><td>Tiptap + Hocuspocus</td><td>文档块、写锁、协作通道；协作连接的权限判定回调网站 IAM（⑮）</td></tr>
+<tr><td>网站</td><td>技能 · 专家</td><td>下发策略</td><td>把技能与专家下发给客户端；黑名单优先</td></tr>
+<tr><td>网站</td><td>策略与功能开关</td><td>禁止 > 需确认 > 允许</td><td>决定哪些动作需要人工确认</td></tr>
+<tr><td>网站</td><td>计量与对账</td><td>三维度汇总</td><td>按人 / 部门 / 企业汇总用量，与网关逐日核对</td></tr>
+<tr><td>网站</td><td>审计与日志</td><td>登录 / 配置变更 / 模型调用 / 工具调用</td><td>所有敏感动作留痕</td></tr>
+<tr><td>网站</td><td>对账与补偿任务</td><td>每 10 分钟</td><td>删网关残留、补成员状态、把额度覆盖回 IAM 口径</td></tr>
+<tr><td>网站</td><td>PostgreSQL</td><td>业务数据</td><td>业务表、项目与文档、写锁、额度投影、日志；不存任务行与会话事件</td></tr>
+<tr><td>网站</td><td>sa-token</td><td>令牌与会话</td><td>进程内存里的登录态</td></tr>
+<tr><td>模型网关</td><td>额度与限流</td><td>令牌窗口 1M · rpm · 模型目录 · 可见范围</td><td>月度令牌上限在这里生效</td></tr>
+<tr><td>模型网关</td><td>管理面</td><td>/api/governance/* · /api/providers/** · /api/logs · /api/config</td><td>网站侧用管理 API Key 调用</td></tr>
+<tr><td>模型网关</td><td>推理面</td><td>/v1/... · /openai/...</td><td>带虚拟 Key 的推理请求从这里进</td></tr>
+<tr><td>模型网关</td><td>网关自有存储</td><td>config.db / logs.db</td><td>网关的配置与用量日志</td></tr>
+<tr><td>外部</td><td>企业微信 / 飞书 / LDAP</td><td>组织架构同步 · 扫码登录</td><td>企业与成员的唯一来源</td></tr>
+<tr><td>外部</td><td>桌面客户端（DSH）</td><td>员工电脑上的执行端</td><td>本机任务、本机文件、直连网关</td></tr>
+<tr><td>外部</td><td>员工浏览器</td><td>控制台使用者</td><td>19 页企业控制台 + 4 页「我的」</td></tr>
+<tr><td>外部</td><td>平台运营浏览器</td><td>平台运营者</td><td>平台后台 3 页</td></tr>
+<tr><td>外部</td><td>模型供应商</td><td>OpenAI / Anthropic / 国产模型</td><td>只被网关调用，密钥只在网关侧</td></tr>
+</tbody></table></div>
+<div class="card"><h2>读图要点</h2><ul class="notes">
+<li><b>只有 ⑨ 绕过网站</b>：模型请求不经过网站转发。网站只把「虚拟 Key + 可见范围」下发给客户端，供应商密钥永远不出网关。</li>
+<li><b>任务与对话数据只在客户端本地</b>：第一版任务在员工电脑上跑：任务状态、会话事件、任务级用量都不经过网站，网站不存任务行、也没有任务接口（D28）。客户端和网站只打两处交道：② 登录、③ bootstrap；模型推理直连网关（⑨）。Agent 往在线文档领写锁、按块写入退到第二版（D34）。</li>
+<li><b>⑥⑦⑧ 只在服务端走</b>：控制台上的「企业额度」「立即对账」按钮，背后是网站调网关管理接口；浏览器拿不到网关的管理凭据。</li>
+<li><b>三套存储别混</b>：业务数据在 PostgreSQL（⑫），登录态在网站进程内存（⑬），网关的用量日志在网关自己的 logs.db（⑭）。</li>
+<li><b>⑮ 文档的权限判定在文档服务侧</b>：在线文档服务不自己存用户和项目角色：每次协作连接都在 onAuthenticate 钩子里回调网站的 IAM 判权限，只读项目成员被置为只读连接。网站是唯一事实来源，两边不做数据同步，所以成员停用和角色调整立刻生效。</li>
+</ul></div>
+</div></body></html>

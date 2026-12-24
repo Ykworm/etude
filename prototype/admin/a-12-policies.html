@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>企业策略 · Tako-j 企业控制台</title>
+<link rel="stylesheet" href="../assets/app.css">
+<style>
+.pol-rule-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.pol-rule-box { border: 1px solid var(--c-border-2); border-radius: var(--radius-m); background: #fafbfd; padding: 12px 14px; }
+.pol-rule-title { font-size: var(--fs-13); font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.pol-rule-box .small { line-height: 1.7; }
+.pol-rule-raw { margin-top: 12px; padding: 10px 12px; border-radius: var(--radius-m); background: var(--c-bg); border: 1px solid var(--c-border-2); font-size: var(--fs-12); color: var(--c-text-2); line-height: 1.7; }
+.pol-fixed-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pol-fixed-col { border: 1px solid var(--c-border-2); border-radius: var(--radius-m); overflow: hidden; }
+.pol-fixed-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; background: #f7f8fa; border-bottom: 1px solid var(--c-border-2); font-size: var(--fs-13); font-weight: 600; }
+.pol-fixed-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--c-border-2); font-size: var(--fs-13); }
+.pol-fixed-row:last-child { border-bottom: none; }
+.pol-fixed-row .pol-lock { color: var(--c-text-3); margin-top: 2px; flex: none; }
+.pol-fixed-name { font-weight: 500; }
+.pol-fixed-row .small { margin-top: 1px; }
+.pol-item { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--c-border-2); }
+.pol-item:last-child { border-bottom: none; padding-bottom: 0; }
+.pol-item-main { flex: 1; min-width: 0; }
+.pol-item-name { font-size: var(--fs-14); font-weight: 500; }
+.pol-item-desc { font-size: var(--fs-12); color: var(--c-text-3); margin-top: 1px; }
+.pol-levels { display: inline-flex; gap: 6px; flex: none; }
+.pol-lv { height: 28px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--c-border); background: var(--c-card); font-size: var(--fs-12); color: var(--c-text-2); cursor: pointer; font-family: inherit; transition: all 0.12s; }
+.pol-lv:hover { border-color: var(--c-primary-border); color: var(--c-primary); }
+.pol-lv.is-active[data-lv="禁止"] { background: var(--c-danger-bg); border-color: var(--c-danger-border); color: var(--c-danger); font-weight: 600; }
+.pol-lv.is-active[data-lv="需确认"] { background: var(--c-warning-bg); border-color: var(--c-warning-border); color: var(--c-warning); font-weight: 600; }
+.pol-lv.is-active[data-lv="允许"] { background: var(--c-success-bg); border-color: var(--c-success-border); color: var(--c-success); font-weight: 600; }
+.pol-summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+</style>
+</head>
+<body data-page="A-12">
+<main id="content">
+  <div class="page-head">
+    <div>
+      <div class="page-title">企业策略</div>
+      <div class="page-desc">固定项由产品内置、始终生效、不可修改；可配置项按「禁止 / 需确认 / 允许」三档管理。操作只改内存数据，刷新后恢复。</div>
+    </div>
+  </div>
+  <div id="policy-body"></div>
+</main>
+
+<script src="../data/mock.js"></script>
+<script src="../assets/layout.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+(function () {
+  document.addEventListener('tako:ready', init);
+
+  var LEVELS = ['禁止', '需确认', '允许'];
+
+  function init() {
+    if (!Tako.hasRole('owner', 'deputy')) {
+      document.getElementById('policy-body').innerHTML = Tako.noPermission();
+      return;
+    }
+    render();
+  }
+
+  function render() {
+    var body = document.getElementById('policy-body');
+    var p = MOCK.policies;
+    var items = p.items || [];
+
+    // 可配置项统计
+    var stat = { '禁止': 0, '需确认': 0, '允许': 0 };
+    items.forEach(function (it) { stat[it.level] = (stat[it.level] || 0) + 1; });
+
+    body.innerHTML =
+      /* 1 策略执行规则 */
+      '<div class="card" style="margin-bottom:16px;">' +
+        '<div class="card-head"><div><div class="card-title">策略执行规则</div>' +
+          '<div class="card-sub">第一版只有本机任务；遇到「需确认」的操作时在客户端挂起确认</div></div></div>' +
+        '<div class="pol-rule-grid">' +
+          '<div class="pol-rule-box">' +
+            '<div class="pol-rule-title">' + Tako.icon('robot', 15) + '本机任务' + Tako.badge('挂起等确认', 'warning') + '</div>' +
+            '<div class="small muted">遇到「需确认」的操作：<b>挂起任务</b>，在客户端弹出确认；超时按拒绝处理，确认后任务在本机继续执行。</div>' +
+          '</div>' +
+          '<div class="pol-rule-box">' +
+            '<div class="pol-rule-title">' + Tako.icon('ban', 15) + '「禁止」的操作' + Tako.badge('不执行', 'neutral') + '</div>' +
+            '<div class="small muted">任何任务都不会执行「禁止」的操作。</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="pol-rule-raw">规则原文：' + Tako.esc(p.rules || '') + '</div>' +
+      '</div>' +
+
+      /* 2 固定项（只读） */
+      '<div class="card" style="margin-bottom:16px;">' +
+        '<div class="card-head"><div><div class="card-title">固定项（只读）</div>' +
+          '<div class="card-sub">由产品内置，始终需确认或始终禁止，任何身份都不能修改</div></div>' +
+          Tako.badge('不可修改', 'neutral', false) + '</div>' +
+        '<div class="pol-fixed-grid">' +
+          fixedColumn('始终需确认', p.fixedConfirm || [], 'warning') +
+          fixedColumn('始终禁止', p.fixedDeny || [], 'danger') +
+        '</div>' +
+      '</div>' +
+
+      /* 3 可配置项 */
+      '<div class="card">' +
+        '<div class="card-head">' +
+          '<div><div class="card-title">可配置项<span class="faint" style="font-weight:400;font-size:12px;margin-left:6px;">' + items.length + ' 条</span></div>' +
+            '<div class="card-sub">点某一档立即生效；三档含义：禁止＝不执行，需确认＝按上面的规则先确认，允许＝直接执行</div></div>' +
+          '<div class="pol-summary">' +
+            Tako.badge('禁止 ' + stat['禁止'], 'danger', false) +
+            Tako.badge('需确认 ' + stat['需确认'], 'warning', false) +
+            Tako.badge('允许 ' + stat['允许'], 'success', false) +
+          '</div>' +
+        '</div>' +
+        (items.length ? items.map(function (it) { return configItemHtml(it); }).join('') : '<div class="small faint">暂无可配置策略项</div>') +
+      '</div>';
+
+    body.querySelectorAll('.pol-lv').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-id');
+        var lv = btn.getAttribute('data-lv');
+        var item = items.filter(function (x) { return x.id === id; })[0];
+        if (!item || item.level === lv) return;
+        item.level = lv;
+        render();
+        Tako.toast('已将「' + item.name + '」设为「' + lv + '」', lv === '禁止' ? 'warning' : 'success');
+      });
+    });
+  }
+
+  function fixedColumn(title, list, tone) {
+    return '<div class="pol-fixed-col">' +
+      '<div class="pol-fixed-head"><span>' + Tako.esc(title) + '</span>' + Tako.badge(title, tone) + '</div>' +
+      list.map(function (x) {
+        return '<div class="pol-fixed-row">' +
+          '<span class="pol-lock">' + Tako.icon('lock', 14) + '</span>' +
+          '<div><div class="pol-fixed-name">' + Tako.esc(x.name) + '</div>' +
+          '<div class="small muted">' + Tako.esc(x.detail || '') + '</div></div></div>';
+      }).join('') +
+    '</div>';
+  }
+
+  function configItemHtml(it) {
+    return '<div class="pol-item">' +
+      '<div class="pol-item-main">' +
+        '<div class="pol-item-name">' + Tako.esc(it.name) + '</div>' +
+        '<div class="pol-item-desc">' + Tako.esc(it.description || '') + '</div>' +
+      '</div>' +
+      '<div class="pol-levels" role="group" aria-label="' + Tako.esc(it.name) + ' 策略档位">' +
+        LEVELS.map(function (lv) {
+          return '<button class="pol-lv' + (it.level === lv ? ' is-active' : '') + '" data-lv="' + lv + '" data-id="' + Tako.esc(it.id) + '">' + lv + '</button>';
+        }).join('') +
+      '</div>' +
+    '</div>';
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: tako-server
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:55432/tako
+    username: tako
+    password: tako
+    hikari:
+      maximum-pool-size: 5
+  jackson:
+    time-zone: Asia/Shanghai
+
+# sa-token：第一版会话存在网站进程内存（方案 §11、§13）
+sa-token:
+  token-name: Authorization
+  token-prefix: Bearer
+  timeout: 86400
+  active-timeout: -1
+  is-concurrent: true
+  is-share: false
+  is-read-cookie: false
+  is-read-header: true
+  is-read-body: false
+  is-print: false
+  is-log: false
+
+tako:
+  # 浏览器直接打开网站根路径（http://127.0.0.1:8090/）时跳到前端开发服务器
+  frontend-url: http://127.0.0.1:5174
+  internal:
+    # 在线文档服务 ↔ 网站 的服务间凭据（只存在服务端；仅开发用）
+    service-credential: tako-internal-dev-7f3a9c2e

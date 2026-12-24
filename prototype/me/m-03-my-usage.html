@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的用量 · Tako-j 企业控制台</title>
+<link rel="stylesheet" href="../assets/app.css">
+<style>
+  /* M-03 我的用量页局部样式（只本页用，不放进公共 css） */
+  .mu-tab-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; font-size: 13px; color: var(--c-text-2); }
+  .mu-num { font-variant-numeric: tabular-nums; }
+  .mu-bar { height: 6px; background: var(--c-bg); border-radius: 999px; overflow: hidden; margin-top: 5px; }
+  .mu-bar > i { display: block; height: 100%; background: var(--c-primary); border-radius: 999px; }
+  .mu-bar.is-warn > i { background: var(--c-warning); }
+  .mu-bar.is-danger > i { background: var(--c-danger); }
+  .mu-spark { display: inline-block; line-height: 0; }
+  .mu-quota { margin-top: 12px; }
+  .mu-note { display: flex; gap: 8px; align-items: flex-start; background: var(--c-primary-bg); border: 1px solid var(--c-primary-border); color: var(--c-text-2); border-radius: var(--radius-m); padding: 10px 12px; font-size: 12px; line-height: 1.7; margin-bottom: 16px; }
+  .mu-note svg { flex: none; margin-top: 3px; color: var(--c-primary); }
+</style>
+</head>
+<body data-page="M-03">
+<main id="content">
+  <div class="page-head">
+    <div>
+      <div class="page-title">我的用量</div>
+      <div class="page-desc" id="mu-desc">我的模型用量 —</div>
+    </div>
+  </div>
+  <div id="mu-body"></div>
+</main>
+
+<script src="../data/mock.js"></script>
+<script src="../assets/layout.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+(function () {
+  document.addEventListener('tako:ready', render);
+
+  function render() {
+    var body = document.getElementById('mu-body');
+
+    // 权限守卫：只有普通成员能看「我的」
+    if (!Tako.hasRole('member')) {
+      document.getElementById('mu-desc').textContent = '这一页只有普通成员能看';
+      body.innerHTML = Tako.noPermission({ title: '这是普通成员的页面', description: '这一页只有普通成员能看。用顶栏的身份切换切到普通成员（林知远）试试。' });
+      return;
+    }
+
+    var me = currentMember();
+    var usage = MOCK.usage;
+    var dates = usage.dates;
+    var lastIdx = dates.length - 1;
+    var labels = dates.map(function (d) { return d.slice(5); });
+
+    // 每日系列：byMember[me.id]（与管理员「用量」页的成员维度是同一份）
+    var series = usage.byMember[me.id] || dates.map(function (d) { return { date: d, calls: 0, tokens: 0 }; });
+    var total = series.reduce(function (a, s) { return { calls: a.calls + s.calls, tokens: a.tokens + s.tokens }; }, { calls: 0, tokens: 0 });
+    var today = series[lastIdx];
+    var yesterday = series[lastIdx - 1] || { calls: 0, tokens: 0 };
+    var delta = yesterday.calls ? Math.round((today.calls - yesterday.calls) / yesterday.calls * 100) : 0;
+    var deltaTxt = delta === 0 ? '较昨日持平' : '较昨日 ' + (delta > 0 ? '+' : '') + delta + '%';
+
+    // 按模型明细：detail[me.id][modelId]
+    var detail = usage.detail[me.id] || {};
+    var modelRows = [];
+    var detailTotal = { calls: 0, tokens: 0 };
+    MOCK.models.forEach(function (md) {
+      if (!detail[md.id]) return;
+      var s = detail[md.id];
+      var t = s.reduce(function (a, x) { return { calls: a.calls + x.calls, tokens: a.tokens + x.tokens }; }, { calls: 0, tokens: 0 });
+      detailTotal.calls += t.calls;
+      detailTotal.tokens += t.tokens;
+      modelRows.push({
+        id: md.id, name: md.name, vendor: MOCK.help.vendorName(md.vendorId),
+        calls: t.calls, tokens: t.tokens, series: s,
+        todayCalls: s[lastIdx] ? s[lastIdx].calls : 0
+      });
+    });
+    modelRows.forEach(function (r) { r.share = detailTotal.tokens ? r.tokens / detailTotal.tokens * 100 : 0; });
+
+    // 额度与限流
+    var lim = MOCK.rateLimits.filter(function (r) { return r.memberId === me.id; })[0] || null;
+    var monthlyLimit = lim ? lim.monthlyTokens : 0;
+    var monthRemain = monthlyLimit - total.tokens;
+    var monthUsePct = monthlyLimit ? total.tokens / monthlyLimit * 100 : 0;
+
+    document.getElementById('mu-desc').textContent =
+      '我在 ' + me.name + '（' + MOCK.help.deptName(me.deptId) + '）账号下的模型用量，统计近 30 天（' + dates[0] + ' 至 ' + dates[lastIdx] + '）。数据更新于 ' + MOCK.FIXED_TODAY + ' 10:05';
+
+    body.innerHTML = [
+      '<div class="mu-note">' + Tako.icon('info', 14) +
+        '<div>这里只展示我自己的模型用量。口径与管理员在「用量」页看到的一致：按模型明细汇总后，和成员维度的合计相同。</div></div>' +
+
+      '<div class="stat-grid cols-4">' +
+        Tako.statCard({ label: '近 30 天调用', value: Tako.fmtNumber(total.calls), unit: '次',
+          hint: '日均 ' + Tako.fmtNumber(Math.round(total.calls / dates.length)) + ' 次' }) +
+        Tako.statCard({ label: '近 30 天令牌', value: Tako.fmtTokens(total.tokens), unit: '',
+          hint: '原始值 ' + Tako.fmtNumber(total.tokens) + ' 令牌' }) +
+        Tako.statCard({ label: '今日用量', value: Tako.fmtNumber(today.calls), unit: '次',
+          hint: deltaTxt + ' · 今日令牌 ' + Tako.fmtTokens(today.tokens) }) +
+        '<div class="stat-card">' +
+          '<div class="stat-label">本月令牌剩余</div>' +
+          '<div class="stat-value">' + (lim ? Tako.fmtTokens(monthRemain) : '—') + '</div>' +
+          '<div class="stat-hint">' + (lim ? '上限 ' + Tako.fmtTokens(lim.monthlyTokens) + ' · 本月已用 ' + monthUsePct.toFixed(1) + '%' : '未设置月度令牌额度') + '</div>' +
+        '</div>' +
+      '</div>',
+
+      /* 趋势 */
+      '<div class="card" style="margin-top:16px;">' +
+        '<div class="card-head"><div><div class="card-title">我的用量趋势</div>' +
+        '<div class="card-sub">近 30 天（' + dates[0] + ' 至 ' + dates[lastIdx] + '）</div></div>' +
+        '<div class="seg" id="mu-seg">' +
+          '<button class="seg-btn is-active" data-series="calls">调用次数</button>' +
+          '<button class="seg-btn" data-series="tokens">令牌数</button>' +
+        '</div></div>' +
+        '<div id="mu-trend" class="chart-box"></div>' +
+      '</div>',
+
+      /* 按模型 */
+      '<div class="card">' +
+        '<div class="mu-tab-head">' +
+          '<span>按模型合计：<b>' + modelRows.length + '</b> 个模型 · 近 30 天调用 <b class="mu-num">' + Tako.fmtNumber(detailTotal.calls) + '</b> 次 · 令牌 <b class="mu-num">' + Tako.fmtNumber(detailTotal.tokens) + '</b>（' + Tako.fmtTokens(detailTotal.tokens) + '）</span>' +
+          '<span class="small faint">按模型明细汇总，与 30 天合计一致</span>' +
+        '</div>' +
+        '<div id="mu-models"></div>' +
+      '</div>',
+
+      /* 额度与限流 */
+      '<div class="card">' +
+        '<div class="card-head"><div><div class="card-title">我的额度与限流</div>' +
+        '<div class="card-sub">由企业管理员配置；本月已经用了多少、还剩多少</div></div></div>' +
+        '<div class="kv-grid">' +
+          '<div><div class="kv-label">月度令牌额度</div><div class="kv-value mu-num">' + (lim ? Tako.fmtTokens(lim.monthlyTokens) + ' 令牌' : '未设置') + '</div></div>' +
+          '<div><div class="kv-label">本月已用</div><div class="kv-value mu-num">' + Tako.fmtTokens(total.tokens) + ' 令牌</div></div>' +
+          '<div><div class="kv-label">本月剩余</div><div class="kv-value mu-num">' + (lim ? Tako.fmtTokens(monthRemain) + ' 令牌' : '—') + '</div></div>' +
+          '<div><div class="kv-label">每分钟请求上限</div><div class="kv-value mu-num">' + (lim ? lim.rpm + ' 次 / 分钟' : '未设置') + '</div></div>' +
+        '</div>' +
+        (lim
+          ? '<div class="mu-quota"><div class="small faint">本月令牌使用率 ' + monthUsePct.toFixed(1) + '%（' + Tako.fmtTokens(total.tokens) + ' / ' + Tako.fmtTokens(monthlyLimit) + '）</div>' +
+            '<div class="mu-bar' + (monthUsePct >= 90 ? ' is-danger' : monthUsePct >= 70 ? ' is-warn' : '') + '"><i style="width:' + Math.min(100, monthUsePct).toFixed(1) + '%"></i></div></div>'
+          : '') +
+      '</div>'
+    ].join('');
+
+    // 趋势图
+    function drawChart(key) {
+      var vs = series.map(function (s) { return key === 'calls' ? s.calls : s.tokens; });
+      document.getElementById('mu-trend').innerHTML = Tako.trendChart(vs, {
+        width: 1160, height: 220, labels: labels,
+        yFormat: key === 'calls'
+          ? function (v) { return Tako.fmtNumber(v); }
+          : function (v) { return Tako.fmtTokens(v); }
+      });
+    }
+    drawChart('calls');
+    document.getElementById('mu-seg').addEventListener('click', function (e) {
+      var btn = e.target.closest('.seg-btn');
+      if (!btn) return;
+      document.querySelectorAll('#mu-seg .seg-btn').forEach(function (b) { b.classList.remove('is-active'); });
+      btn.classList.add('is-active');
+      drawChart(btn.getAttribute('data-series'));
+    });
+
+    // 按模型表格
+    Tako.table(document.getElementById('mu-models'), {
+      data: modelRows,
+      pageSize: 10,
+      columns: [
+        { key: 'name', title: '模型', width: '22%', render: function (r) {
+          return '<div class="cell-main">' + Tako.esc(r.name) + '</div><div class="cell-sub">' + Tako.esc(r.vendor) + ' · ' + r.id + '</div>';
+        } },
+        { key: 'calls', title: '30 天调用', width: '11%', align: 'right', render: function (r) { return '<span class="mu-num">' + Tako.fmtNumber(r.calls) + '</span>'; } },
+        { key: 'tokens', title: '30 天令牌', width: '16%', align: 'right', render: function (r) {
+          return '<div class="mu-num">' + Tako.fmtTokens(r.tokens) + '</div><div class="cell-sub mono">' + Tako.fmtNumber(r.tokens) + '</div>';
+        } },
+        { key: 'share', title: '用量占比', width: '18%', render: function (r) {
+          return '<div class="mu-num small">' + r.share.toFixed(1) + '%</div><div class="mu-bar"><i style="width:' + Math.min(100, r.share).toFixed(1) + '%"></i></div>';
+        } },
+        { key: 'todayCalls', title: '今日调用', width: '10%', align: 'right', render: function (r) { return '<span class="mu-num">' + Tako.fmtNumber(r.todayCalls) + ' 次</span>'; } },
+        { key: '_spark', title: '近 30 天走势', width: '16%', render: function (r) {
+          var vs = r.series.map(function (s) { return s.calls; });
+          return '<span class="mu-spark">' + Tako.sparkline(vs, { width: 120, height: 28 }) + '</span>';
+        } }
+      ]
+    });
+  }
+
+  function currentMember() {
+    var s = Tako.session();
+    return MOCK.help.member(s.userId) || MOCK.help.member(MOCK.demoUsers.member.userId);
+  }
+})();
+</script>
+</body>
+</html>

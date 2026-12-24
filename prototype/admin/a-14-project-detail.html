@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>项目详情 · Tako-j 企业控制台</title>
+<link rel="stylesheet" href="../assets/app.css">
+<style>
+  .pd-tabs-card { margin-top: 16px; padding: 16px 20px 10px; }
+  .pd-rolegroup { border: 1px solid var(--c-border); border-radius: var(--radius-m); padding: 12px 14px; margin-bottom: 12px; }
+  .pd-rolegroup-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+  .pd-rolegroup-title { font-weight: 600; font-size: var(--fs-13); }
+  .pd-rolegroup-count { margin-left: auto; font-size: var(--fs-12); color: var(--c-text-3); flex: none; }
+  .pd-member-row { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-top: 1px solid var(--c-border-2); }
+  .pd-member-row .avatar { width: 28px; height: 28px; font-size: var(--fs-12); }
+  .pd-member-main { min-width: 0; flex: 1; }
+  .pd-member-row .badge { flex: none; }
+  .pd-empty { font-size: var(--fs-12); color: var(--c-text-3); padding: 8px 4px 2px; border-top: 1px solid var(--c-border-2); }
+  @media (max-width: 820px) {
+    .pd-rolegroup-head { flex-wrap: wrap; gap: 2px 10px; }
+    .pd-rolegroup-count { margin-left: 0; width: 100%; }
+  }
+</style>
+</head>
+<body data-page="A-14">
+<main id="content">
+  <div id="pd-body"></div>
+</main>
+
+<script src="../data/mock.js"></script>
+<script src="../assets/layout.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+(function () {
+  document.addEventListener('tako:ready', init);
+
+  var project;
+
+  function qs(name) {
+    var m = location.search.match(new RegExp('[?&]' + name + '=([^&]*)'));
+    return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : '';
+  }
+
+  function init() {
+    var mount = document.getElementById('pd-body');
+
+    // 权限守卫
+    if (!Tako.hasRole('owner', 'deputy')) {
+      mount.innerHTML = Tako.noPermission();
+      return;
+    }
+
+    // 地址带 ?projectId= 时打开对应项目，不带时用第一个项目
+    var pid = qs('projectId');
+    project = MOCK.help.project(pid) || MOCK.projects[0];
+    if (!project) {
+      mount.innerHTML = Tako.empty({
+        icon: 'folder', title: '还没有项目',
+        description: '新建项目后，可以在这里管理成员与角色、文档。',
+        actionText: '去新建项目'
+      });
+      var b = mount.querySelector('[data-empty-action]');
+      if (b) b.addEventListener('click', function () { Tako.go('admin/a-13-projects.html'); });
+      return;
+    }
+
+    mount.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      var act = btn.getAttribute('data-act');
+      if (act === 'back') Tako.go('admin/a-13-projects.html');
+      else if (act === 'docs-list') Tako.go('admin/a-15-documents.html');
+    });
+
+    render();
+  }
+
+  function render() {
+    var mount = document.getElementById('pd-body');
+    var p = project;
+    var docs = MOCK.help.projectDocs(p.id);
+    var memberTotal = MOCK.help.projectMemberIds(p).length;
+    var lead = MOCK.help.member(p.leadId);
+
+    mount.innerHTML =
+      '<div class="page-head">' +
+        '<div>' +
+          '<div class="small" style="margin-bottom:4px;"><button class="link-btn" style="padding-left:0" data-act="back">← 项目列表</button></div>' +
+          '<div class="page-title">' + Tako.icon('folder', 18) + ' ' + Tako.esc(p.name) + ' ' + Tako.statusTag(p.status) + '</div>' +
+          '<div class="page-desc">' + Tako.esc(p.description || '') + ' · 编号 ' + p.id + ' · 挂靠 ' + Tako.esc(MOCK.help.deptName(p.deptId)) + ' · 创建于 ' + Tako.esc(p.createdAt) + '</div>' +
+        '</div>' +
+        '<div class="page-actions">' +
+          '<button class="btn" data-act="docs-list">' + Tako.icon('doc', 14) + '文档列表</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="card">' +
+        '<div class="kv-grid">' +
+          '<div><div class="kv-label">负责人</div><div class="kv-value">' + Tako.esc(MOCK.help.memberName(p.leadId)) +
+            (lead ? ' <span class="small faint">' + Tako.esc(MOCK.help.deptName(lead.deptId)) + '</span>' : '') + '</div></div>' +
+          '<div><div class="kv-label">项目成员</div><div class="kv-value">' + memberTotal + ' 人 <span class="small faint">成员 ' + p.memberIds.length + ' · 只读 ' + p.readonlyIds.length + '</span></div></div>' +
+          '<div><div class="kv-label">文档</div><div class="kv-value">' + docs.length + ' 份 <span class="small faint">全部为在线文档</span></div></div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="card pd-tabs-card"><div id="pd-tabs"></div></div>';
+
+    Tako.tabs(document.getElementById('pd-tabs'), [
+      { key: 'members', label: '成员与角色（' + memberTotal + '）', render: renderMembers },
+      { key: 'docs', label: '文档（' + docs.length + '）', render: renderDocs }
+    ]);
+  }
+
+  function openDoc(id) {
+    Tako.go('admin/a-15-document.html?docId=' + encodeURIComponent(id));
+  }
+
+  function lockBadge(d) {
+    if (d.lockedBy === 'agent') return Tako.badge('Agent 写入中', 'warning');
+    if (d.lockedBy === 'member') return Tako.badge('成员编辑中', 'info');
+    return Tako.badge('未锁定', 'neutral', false);
+  }
+
+  /* ---------- 标签 1：成员与角色 ---------- */
+  function renderMembers(el) {
+    var p = project;
+    var groups = [
+      { title: '负责人', ids: [p.leadId], role: '负责人', tone: 'primary', desc: '可管理项目成员、编辑文档' },
+      { title: '成员', ids: p.memberIds, role: '成员', tone: 'info', desc: '可编辑项目文档' },
+      { title: '只读', ids: p.readonlyIds, role: '只读', tone: 'neutral', desc: '只能查看项目文档，不能编辑' }
+    ];
+    el.innerHTML = '<div style="display:flex; justify-content:flex-end; margin-bottom:10px;">' +
+        '<button class="btn" data-act="edit-members">' + Tako.icon('edit', 14) + '编辑成员与角色</button>' +
+      '</div>' +
+      '<div>' + groups.map(function (g) {
+      var rows = g.ids.map(function (id) {
+        var m = MOCK.help.member(id);
+        var name = MOCK.help.memberName(id);
+        var dept = m ? MOCK.help.deptName(m.deptId) : '—';
+        return '<div class="pd-member-row">' +
+          '<div class="avatar' + (m && m.status !== '正常' ? ' gray' : '') + '">' + Tako.esc(name.charAt(0)) + '</div>' +
+          '<div class="pd-member-main"><div class="cell-main">' + Tako.esc(name) +
+            (m && m.status !== '正常' ? ' ' + Tako.statusTag(m.status) : '') + '</div>' +
+            '<div class="cell-sub">' + Tako.esc(m ? m.account : '') + ' · ' + Tako.esc(dept) + '</div></div>' +
+          Tako.badge(g.role, g.tone) +
+          '</div>';
+      }).join('');
+      return '<div class="pd-rolegroup">' +
+        '<div class="pd-rolegroup-head"><span class="pd-rolegroup-title">' + g.title + '</span>' +
+          '<span class="small faint">' + g.desc + '</span>' +
+          '<span class="pd-rolegroup-count">' + g.ids.length + ' 人</span></div>' +
+        (rows || '<div class="pd-empty">暂无</div>') +
+        '</div>';
+    }).join('') + '</div>';
+    var editBtn = el.querySelector('[data-act="edit-members"]');
+    if (editBtn) editBtn.addEventListener('click', openMembersModal);
+  }
+
+  /* ---------- 编辑成员与角色 ---------- */
+  function openMembersModal() {
+    var p = project;
+    var entId = Tako.session().enterpriseId || 'E-1001';
+    var members = MOCK.help.entMembers(entId).filter(function (m) { return m.status === '正常'; });
+    var leadOpts = members.map(function (m) {
+      return '<option value="' + m.id + '"' + (m.id === p.leadId ? ' selected' : '') + '>' +
+        Tako.esc(m.name) + '（' + Tako.esc(MOCK.help.deptName(m.deptId)) + '）</option>';
+    }).join('');
+    var content = document.createElement('div');
+    content.innerHTML =
+      '<div class="form-item"><label class="form-label">负责人 <span class="req">*</span></label>' +
+        '<select class="form-select" name="leadId">' + leadOpts + '</select>' +
+        '<div class="form-hint">负责人可以管理项目成员、编辑文档。</div></div>' +
+      '<div class="form-item"><label class="form-label">成员（可编辑）</label>' +
+        '<div id="pj-edit-members"></div></div>' +
+      '<div class="form-item" style="margin-bottom:4px;"><label class="form-label">只读成员</label>' +
+        '<div id="pj-edit-readonly"></div>' +
+        '<div class="small faint" style="margin-top:4px;">只读成员只能查看项目文档，不能编辑文档；同时出现在成员和只读里时按成员算。</div></div>';
+
+    var memberPicker = Tako.rosterPicker(content.querySelector('#pj-edit-members'), {
+      departments: MOCK.departments,
+      members: members,
+      value: { departments: [], members: (p.memberIds || []).slice() }
+    });
+    var readonlyPicker = Tako.rosterPicker(content.querySelector('#pj-edit-readonly'), {
+      departments: MOCK.departments,
+      members: members,
+      value: { departments: [], members: (p.readonlyIds || []).slice() }
+    });
+
+    function expand(picked) {
+      var ids = picked.members.slice();
+      picked.departments.forEach(function (did) {
+        members.forEach(function (m) {
+          if (m.deptId === did && ids.indexOf(m.id) === -1) ids.push(m.id);
+        });
+      });
+      return ids;
+    }
+
+    var modal = Tako.modal({
+      title: '编辑「' + p.name + '」的成员与角色',
+      width: 720,
+      content: content,
+      confirmText: '保存'
+    });
+    modal.foot.querySelector('[data-ok]').addEventListener('click', function () {
+      var leadId = content.querySelector('[name="leadId"]').value;
+      var memberIds = expand(memberPicker.value).filter(function (id) { return id !== leadId; });
+      var readonlyIds = expand(readonlyPicker.value).filter(function (id) {
+        return id !== leadId && memberIds.indexOf(id) === -1;
+      });
+      p.leadId = leadId;
+      p.memberIds = memberIds;
+      p.readonlyIds = readonlyIds;
+      modal.close();
+      render();
+      Tako.toast('已更新「' + p.name + '」的成员与角色', 'success');
+    });
+  }
+
+  /* ---------- 标签 2：文档 ---------- */
+  function renderDocs(el) {
+    var docs = MOCK.help.projectDocs(project.id);
+    var mount = document.createElement('div');
+    el.appendChild(mount);
+    Tako.table(mount, {
+      data: docs,
+      pageSize: 10,
+      search: { placeholder: '搜索文档标题', keys: ['title'] },
+      columns: [
+        { key: 'title', title: '文档标题', width: '28%', render: function (d) {
+          return '<div class="cell-user">' + Tako.icon('doc', 14) + '<div><div class="cell-main">' + Tako.esc(d.title) + '</div>' +
+            '<div class="cell-sub">' + d.id + '</div></div></div>';
+        } },
+        { key: 'docType', title: '类型', width: '14%', render: function (d) { return Tako.docTypeBadge(d); } },
+        { key: 'updatedBy', title: '最近编辑', width: '12%', render: function (d) { return Tako.esc(MOCK.help.memberName(d.updatedBy)); } },
+        { key: 'updatedAt', title: '更新时间', width: '14%', render: function (d) { return Tako.esc(Tako.relativeTime(d.updatedAt)); } },
+        { key: 'lockedBy', title: '写锁', width: '14%', render: lockBadge },
+        { key: 'agentBlocks', title: 'Agent 写入', width: '9%', render: function (d) {
+          return d.agentBlocks ? '<b>' + d.agentBlocks + '</b> 块' : '<span class="faint">0 块</span>';
+        } },
+        { key: 'ops', title: '操作', align: 'right', width: '13%', render: function (d) {
+          var can = MOCK.help.toggleAllows('F-1107', Tako.session().userId);
+          return '<button class="link-btn" data-doc="' + d.id + '">打开</button>' +
+            (can
+              ? '<button class="link-btn" data-export="' + d.id + '">导出</button>'
+              : '<button class="link-btn" disabled title="已按企业策略禁用（功能开关「导出文档」）">导出</button>');
+        } }
+      ],
+      onRowClick: function (d) { openDoc(d.id); }
+    });
+    mount.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-doc]');
+      if (b) { openDoc(b.getAttribute('data-doc')); return; }
+      var x = e.target.closest('[data-export]');
+      if (x) {
+        var d = MOCK.documents.filter(function (it) { return it.id === x.getAttribute('data-export'); })[0];
+        if (!d) return;
+        var ext = d.docType === 'xlsx' ? '.xlsx' : d.docType === 'md' ? '.md' : '.docx';
+        Tako.toast('已导出《' + d.title + '》为' + ext + '（演示环境不生成真实文件）', 'success');
+      }
+    });
+  }
+
+})();
+</script>
+</body>
+</html>

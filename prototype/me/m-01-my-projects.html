@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的项目 · Tako-j 企业控制台</title>
+<link rel="stylesheet" href="../assets/app.css">
+<style>
+  /* M-01 我的项目页局部样式（只本页用，不放进公共 css） */
+  .mp-name { display: flex; align-items: center; gap: 8px; }
+  .mp-icon { width: 28px; height: 28px; border-radius: 8px; background: var(--c-primary-bg); color: var(--c-primary); display: flex; align-items: center; justify-content: center; flex: none; }
+  .mp-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .mp-desc { font-size: 13px; color: var(--c-text-2); margin-bottom: 16px; }
+  .mp-list-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--c-border-2); font-size: 13px; }
+  .mp-list-row:last-child { border-bottom: none; }
+  .mp-list-row .mp-list-main { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mp-list-row .mp-list-sub { font-size: 12px; color: var(--c-text-3); white-space: nowrap; }
+  .mp-tbl .link-btn { white-space: nowrap; }
+</style>
+</head>
+<body data-page="M-01">
+<main id="content">
+  <div class="page-head">
+    <div>
+      <div class="page-title">我的项目</div>
+      <div class="page-desc">我参加的线上项目，以及我在每个项目里的角色（负责人 / 成员 / 只读）。</div>
+    </div>
+  </div>
+  <div id="mp-body"></div>
+  <div class="card" style="margin-top:16px;">
+    <div class="card-head"><div><div class="card-title">你现在看到的是普通成员视角</div>
+      <div class="card-sub">普通成员只有「我的」这三页。企业控制台的 17 页（成员、项目、模型、用量等）用顶栏右上角的<b>身份切换</b>换成主管理员或副管理员就能看到；平台后台的三页换成平台运营。整个原型一共 24 页，<a href="../overview.html">一页总览</a>。</div></div></div>
+  </div>
+</main>
+
+<script src="../data/mock.js"></script>
+<script src="../assets/layout.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+(function () {
+  document.addEventListener('tako:ready', render);
+
+  var me = null;
+
+  function render() {
+    var body = document.getElementById('mp-body');
+
+    // 权限守卫：只有普通成员能看「我的」
+    if (!Tako.hasRole('member')) {
+      body.innerHTML = Tako.noPermission({ title: '这是普通成员的页面', description: '这一页只有普通成员能看。用顶栏的身份切换切到普通成员（林知远）试试。' });
+      return;
+    }
+
+    me = currentMember();
+    var rows = myProjects(me).map(function (item) {
+      var p = item.project;
+      return {
+        id: p.id, name: p.name, description: p.description,
+        myRole: item.role, leadId: p.leadId, deptId: p.deptId,
+        status: p.status, createdAt: p.createdAt,
+        docCount: MOCK.help.projectDocs(p.id).length
+      };
+    });
+
+    var leadCount = rows.filter(function (r) { return r.myRole === '负责人'; }).length;
+    var memberCount = rows.filter(function (r) { return r.myRole === '成员'; }).length;
+    var readonlyCount = rows.filter(function (r) { return r.myRole === '只读'; }).length;
+    var leadNames = rows.filter(function (r) { return r.myRole === '负责人'; }).map(function (r) { return r.name; });
+
+    body.innerHTML = [
+      '<div class="stat-grid">' +
+        Tako.statCard({ label: '我参加的项目', value: String(rows.length), unit: '个',
+          hint: '负责人 ' + leadCount + ' · 成员 ' + memberCount + ' · 只读 ' + readonlyCount }) +
+        Tako.statCard({ label: '我负责的项目', value: String(leadCount), unit: '个',
+          hint: leadNames.length ? leadNames.join('、') : '暂时没有负责的项目' }) +
+        Tako.statCard({ label: '只读项目', value: String(readonlyCount), unit: '个',
+          hint: readonlyCount ? '只读项目里只能看文档，不能编辑' : '没有被设为只读的项目' }) +
+      '</div>',
+
+      '<div class="card" style="margin-top:16px;">' +
+        '<div class="card-head"><div><div class="card-title">我参加的项目</div>' +
+        '<div class="card-sub">只列出我参加的线上项目；项目里的文档点开可见</div></div></div>' +
+        '<div class="mp-tbl" id="mp-table"></div>' +
+      '</div>'
+    ].join('');
+
+    var mount = document.getElementById('mp-table');
+    Tako.table(mount, {
+      data: rows,
+      pageSize: 10,
+      search: { placeholder: '搜索项目名称', keys: ['name'] },
+      filters: [
+        { key: 'myRole', label: '我的角色', options: [{ value: '负责人', label: '负责人' }, { value: '成员', label: '成员' }, { value: '只读', label: '只读' }] }
+      ],
+      columns: [
+        { key: 'name', title: '项目', width: '28%', render: function (p) {
+          return '<div class="mp-name"><div class="mp-icon">' + Tako.icon('folder', 15) + '</div>' +
+            '<div><div class="cell-main">' + Tako.esc(p.name) + '</div><div class="cell-sub mono">' + p.id + '</div></div></div>';
+        } },
+        { key: 'myRole', title: '我的角色', width: '10%', render: function (p) { return Tako.statusTag(p.myRole); } },
+        { key: 'leadId', title: '负责人', width: '10%', render: function (p) { return Tako.esc(MOCK.help.memberName(p.leadId)); } },
+        { key: 'deptId', title: '挂靠部门', width: '11%', render: function (p) { return Tako.esc(MOCK.help.deptName(p.deptId)); } },
+        { key: 'docCount', title: '文档', width: '10%', align: 'right', render: function (p) { return '<span class="nowrap">' + p.docCount + ' 份</span>'; } },
+        { key: 'status', title: '状态', width: '10%', render: function (p) { return Tako.statusTag(p.status); } },
+        { key: 'createdAt', title: '建立时间', width: '12%', render: function (p) { return '<span class="nowrap">' + Tako.esc(p.createdAt) + '</span>'; } },
+        { key: '_ops', title: '操作', align: 'right', render: function (p) {
+          return '<button class="link-btn" data-op="detail" data-id="' + p.id + '">查看</button>';
+        } }
+      ],
+      onRowClick: function (p) { openProjectDrawer(p); }
+    });
+
+    mount.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-op="detail"]');
+      if (!btn) return;
+      var p = MOCK.help.project(btn.getAttribute('data-id'));
+      if (p) openProjectDrawer(p);
+    });
+  }
+
+  function currentMember() {
+    var s = Tako.session();
+    return MOCK.help.member(s.userId) || MOCK.help.member(MOCK.demoUsers.member.userId);
+  }
+
+  function roleIn(p, memberId) {
+    if (p.leadId === memberId) return '负责人';
+    if (p.memberIds.indexOf(memberId) !== -1) return '成员';
+    if (p.readonlyIds.indexOf(memberId) !== -1) return '只读';
+    return null;
+  }
+
+  function myProjects(member) {
+    if (!member) return [];
+    return MOCK.projects.filter(function (p) {
+      return MOCK.help.projectMemberIds(p).indexOf(member.id) !== -1;
+    }).map(function (p) {
+      return { project: p, role: roleIn(p, member.id) };
+    });
+  }
+
+  function openProjectDrawer(row) {
+    var p = MOCK.help.project(row.id);
+    if (!p) return;
+    var docs = MOCK.help.projectDocs(p.id);
+    var myRole = roleIn(p, me.id);
+
+    var content =
+      '<div class="mp-head">' +
+        '<div class="mp-icon" style="width:34px;height:34px;border-radius:9px;">' + Tako.icon('folder', 18) + '</div>' +
+        '<div><div style="font-size:16px;font-weight:600;">' + Tako.esc(p.name) + '</div>' +
+        '<div class="cell-sub mono">' + p.id + '</div></div>' +
+        '<div style="margin-left:auto;">' + Tako.statusTag(p.status) + '</div>' +
+      '</div>' +
+      '<div class="mp-desc">' + Tako.esc(p.description) + '</div>' +
+      '<div class="desc-list" style="margin-bottom:18px;">' +
+        '<div class="desc-label">我的角色</div><div class="desc-value">' + Tako.statusTag(myRole) + '</div>' +
+        '<div class="desc-label">负责人</div><div class="desc-value">' + Tako.esc(MOCK.help.memberName(p.leadId)) + '</div>' +
+        '<div class="desc-label">挂靠部门</div><div class="desc-value">' + Tako.esc(MOCK.help.deptName(p.deptId)) + '</div>' +
+        '<div class="desc-label">建立时间</div><div class="desc-value">' + Tako.esc(p.createdAt) + '</div>' +
+      '</div>' +
+      '<div class="small muted" style="margin-bottom:6px;">文档（' + docs.length + '）</div>' +
+      '<div style="margin-bottom:16px;">' +
+        (docs.length ? docs.map(function (d) {
+          var kindTxt = (Tako.DOC_TYPE_LABEL[d.docType] || '在线文档');
+          return '<div class="mp-list-row">' + Tako.icon('doc', 14) +
+            '<span class="mp-list-main">' + Tako.esc(d.title) + '</span>' +
+            '<span class="mp-list-sub">' + Tako.esc(kindTxt) + '</span>' +
+            '<span class="mp-list-sub">' + Tako.esc((d.updatedAt || '').slice(5)) + '</span></div>';
+        }).join('') : '<div class="small faint">项目里还没有文档</div>') +
+      '</div>' +
+      '<div class="small faint" style="margin-top:14px;">项目和成员角色由项目负责人在企业控制台维护，这里只读查看。</div>';
+
+    Tako.drawer({
+      title: '项目详情',
+      width: 520,
+      content: content,
+      footer: '<button class="btn" data-close>关闭</button>'
+    });
+  }
+})();
+</script>
+</body>
+</html>

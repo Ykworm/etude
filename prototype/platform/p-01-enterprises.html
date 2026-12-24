@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>企业列表 · Tako-j 平台后台</title>
+<link rel="stylesheet" href="../assets/app.css">
+<style>
+  .ent-logo {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: var(--c-primary-bg); color: var(--c-primary);
+    display: flex; align-items: center; justify-content: center; flex: none;
+  }
+</style>
+</head>
+<body data-page="P-01">
+<main id="content">
+  <div class="page-head">
+    <div>
+      <div class="page-title">企业列表</div>
+      <div class="page-desc">平台已开通的全部企业；可查看企业详情或停用企业。操作只改内存数据，刷新后恢复。</div>
+    </div>
+    <div class="page-actions" id="page-actions"></div>
+  </div>
+  <div id="p01-body"></div>
+</main>
+
+<script src="../data/mock.js"></script>
+<script src="../assets/layout.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+(function () {
+  document.addEventListener('tako:ready', init);
+
+  var root, actions, table;
+
+  function init() {
+    root = document.getElementById('p01-body');
+    actions = document.getElementById('page-actions');
+
+    // 权限守卫：平台后台只对平台运营开放
+    if (!Tako.hasRole('platform')) {
+      actions.innerHTML = '';
+      root.innerHTML = Tako.noPermission({
+        title: '没有查看权限',
+        description: '企业列表只有平台运营能看。用顶栏的身份切换换成「平台运营」试试。'
+      });
+      return;
+    }
+
+    var addBtn = document.createElement('button');
+    addBtn.className = 'btn btn-primary';
+    addBtn.innerHTML = Tako.icon('plus', 14) + '开通企业';
+    addBtn.addEventListener('click', function () { Tako.go('platform/p-02-new-enterprise.html'); });
+    actions.appendChild(addBtn);
+
+    render();
+  }
+
+  function render() {
+    root.innerHTML =
+      '<div class="stat-grid" id="ent-stats"></div>' +
+      '<div class="card" style="margin-top:16px; padding-bottom:12px;"><div id="ent-table"></div></div>';
+    renderStats();
+
+    table = Tako.table(document.getElementById('ent-table'), {
+      data: MOCK.enterprises,
+      pageSize: 10,
+      search: { placeholder: '搜索企业名称 / 主管理员', keys: ['name', 'ownerName', 'adminAccount'] },
+      filters: [
+        { key: 'status', label: '状态', options: [
+          { value: '正常', label: '正常' },
+          { value: '刚开通', label: '刚开通' },
+          { value: '已停用', label: '已停用' }
+        ] }
+      ],
+      columns: [
+        { key: 'name', title: '企业名称', width: '26%', render: function (e) {
+          return '<div class="cell-user">' +
+            '<div class="ent-logo">' + Tako.icon('enterprise', 16) + '</div>' +
+            '<div><div class="cell-main">' + Tako.esc(e.name) + '</div>' +
+            '<div class="cell-sub mono">' + Tako.esc(e.id) + '</div></div></div>';
+        } },
+        { key: 'ownerName', title: '主管理员', width: '20%', render: function (e) {
+          return '<div class="cell-main" style="font-weight:400;">' + Tako.esc(e.ownerName) + '</div>' +
+            '<div class="cell-sub mono">' + Tako.esc(e.adminAccount) + '</div>';
+        } },
+        { key: 'memberCount', title: '成员数', width: '10%', render: function (e) {
+          return '<span>' + MOCK.help.entMembers(e.id).length + '</span><span class="small faint"> 人</span>';
+        } },
+        { key: 'status', title: '状态', width: '12%', render: function (e) {
+          return Tako.statusTag(e.status);
+        } },
+        { key: 'createdAt', title: '开通时间', width: '14%', render: function (e) {
+          return '<span class="mono">' + Tako.esc(e.createdAt) + '</span>';
+        } },
+        { key: 'ops', title: '操作', align: 'right', render: function (e) {
+          var ops = '<button class="link-btn" data-op="view" data-id="' + e.id + '">查看</button>';
+          if (e.status !== '已停用') {
+            ops += '<button class="link-btn danger" data-op="disable" data-id="' + e.id + '">停用</button>';
+          }
+          return ops;
+        } }
+      ],
+      onRowClick: function (e) { goDetail(e.id); }
+    });
+  }
+
+  function renderStats() {
+    var list = MOCK.enterprises;
+    var total = list.length;
+    var stopped = list.filter(function (e) { return e.status === '已停用'; }).length;
+    var normal = list.filter(function (e) { return e.status === '正常'; }).length;
+    var fresh = list.filter(function (e) { return e.status === '刚开通'; }).length;
+    var active = total - stopped;
+    document.getElementById('ent-stats').innerHTML =
+      Tako.statCard({ label: '企业总数', value: String(total), unit: '家', hint: '平台已开通的全部企业' }) +
+      Tako.statCard({ label: '服务中', value: String(active), unit: '家', hint: '正常 ' + normal + ' · 刚开通 ' + fresh }) +
+      Tako.statCard({ label: '已停用', value: String(stopped), unit: '家', hint: '停用后成员无法登录客户端' });
+  }
+
+  function goDetail(id) {
+    Tako.go('platform/p-03-enterprise-detail.html?id=' + encodeURIComponent(id));
+  }
+
+  function onDisable(ent) {
+    Tako.confirm({
+      title: '停用企业「' + ent.name + '」？',
+      message: '停用后，该企业的成员将无法登录客户端，模型调用也会被网关拒绝。',
+      sub: '确认后状态变为「已停用」；演示数据刷新页面后恢复。',
+      confirmText: '确认停用',
+      danger: true
+    }).then(function (ok) {
+      if (!ok) return;
+      ent.status = '已停用';
+      renderStats();
+      table.update(MOCK.enterprises);
+      Tako.toast('已停用企业「' + ent.name + '」', 'success');
+    });
+  }
+
+  // 行内操作统一用事件委托（点按钮不触发行点击）
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-op]');
+    if (!btn) return;
+    var id = btn.getAttribute('data-id');
+    var ent = MOCK.help.ent(id);
+    if (!ent) return;
+    var op = btn.getAttribute('data-op');
+    if (op === 'view') goDetail(ent.id);
+    else if (op === 'disable') onDisable(ent);
+  });
+})();
+</script>
+</body>
+</html>

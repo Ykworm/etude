@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>企业详情 · Tako-j 平台后台</title>
+<link rel="stylesheet" href="../assets/app.css">
+<style>
+  .ent-logo-lg {
+    width: 44px; height: 44px; border-radius: 10px; flex: none;
+    background: var(--c-primary-bg); color: var(--c-primary);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .q-bar { height: 6px; background: var(--c-bg); border-radius: 999px; overflow: hidden; margin-top: 5px; }
+  .q-bar > i { display: block; height: 100%; background: var(--c-primary); border-radius: 999px; }
+  .q-bar.is-danger > i { background: var(--c-danger); }
+  .gw-line { margin-top: 10px; display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: var(--c-text-2); }
+  .gw-sub { font-size: 12px; color: var(--c-text-3); margin: 14px 0 6px; }
+</style>
+</head>
+<body data-page="P-03">
+<main id="content">
+  <div class="page-head">
+    <div>
+      <div class="page-title">企业详情</div>
+      <div class="page-desc">查看企业基本信息、主管理员与用量；可编辑企业名称与备注、更换主管理员或停用企业。</div>
+    </div>
+    <div class="page-actions" id="page-actions"></div>
+  </div>
+  <div id="p03-body"></div>
+</main>
+
+<script src="../data/mock.js"></script>
+<script src="../assets/layout.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+(function () {
+  document.addEventListener('tako:ready', init);
+
+  var root, actions, ent, wantedId;
+
+  function init() {
+    root = document.getElementById('p03-body');
+    actions = document.getElementById('page-actions');
+
+    // 权限守卫：平台后台只对平台运营开放
+    if (!Tako.hasRole('platform')) {
+      actions.innerHTML = '';
+      root.innerHTML = Tako.noPermission({
+        title: '没有查看权限',
+        description: '企业详情只有平台运营能看。用顶栏的身份切换换成「平台运营」试试。'
+      });
+      return;
+    }
+
+    var m = location.search.match(/[?&]id=([^&]+)/);
+    wantedId = m ? decodeURIComponent(m[1]) : null;
+    ent = wantedId ? MOCK.help.ent(wantedId) : (MOCK.enterprises[0] || null);
+    if (!ent) { renderNotFound(); return; }
+
+    render();
+  }
+
+  function renderNotFound() {
+    actions.innerHTML = '<button class="btn" id="btn-back-list">' + Tako.icon('list', 14) + '企业列表</button>';
+    bindBack();
+    root.innerHTML = Tako.empty({
+      icon: 'enterprise',
+      title: '没有找到这家企业',
+      description: '企业编号「' + (wantedId || '') + '」不存在，请从企业列表重新进入。',
+      actionText: '返回企业列表'
+    });
+    root.querySelector('[data-empty-action]').addEventListener('click', function () {
+      Tako.go('platform/p-01-enterprises.html');
+    });
+  }
+
+  function bindBack() {
+    var b = document.getElementById('btn-back-list');
+    if (b) b.addEventListener('click', function () { Tako.go('platform/p-01-enterprises.html'); });
+  }
+
+  function render() {
+    var members = MOCK.help.entMembers(ent.id);
+    var normalCount = members.filter(function (m) { return m.status === '正常'; }).length;
+    var pendingCount = members.filter(function (m) { return m.status === '停用中'; }).length;
+    var stoppedCount = members.filter(function (m) { return m.status === '已停用'; }).length;
+    var memberHint = '正常 ' + normalCount +
+      (pendingCount ? ' · 停用中 ' + pendingCount : '') +
+      (stoppedCount ? ' · 已停用 ' + stoppedCount : '');
+    var ownerMember = members.filter(function (m) { return m.role === 'owner'; })[0] || null;
+    var adminEmail = ownerMember ? ownerMember.email : '—';
+
+    // 用量：示例企业的用量数据在 MOCK.usage.byMember 里，其他企业暂无用量
+    var usage = MOCK.usage;
+    var callsSeries = usage.dates.map(function () { return 0; });
+    var tokenSeries = usage.dates.map(function () { return 0; });
+    var hasUsage = false;
+    members.forEach(function (m) {
+      var s = usage.byMember[m.id];
+      if (!s) return;
+      hasUsage = true;
+      s.forEach(function (p, i) { callsSeries[i] += p.calls; tokenSeries[i] += p.tokens; });
+    });
+    var calls30 = sum(callsSeries);
+    var tokens30 = sum(tokenSeries);
+    var todayCalls = callsSeries[callsSeries.length - 1] || 0;
+    var yestCalls = callsSeries[callsSeries.length - 2] || 0;
+    var delta = yestCalls ? Math.round((todayCalls - yestCalls) / yestCalls * 100) : null;
+    var todayHint = !hasUsage ? '暂无用量数据'
+      : (delta === null ? '暂无昨日数据' : (delta >= 0 ? '较昨日 +' + delta + '%' : '较昨日 ' + delta + '%'));
+    var labels = usage.dates.map(function (d) { return d.slice(5); });
+
+    // 页面操作
+    actions.innerHTML =
+      '<button class="btn" id="btn-back-list">' + Tako.icon('list', 14) + '企业列表</button>' +
+      (ent.status !== '已停用'
+        ? '<button class="btn btn-danger-plain" id="btn-disable-ent">' + Tako.icon('ban', 14) + '停用企业</button>'
+        : '');
+    bindBack();
+    var disableBtn = document.getElementById('btn-disable-ent');
+    if (disableBtn) disableBtn.addEventListener('click', onDisable);
+
+    root.innerHTML =
+      /* 基本信息 */
+      '<div class="card">' +
+        '<div class="card-head" style="align-items:flex-start;">' +
+          '<div style="display:flex; align-items:center; gap:12px;">' +
+            '<div class="ent-logo-lg">' + Tako.icon('enterprise', 22) + '</div>' +
+            '<div>' +
+              '<div class="card-title" style="display:flex; align-items:center; gap:8px;">' + Tako.esc(ent.name) + ' ' + Tako.statusTag(ent.status) + '</div>' +
+              '<div class="card-sub">企业编号 ' + Tako.esc(ent.id) + ' · 开通于 ' + Tako.esc(ent.createdAt) + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<button class="btn" id="btn-edit-ent">' + Tako.icon('edit', 14) + '编辑企业信息</button>' +
+        '</div>' +
+        '<div class="kv-grid">' +
+          '<div><div class="kv-label">企业编号</div><div class="kv-value mono">' + Tako.esc(ent.id) + '</div></div>' +
+          '<div><div class="kv-label">状态</div><div class="kv-value">' + Tako.statusTag(ent.status) + '</div></div>' +
+          '<div><div class="kv-label">开通时间</div><div class="kv-value">' + Tako.esc(ent.createdAt) + '</div></div>' +
+          '<div><div class="kv-label">成员数</div><div class="kv-value">' + members.length + ' 人</div></div>' +
+        '</div>' +
+        '<div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--c-border-2);">' +
+          '<div class="kv-label">备注</div><div class="kv-value">' + Tako.esc(ent.note || '未填写') + '</div>' +
+        '</div>' +
+      '</div>' +
+
+      /* 统计卡 */
+      '<div class="stat-grid cols-4" style="margin-top:16px;">' +
+        Tako.statCard({ label: '成员数', value: String(members.length), unit: '人', hint: memberHint }) +
+        Tako.statCard({ label: '近 30 天模型调用', value: Tako.fmtNumber(calls30), unit: '次', hint: hasUsage ? '日均 ' + Tako.fmtNumber(Math.round(calls30 / 30)) + ' 次' : '暂无用量数据' }) +
+        Tako.statCard({ label: '近 30 天令牌', value: hasUsage ? Tako.fmtTokens(tokens30) : '0', unit: '令牌', hint: hasUsage ? '近 30 天合计' : '暂无用量数据' }) +
+        Tako.statCard({ label: '今日模型调用', value: Tako.fmtNumber(todayCalls), unit: '次', hint: todayHint }) +
+      '</div>' +
+
+      /* 企业额度（租户级上限） */
+      '<div class="card" id="ent-quota-card" style="margin-top:16px;"></div>' +
+
+      /* 模型网关运行态 */
+      '<div class="card" id="gateway-card" style="margin-top:16px;"></div>' +
+
+      /* 主管理员 */
+      '<div class="card" style="margin-top:16px;">' +
+        '<div class="card-head">' +
+          '<div><div class="card-title">主管理员</div><div class="card-sub">企业的第一位用户，可登录企业控制台管理成员、模型和策略</div></div>' +
+          '<button class="btn" id="btn-change-owner">' + Tako.icon('refresh', 14) + '更换主管理员</button>' +
+        '</div>' +
+        '<div style="display:flex; align-items:center; gap:12px;">' +
+          '<div class="avatar" style="width:40px; height:40px; font-size:16px;">' + Tako.esc(String(ent.ownerName || '?').charAt(0)) + '</div>' +
+          '<div>' +
+            '<div class="cell-main">' + Tako.esc(ent.ownerName) + '</div>' +
+            '<div class="cell-sub">账号 <span class="mono">' + Tako.esc(ent.adminAccount) + '</span> · 邮箱 ' + Tako.esc(adminEmail) + '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+
+      /* 用量 */
+      '<div class="card" style="margin-top:16px;">' +
+        '<div class="card-head">' +
+          '<div><div class="card-title">用量</div><div class="card-sub">近 30 天模型调用与令牌（' + usage.dates[0] + ' 至 ' + usage.dates[29] + '）</div></div>' +
+        '</div>' +
+        (hasUsage
+          ? '<div class="chart-box">' + Tako.trendChart(tokenSeries, {
+              width: 960, height: 200, labels: labels,
+              yFormat: function (v) { return Tako.fmtTokens(v); }
+            }) + '</div>' +
+            '<div class="small faint" style="margin-top:6px;">图表为近 30 天令牌用量；近 30 天共调用 ' + Tako.fmtNumber(calls30) + ' 次，今日调用 ' + Tako.fmtNumber(todayCalls) + ' 次。</div>'
+          : '<div class="small muted" style="padding:6px 0 2px;">这家企业还没有产生模型调用。企业成员在客户端使用模型后，这里会显示近 30 天的用量趋势。</div>') +
+      '</div>';
+
+    renderEntQuotaCard();
+    renderGatewayCard();
+    document.getElementById('btn-change-owner').addEventListener('click', openChangeOwnerModal);
+    document.getElementById('btn-edit-ent').addEventListener('click', openEditEntModal);
+  }
+
+  /* ---------- 编辑企业名称与备注 ---------- */
+  function openEditEntModal() {
+    var content = document.createElement('div');
+    content.innerHTML =
+      '<div class="form-item"><label class="form-label">企业名称 <span class="req">*</span></label>' +
+        '<input class="form-input" name="name" data-required data-label="企业名称" value="' + Tako.esc(ent.name) + '">' +
+        '<div class="form-error"></div></div>' +
+      '<div class="form-item" style="margin-bottom:4px;"><label class="form-label">备注</label>' +
+        '<input class="form-input" name="note" value="' + Tako.esc(ent.note || '') + '" placeholder="选填，最多 200 字">' +
+        '<div class="form-error"></div></div>';
+    var modal = Tako.modal({
+      title: '编辑「' + ent.name + '」的企业信息',
+      width: 480,
+      content: content,
+      confirmText: '保存'
+    });
+    modal.foot.querySelector('[data-ok]').addEventListener('click', function () {
+      var res = Tako.validateForm(content);
+      if (!res.ok) { Tako.toast(res.errors[0].message, 'warning'); return; }
+      var name = content.querySelector('[name="name"]').value.trim();
+      var note = content.querySelector('[name="note"]').value.trim();
+      if (name.length < 2) { Tako.toast('企业名称至少 2 个字符', 'warning'); return; }
+      if (MOCK.enterprises.some(function (e) { return e.id !== ent.id && e.name === name; })) {
+        Tako.toast('已有同名企业「' + name + '」', 'warning'); return;
+      }
+      ent.name = name;
+      ent.note = note;
+      modal.close();
+      render();
+      Tako.toast('已保存企业「' + name + '」的名称与备注', 'success');
+    });
+  }
+
+  /* ---------- 企业额度（租户级 Customer 上限） ---------- */
+  function entQuotaOf(entId) {
+    return MOCK.enterpriseQuotas.filter(function (q) { return q.enterpriseId === entId; })[0] || null;
+  }
+  function entUsedTokens(entId) {
+    var total = 0;
+    MOCK.help.entMembers(entId).forEach(function (m) {
+      var s = MOCK.usage.byMember[m.id];
+      if (s) total += s.reduce(function (a, x) { return a + x.tokens; }, 0);
+    });
+    return total;
+  }
+  function entAssignedTokens(entId) {
+    if (entId !== 'E-1001') return 0;
+    return MOCK.quotas.reduce(function (a, q) { return a + q.tokenQuota; }, 0);
+  }
+  function fmtBig(n) {
+    if (n == null) return '—';
+    if (Math.abs(n) >= 100000000) return (n / 100000000).toFixed(2) + ' 亿';
+    return Tako.fmtTokens(n).replace(/\.0 万$/, ' 万');
+  }
+
+  function renderEntQuotaCard() {
+    var el = document.getElementById('ent-quota-card');
+    if (!el) return;
+    var eq = entQuotaOf(ent.id);
+    var head = '<div class="card-head" style="align-items:flex-start;">' +
+      '<div><div class="card-title">企业额度</div>' +
+      '<div class="card-sub">租户级月度令牌额度上限（对应网关里的 Customer 额度）；由平台运营设定上限，企业主管理员和副管理员在控制台「模型」页分配给部门和成员</div></div>';
+    if (!eq) {
+      el.innerHTML = head +
+        '<button class="btn" id="btn-edit-ent-quota">' + Tako.icon('plus', 14) + '设置企业额度上限</button>' +
+        '<div class="small muted" style="margin-top:10px;">这家企业还没有设置月度额度上限。</div></div>';
+    } else {
+      var used = entUsedTokens(ent.id);
+      var assigned = entAssignedTokens(ent.id);
+      var unallocated = eq.tokenQuota - assigned;
+      var pct = eq.tokenQuota ? used / eq.tokenQuota * 100 : 0;
+      el.innerHTML = head +
+        '<button class="btn" id="btn-edit-ent-quota">' + Tako.icon('edit', 14) + '调整额度上限</button></div>' +
+        '<div class="kv-grid">' +
+          '<div><div class="kv-label">月度总额度上限</div><div class="kv-value">' + fmtBig(eq.tokenQuota) + '</div></div>' +
+          '<div><div class="kv-label">本月已用</div><div class="kv-value">' + fmtBig(used) + '</div></div>' +
+          '<div><div class="kv-label">已分配（部门）</div><div class="kv-value">' + fmtBig(assigned) + '</div></div>' +
+          '<div><div class="kv-label">未分配</div><div class="kv-value"' + (unallocated < 0 ? ' style="color:var(--c-danger)"' : '') + '>' + fmtBig(unallocated) + '</div></div>' +
+        '</div>' +
+        '<div class="q-bar' + (pct >= 90 ? ' is-danger' : '') + '" style="margin-top:12px;"><i style="width:' + Math.min(100, pct).toFixed(1) + '%"></i></div>' +
+        '<div class="gw-line"><span>已用 ' + pct.toFixed(1) + '%</span><span>周期 ' + Tako.esc(eq.period) + '</span><span>成员月度额度与控制台内的限流在成员维度另行设置</span></div>';
+    }
+    var btn = document.getElementById('btn-edit-ent-quota');
+    if (btn) btn.addEventListener('click', function () { openEntQuotaModal(eq); });
+  }
+
+  function openEntQuotaModal(eq) {
+    var used = entUsedTokens(ent.id);
+    var assigned = entAssignedTokens(ent.id);
+    var curWan = eq ? Math.round(eq.tokenQuota / 10000) : 20000;
+    var modal = Tako.modal({
+      title: (eq ? '调整「' : '设置「') + ent.name + '」的企业额度上限',
+      width: 480,
+      content:
+        '<div class="form-item">' +
+          '<label class="form-label">月度令牌额度上限（万） <span class="req">*</span></label>' +
+          '<input class="form-input" name="entQuota" data-required data-pattern="^[1-9][0-9]*$" data-label="企业月度额度上限" value="' + curWan + '">' +
+          '<div class="form-error"></div>' +
+          '<div class="form-hint">本月已用 ' + fmtBig(used) + ' 令牌' + (assigned ? '，已分配给部门 ' + fmtBig(assigned) + ' 令牌' : '') + '；上限不能低于已用' + (assigned ? '和已分配额度' : '') + '。</div>' +
+        '</div>' +
+        '<div class="form-hint">这里对应网关里的租户级额度；设定后企业管理员在控制台「模型」页把额度分给部门和成员。只改内存演示数据，刷新后恢复。</div>',
+      confirmText: '保存'
+    });
+    modal.foot.querySelector('[data-ok]').addEventListener('click', function () {
+      Tako.clearFormErrors(modal.body);
+      var res = Tako.validateForm(modal.body);
+      if (!res.ok) { Tako.toast(res.errors[0].message, 'warning'); return; }
+      var wan = parseInt(modal.el.querySelector('[name="entQuota"]').value.trim(), 10);
+      var newQuota = wan * 10000;
+      if (newQuota < used) {
+        Tako.toast('额度上限不能低于本月已用（' + fmtBig(used) + ' 令牌）', 'warning');
+        return;
+      }
+      if (newQuota < assigned) {
+        Tako.toast('额度上限不能低于已分配的 ' + fmtBig(assigned) + ' 令牌，请先在企业控制台调低部门额度', 'warning');
+        return;
+      }
+      if (eq) {
+        eq.tokenQuota = newQuota;
+      } else {
+        MOCK.enterpriseQuotas.push({
+          id: 'EQ-' + ent.id.replace(/^E-/, ''),
+          enterpriseId: ent.id,
+          period: MOCK.FIXED_TODAY.slice(0, 7),
+          tokenQuota: newQuota,
+          usedTokens: used
+        });
+      }
+      modal.close();
+      render();
+      Tako.toast('已把「' + ent.name + '」的企业额度上限设为 ' + fmtBig(newQuota) + ' 令牌', 'success');
+    });
+  }
+
+  /* ---------- 模型网关运行态 ---------- */
+  function renderGatewayCard() {
+    var el = document.getElementById('gateway-card');
+    if (!el) return;
+    var gw = MOCK.gateway;
+    var members = MOCK.help.entMembers(ent.id);
+    var vkCounts = { '已开通': 0, '停用中': 0, '已停用': 0 };
+    members.forEach(function (m) { if (vkCounts[m.vkey.status] != null) vkCounts[m.vkey.status]++; });
+    var depts = MOCK.help.entDepts(ent.id);
+    var recon = gw.reconciliation;
+    var diff = Math.abs(recon.gatewayTokens - recon.localTokens);
+
+    var providerRows = gw.providers.map(function (p) {
+      var v = MOCK.vendors.filter(function (x) { return x.id === p.vendorId; })[0];
+      return '<tr>' +
+        '<td><div class="cell-main">' + Tako.esc(v ? v.name : p.vendorId) + '</div><div class="cell-sub">' + Tako.esc(p.vendorId) + '</div></td>' +
+        '<td>' + p.modelCount + ' 个</td>' +
+        '<td>' + Tako.badge(p.keyStatus, 'success') + '</td>' +
+        '<td>' + Tako.esc(p.syncedAt) + '</td>' +
+      '</tr>';
+    }).join('');
+
+    el.innerHTML =
+      '<div class="card-head" style="align-items:flex-start;">' +
+        '<div><div class="card-title">模型网关</div>' +
+        '<div class="card-sub">所有模型请求的唯一出口；网关、供应商与模型密钥由平台统一运维，企业侧只配置额度与虚拟 Key</div></div>' +
+        Tako.badge(gw.status, 'success') +
+      '</div>' +
+      '<div class="kv-grid">' +
+        '<div><div class="kv-label">网关</div><div class="kv-value">' + Tako.esc(gw.name) + '</div></div>' +
+        '<div><div class="kv-label">运行状态</div><div class="kv-value">' + Tako.badge(gw.status, 'success') + '</div></div>' +
+        '<div><div class="kv-label">最近心跳</div><div class="kv-value">' + Tako.esc(gw.lastHeartbeat) + '</div></div>' +
+        '<div><div class="kv-label">管理接口</div><div class="kv-value">已连接（服务端凭据）</div></div>' +
+      '</div>' +
+      '<div class="gw-sub">供应商与模型密钥</div>' +
+      '<div class="tbl-wrap"><table class="tbl">' +
+        '<thead><tr><th>厂商</th><th style="width:16%">模型数</th><th style="width:18%">密钥状态</th><th style="width:26%">最近同步</th></tr></thead>' +
+        '<tbody>' + providerRows + '</tbody>' +
+      '</table></div>' +
+      '<div class="gw-sub">本企业在网关里的映射</div>' +
+      '<div class="gw-line" style="margin-top:0;">' +
+        '<span>Customer：<b>' + Tako.esc(ent.id) + '</b>（' + Tako.esc(ent.name) + '）</span>' +
+        '<span>Team：<b>' + depts.length + '</b> 个部门</span>' +
+        '<span>虚拟 Key：<b>' + members.length + '</b> 个（已开通 ' + vkCounts['已开通'] + ' · 停用中 ' + vkCounts['停用中'] + ' · 已停用 ' + vkCounts['已停用'] + '）</span>' +
+      '</div>' +
+      '<div class="gw-sub">对账与补偿任务</div>' +
+      '<div class="gw-line" style="margin-top:0; align-items:center;">' +
+        '<span>最近对账：<b>' + Tako.esc(recon.lastAt) + '</b>（' + Tako.esc(gw.reconcileInterval) + '自动运行）</span>' +
+        '<span>状态：' + Tako.badge(diff === 0 ? '已对平' : '有差异', diff === 0 ? 'success' : 'danger') + '</span>' +
+        '<span>差异：<b>' + Tako.fmtNumber(diff) + '</b> 令牌</span>' +
+        '<span>待补偿：<b>' + gw.pendingCompensations.length + '</b> 条' +
+          (gw.pendingCompensations.length
+            ? '（' + gw.pendingCompensations.map(function (c) {
+                return Tako.esc(MOCK.help.memberName(c.memberId)) + '：' + Tako.esc(c.reason) + '（' + Tako.esc(c.vkeyName) + '）';
+              }).join('；') + '）'
+            : '') +
+        '</span>' +
+        '<button class="btn" id="btn-run-reconcile" style="margin-left:auto;">' + Tako.icon('refresh', 14) + '立即对账</button>' +
+      '</div>';
+
+    var btn = document.getElementById('btn-run-reconcile');
+    if (btn) btn.addEventListener('click', function () {
+      var now = MOCK.FIXED_TODAY + ' 10:05';
+      gw.lastReconcileAt = now;
+      gw.lastHeartbeat = MOCK.FIXED_TODAY + ' 10:05';
+      recon.lastAt = now;
+      recon.gatewayTokens = recon.localTokens;
+      recon.diff = 0;
+      recon.status = '已对平';
+      gw.runs.unshift({ time: now, gatewayTokens: recon.gatewayTokens, localTokens: recon.localTokens, diff: 0, status: '已对平' });
+      if (gw.runs.length > 5) gw.runs.length = 5;
+      render();
+      Tako.toast('对账完成：差异 0 令牌；待补偿 ' + gw.pendingCompensations.length + ' 条', 'success');
+    });
+  }
+
+  function sum(arr) {
+    return arr.reduce(function (a, b) { return a + b; }, 0);
+  }
+
+  function nextMemberId() {
+    var max = 0;
+    MOCK.members.forEach(function (m) {
+      var n = parseInt(String(m.id).replace(/^M-/, ''), 10);
+      if (n > max) max = n;
+    });
+    return 'M-' + (max + 1);
+  }
+
+  /* ---------- 更换主管理员 ---------- */
+  function openChangeOwnerModal() {
+    var modal = Tako.modal({
+      title: '更换主管理员',
+      width: 520,
+      content:
+        '<div class="form-hint" style="margin:0 0 14px;">更换后，原主管理员会变为副管理员；新主管理员可以用自己的账号登录企业控制台。</div>' +
+        '<div class="form-item">' +
+          '<label class="form-label">姓名 <span class="req">*</span></label>' +
+          '<input class="form-input" name="ownerName" data-required data-label="姓名" placeholder="新主管理员的姓名">' +
+          '<div class="form-error"></div>' +
+        '</div>' +
+        '<div class="form-item">' +
+          '<label class="form-label">账号 <span class="req">*</span></label>' +
+          '<input class="form-input" name="ownerAccount" data-required data-pattern="^[a-zA-Z][a-zA-Z0-9._-]*$" data-label="账号" placeholder="字母开头，如 weiziqian">' +
+          '<div class="form-error"></div>' +
+        '</div>' +
+        '<div class="form-item">' +
+          '<label class="form-label">邮箱 <span class="req">*</span></label>' +
+          '<input class="form-input" name="ownerEmail" type="email" data-required data-type="email" data-label="邮箱" placeholder="用于接收通知和重置密码">' +
+          '<div class="form-error"></div>' +
+        '</div>' +
+        '<div class="form-hint">如果账号已是本企业成员，会直接把该成员设为主管理员；账号不存在时会新建主管理员账号。</div>',
+      confirmText: '确认更换'
+    });
+
+    modal.foot.querySelector('[data-ok]').addEventListener('click', function () {
+      var res = Tako.validateForm(modal.body);
+      if (!res.ok) { Tako.toast(res.errors[0].message, 'warning'); return; }
+      var name = modal.el.querySelector('[name="ownerName"]').value.trim();
+      var account = modal.el.querySelector('[name="ownerAccount"]').value.trim();
+      var email = modal.el.querySelector('[name="ownerEmail"]').value.trim();
+      if (account === ent.adminAccount) {
+        Tako.toast('账号与当前主管理员相同，请填写新的账号', 'warning');
+        return;
+      }
+      var usedElsewhere = MOCK.members.filter(function (m) {
+        return m.enterpriseId !== ent.id && m.account === account;
+      })[0];
+      if (usedElsewhere) {
+        Tako.toast('账号「' + account + '」已被其他企业占用，请换一个账号', 'warning');
+        return;
+      }
+
+      var membersNow = MOCK.help.entMembers(ent.id);
+      var oldOwner = membersNow.filter(function (m) { return m.role === 'owner'; })[0];
+      var existing = membersNow.filter(function (m) { return m.account === account; })[0];
+
+      if (existing) {
+        if (oldOwner && oldOwner.id !== existing.id) oldOwner.role = 'deputy';
+        existing.role = 'owner';
+        if (existing.status !== '正常') existing.status = '正常';
+        if (existing.vkey && existing.vkey.status !== '已开通') existing.vkey.status = '已开通';
+        ent.ownerName = existing.name;
+        ent.adminAccount = existing.account;
+      } else {
+        if (oldOwner) oldOwner.role = 'deputy';
+        var memId = nextMemberId();
+        MOCK.members.push({
+          id: memId,
+          enterpriseId: ent.id,
+          name: name,
+          account: account,
+          email: email,
+          phone: '',
+          deptId: null,
+          role: 'owner',
+          status: '正常',
+          source: 'manual',
+          vkey: {
+            status: '已开通',
+            name: 'bf-' + ent.id.replace('-', '') + '-' + memId.replace('-', ''),
+            createdAt: MOCK.FIXED_TODAY,
+            expiresAt: '2027-06-23',
+            rotatedAt: null
+          },
+          lastLoginAt: null,
+          createdAt: MOCK.FIXED_TODAY
+        });
+        ent.ownerName = name;
+        ent.adminAccount = account;
+      }
+
+      modal.close();
+      render();
+      Tako.toast('已更换主管理员为「' + ent.ownerName + '」', 'success');
+    });
+  }
+
+  /* ---------- 停用企业 ---------- */
+  function onDisable() {
+    Tako.confirm({
+      title: '停用企业「' + ent.name + '」？',
+      message: '停用后，该企业的全部成员将无法登录客户端，模型调用也会被网关拒绝。',
+      sub: '确认后企业状态变为「已停用」；演示数据刷新页面后恢复。',
+      confirmText: '确认停用',
+      danger: true
+    }).then(function (ok) {
+      if (!ok) return;
+      ent.status = '已停用';
+      render();
+      Tako.toast('已停用企业「' + ent.name + '」', 'success');
+    });
+  }
+})();
+</script>
+</body>
+</html>

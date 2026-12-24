@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>部门 · Tako-j 企业控制台</title>
+<link rel="stylesheet" href="../assets/app.css">
+<style>
+.dept-layout { display: grid; grid-template-columns: 280px 1fr; gap: 16px; align-items: start; }
+.dept-tree { background: var(--c-card); border: 1px solid var(--c-border); border-radius: var(--radius-l); box-shadow: var(--shadow-1); padding: 14px; }
+.dept-tree-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.dept-tree-title { font-size: var(--fs-14); font-weight: 600; }
+.dept-root { display: flex; align-items: center; gap: 8px; padding: 7px 8px; font-size: var(--fs-13); font-weight: 600; border-bottom: 1px solid var(--c-border-2); margin-bottom: 4px; }
+.dept-node { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 22px; border-radius: var(--radius-m); font-size: var(--fs-13); cursor: pointer; color: var(--c-text-2); }
+.dept-node:hover { background: var(--c-hover); color: var(--c-text); }
+.dept-node.is-active { background: var(--c-primary-bg); color: var(--c-primary); font-weight: 600; }
+.dept-node .cnt { margin-left: auto; font-size: var(--fs-12); color: var(--c-text-3); background: var(--c-bg); border-radius: 999px; padding: 0 8px; line-height: 18px; font-weight: 400; }
+.dept-node.is-active .cnt { color: var(--c-primary); background: #fff; }
+.dept-tree-foot { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--c-border-2); font-size: var(--fs-12); color: var(--c-text-3); line-height: 1.7; }
+.dept-detail { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.dept-detail .card + .card { margin-top: 0; }
+.dept-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.dept-name { font-size: var(--fs-16); font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.quota-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 6px; font-size: var(--fs-13); flex-wrap: wrap; }
+.quota-bar { height: 8px; border-radius: 999px; background: var(--c-bg); overflow: hidden; border: 1px solid var(--c-border-2); }
+.quota-fill { height: 100%; background: var(--c-primary); border-radius: 999px; }
+.quota-fill.warn { background: var(--c-warning); }
+.quota-fill.over { background: var(--c-danger); }
+.quota-meta { display: flex; gap: 24px; margin-top: 10px; font-size: var(--fs-12); color: var(--c-text-3); flex-wrap: wrap; }
+.quota-meta b { color: var(--c-text); font-weight: 600; }
+</style>
+</head>
+<body data-page="A-05">
+<main id="content">
+  <div class="page-head">
+    <div>
+      <div class="page-title">部门</div>
+      <div class="page-desc">左侧部门树，右侧查看部门成员与部门额度；可新建、编辑、删除部门。操作只改内存数据，刷新后恢复。</div>
+    </div>
+    <div class="page-actions" id="page-actions"></div>
+  </div>
+  <div id="dept-body"></div>
+</main>
+
+<script src="../data/mock.js"></script>
+<script src="../assets/layout.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+(function () {
+  document.addEventListener('tako:ready', init);
+
+  var selectedId = null;
+
+  function entId() { return Tako.session().enterpriseId || 'E-1001'; }
+  function entMembers() { return MOCK.help.entMembers(entId()); }
+  function depts() { return MOCK.help.entDepts(entId()); }
+  function ent() { return MOCK.help.ent(entId()) || MOCK.enterprises[0]; }
+  function roleLabel(role) { return role === 'owner' ? '主管理员' : role === 'deputy' ? '副管理员' : '普通成员'; }
+  function countIn(deptId) { return entMembers().filter(function (m) { return m.deptId === deptId; }).length; }
+  function quotaOf(deptId) {
+    return MOCK.quotas.filter(function (q) { return q.deptId === deptId; })[0] || null;
+  }
+  function usedOfDept(deptId) {
+    var series = (MOCK.usage.byDepartment && MOCK.usage.byDepartment[deptId]) || [];
+    return series.reduce(function (a, s) { return a + s.tokens; }, 0);
+  }
+
+  function init() {
+    var body = document.getElementById('dept-body');
+    var actions = document.getElementById('page-actions');
+    if (!Tako.hasRole('owner', 'deputy')) {
+      actions.innerHTML = '';
+      body.innerHTML = Tako.noPermission();
+      return;
+    }
+    var addBtn = document.createElement('button');
+    addBtn.className = 'btn btn-primary';
+    addBtn.innerHTML = Tako.icon('plus', 14) + '新建部门';
+    addBtn.addEventListener('click', function () { openDeptModal(null); });
+    actions.appendChild(addBtn);
+    render();
+  }
+
+  function render() {
+    var body = document.getElementById('dept-body');
+    var list = depts();
+    if (!list.length) {
+      body.innerHTML = '<div class="card">' + Tako.empty({
+        icon: 'folder', title: '还没有部门',
+        description: '新建第一个部门，把成员按部门归组，便于设置部门额度和查看成员。',
+        actionText: '新建部门'
+      }) + '</div>';
+      var act = body.querySelector('[data-empty-action]');
+      if (act) act.addEventListener('click', function () { openDeptModal(null); });
+      return;
+    }
+    if (!selectedId || !list.some(function (d) { return d.id === selectedId; })) selectedId = list[0].id;
+    var d = list.filter(function (x) { return x.id === selectedId; })[0];
+
+    var treeHtml =
+      '<div class="dept-tree">' +
+        '<div class="dept-tree-head"><div class="dept-tree-title">部门</div>' +
+          '<span class="small faint">' + list.length + ' 个部门</span></div>' +
+        '<div class="dept-root">' + Tako.icon('enterprise', 14) + '<span>' + Tako.esc(ent().name) + '</span>' +
+          '<span class="cnt" style="margin-left:auto;font-size:12px;color:var(--c-text-3);font-weight:400;">' + entMembers().length + ' 人</span></div>' +
+        list.map(function (x) {
+          var c = countIn(x.id);
+          return '<div class="dept-node' + (x.id === selectedId ? ' is-active' : '') + '" data-dept="' + Tako.esc(x.id) + '">' +
+            Tako.icon('folder', 14) + '<span>' + Tako.esc(x.name) + '</span>' +
+            '<span class="cnt">' + c + ' 人</span></div>';
+        }).join('') +
+        '<div class="dept-tree-foot">部门总计 <b style="color:var(--c-text-2)">' + list.length + '</b> 个 · 成员 <b style="color:var(--c-text-2)">' + entMembers().length + '</b> 人<br>点右侧「编辑 / 删除」维护部门。</div>' +
+      '</div>';
+
+    var q = quotaOf(d.id);
+    var membersOfDept = entMembers().filter(function (m) { return m.deptId === d.id; });
+    var lead = d.leadMemberId ? MOCK.help.member(d.leadMemberId) : null;
+
+    var quotaHtml = q ? quotaBlock(q) :
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">' +
+        '<div class="small muted">这个部门还没有设置月度额度，成员调用模型时不受部门额度约束。</div>' +
+        '<button class="btn btn-primary" id="btn-quota">设置额度</button>' +
+      '</div>';
+
+    body.innerHTML =
+      '<div class="dept-layout">' +
+        treeHtml +
+        '<div class="dept-detail">' +
+          '<div class="card">' +
+            '<div class="dept-head">' +
+              '<div>' +
+                '<div class="dept-name">' + Tako.esc(d.name) + Tako.badge(membersOfDept.length + ' 人', 'neutral', false) + '</div>' +
+                '<div class="card-sub">部门编号 ' + Tako.esc(d.id) + ' · 建立于 ' + Tako.esc(d.createdAt || '—') + '</div>' +
+              '</div>' +
+              '<div style="display:flex;gap:8px;">' +
+                '<button class="btn btn-sm" id="btn-edit-dept">' + Tako.icon('edit', 13) + '编辑</button>' +
+                '<button class="btn btn-sm btn-danger-plain" id="btn-del-dept">删除</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="kv-grid">' +
+              '<div><div class="kv-label">部门负责人</div><div class="kv-value">' + (lead ? Tako.esc(lead.name) + ' <span class="small faint">· ' + Tako.esc(roleLabel(lead.role)) + '</span>' : '<span class="faint">未指定</span>') + '</div></div>' +
+              '<div><div class="kv-label">成员人数</div><div class="kv-value">' + membersOfDept.length + ' 人</div></div>' +
+              '<div><div class="kv-label">建立时间</div><div class="kv-value">' + Tako.esc(d.createdAt || '—') + '</div></div>' +
+              '<div><div class="kv-label">部门编号</div><div class="kv-value mono">' + Tako.esc(d.id) + '</div></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="card">' +
+            '<div class="card-head">' +
+              '<div><div class="card-title">部门额度</div><div class="card-sub">按部门统计的月度令牌总额度，已用按近 30 天成员用量汇总</div></div>' +
+              (q ? '<button class="btn btn-sm" id="btn-quota">调整额度</button>' : '') +
+            '</div>' +
+            quotaHtml +
+          '</div>' +
+          '<div class="card">' +
+            '<div class="card-head">' +
+              '<div><div class="card-title">部门成员</div><div class="card-sub">点行可打开该成员的详情页</div></div>' +
+              '<span class="small faint">共 ' + membersOfDept.length + ' 名成员</span>' +
+            '</div>' +
+            '<div id="dept-members-table"></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    // 左侧树选择
+    body.querySelectorAll('.dept-node').forEach(function (node) {
+      node.addEventListener('click', function () {
+        selectedId = node.getAttribute('data-dept');
+        render();
+      });
+    });
+    // 部门操作
+    body.querySelector('#btn-edit-dept').addEventListener('click', function () { openDeptModal(d); });
+    body.querySelector('#btn-del-dept').addEventListener('click', function () { onDelete(d); });
+    var qBtn = body.querySelector('#btn-quota');
+    if (qBtn) qBtn.addEventListener('click', function () { openQuotaModal(d, quotaOf(d.id)); });
+
+    // 成员表（口径：按会话企业过滤 + 当前部门）
+    Tako.table(document.getElementById('dept-members-table'), {
+      data: membersOfDept,
+      pageSize: 10,
+      empty: Tako.empty({ icon: 'users', title: '这个部门还没有成员', description: '到「成员」页把成员调整到这个部门' }),
+      columns: [
+        { key: 'name', title: '姓名', width: '22%', render: function (m) {
+          return '<div class="cell-user"><div class="avatar' + (m.status !== '正常' ? ' gray' : '') + '">' + Tako.esc(m.name.charAt(0)) + '</div>' +
+            '<div class="cell-main nowrap">' + Tako.esc(m.name) + '</div></div>';
+        } },
+        { key: 'account', title: '账号', width: '22%', render: function (m) { return '<span class="mono nowrap">' + Tako.esc(m.account) + '</span>'; } },
+        { key: 'role', title: '角色', width: '16%', render: function (m) { return Tako.statusTag(roleLabel(m.role)); } },
+        { key: 'vkey', title: '虚拟 Key', width: '14%', render: function (m) { return Tako.statusTag(m.vkey.status); } },
+        { key: 'status', title: '状态', width: '11%', render: function (m) { return Tako.statusTag(m.status); } },
+        { key: 'lastLoginAt', title: '最近登录', width: '15%', render: function (m) { return '<span class="nowrap">' + Tako.relativeTime(m.lastLoginAt) + '</span>'; } }
+      ],
+      onRowClick: function (m) {
+        Tako.go('admin/a-04-member-detail.html?memberId=' + encodeURIComponent(m.id));
+      }
+    });
+  }
+
+  function quotaBlock(q) {
+    var used = q.usedTokens || 0;
+    var total = q.tokenQuota || 0;
+    var pct = total > 0 ? Math.round(used / total * 100) : 0;
+    var fillPct = Math.max(0, Math.min(100, pct));
+    var remain = Math.max(0, total - used);
+    var tone = pct >= 100 ? ' over' : pct >= 80 ? ' warn' : '';
+    return '<div class="quota-top">' +
+        '<span>本期已用 <b>' + Tako.fmtTokens(used) + '</b> 令牌 / 总额度 <b>' + Tako.fmtTokens(total) + '</b> 令牌</span>' +
+        '<span class="' + (pct >= 100 ? 'trend-down' : 'faint') + '">已用 ' + pct + '%</span>' +
+      '</div>' +
+      '<div class="quota-bar"><div class="quota-fill' + tone + '" style="width:' + fillPct + '%;"></div></div>' +
+      '<div class="quota-meta">' +
+        '<span>额度周期 <b>' + Tako.esc(q.period || '—') + '</b></span>' +
+        '<span>剩余 <b>' + Tako.fmtTokens(remain) + '</b> 令牌</span>' +
+        '<span>额度编号 <b class="mono">' + Tako.esc(q.id) + '</b></span>' +
+        (pct >= 100 ? '<span style="color:var(--c-danger)">额度已用完，超出部分会被网关拒绝</span>' : '') +
+      '</div>';
+  }
+
+  /* ---------- 新建 / 编辑部门 ---------- */
+  function nextDeptId() {
+    var max = 1000;
+    MOCK.departments.forEach(function (d) {
+      var n = parseInt(String(d.id).replace('D-', ''), 10);
+      if (!isNaN(n) && n > max) max = n;
+    });
+    return 'D-' + (max + 1);
+  }
+  function openDeptModal(existing) {
+    var memberOpts = entMembers().filter(function (m) { return m.status !== '已停用'; }).map(function (m) {
+      var sel = existing && existing.leadMemberId === m.id ? ' selected' : '';
+      return '<option value="' + Tako.esc(m.id) + '"' + sel + '>' + Tako.esc(m.name) + ' · ' + Tako.esc(MOCK.help.deptName(m.deptId)) + '</option>';
+    }).join('');
+    var modal = Tako.modal({
+      title: existing ? '编辑部门' : '新建部门',
+      width: 500,
+      content:
+        '<div class="form-item"><label class="form-label">部门名称 <span class="req">*</span></label>' +
+          '<input class="form-input" name="name" data-required data-label="部门名称" maxlength="30" placeholder="例如：运营部" value="' + Tako.esc(existing ? existing.name : '') + '">' +
+          '<div class="form-error"></div></div>' +
+        '<div class="form-item"><label class="form-label">部门负责人</label>' +
+          '<select class="form-select" name="lead"><option value="">暂不指定</option>' + memberOpts + '</select></div>' +
+        '<div class="form-hint">负责人只用于展示和提醒，不改变成员在企业里的角色。部门数据只保存在内存里，刷新后恢复。</div>',
+      confirmText: existing ? '保存' : '创建部门'
+    });
+    modal.foot.querySelector('[data-ok]').addEventListener('click', function () {
+      Tako.clearFormErrors(modal.body);
+      var res = Tako.validateForm(modal.body);
+      if (!res.ok) { Tako.toast(res.errors[0].message, 'warning'); return; }
+      var name = modal.body.querySelector('[name="name"]').value.trim();
+      var lead = modal.body.querySelector('[name="lead"]').value || null;
+      var dup = depts().some(function (x) {
+        return x.name === name && (!existing || x.id !== existing.id);
+      });
+      if (dup) {
+        var item = modal.body.querySelector('[name="name"]').closest('.form-item');
+        item.classList.add('is-error');
+        item.querySelector('.form-error').textContent = '已经有同名部门了';
+        Tako.toast('已经有同名部门了', 'warning');
+        return;
+      }
+      if (existing) {
+        existing.name = name;
+        existing.leadMemberId = lead;
+        modal.close();
+        render();
+        Tako.toast('已保存部门「' + name + '」', 'success');
+      } else {
+        var nd = { id: nextDeptId(), name: name, leadMemberId: lead, createdAt: MOCK.FIXED_TODAY };
+        depts().push(nd);
+        selectedId = nd.id;
+        modal.close();
+        render();
+        Tako.toast('已新建部门「' + name + '」', 'success');
+      }
+    });
+  }
+
+  /* ---------- 删除部门 ---------- */
+  function onDelete(d) {
+    var c = countIn(d.id);
+    if (c > 0) {
+      Tako.toast('「' + d.name + '」下还有 ' + c + ' 名成员，先把成员调整到其他部门再删除', 'warning');
+      return;
+    }
+    Tako.confirm({
+      title: '删除部门「' + d.name + '」？',
+      message: '删除后部门的额度配置会一并移除，此操作不可恢复。',
+      sub: '演示环境只改内存数据，刷新页面后恢复。',
+      confirmText: '删除部门',
+      danger: true
+    }).then(function (ok) {
+      if (!ok) return;
+      var list = depts();
+      var idx = list.indexOf(d);
+      if (idx !== -1) list.splice(idx, 1);
+      for (var i = MOCK.quotas.length - 1; i >= 0; i--) {
+        if (MOCK.quotas[i].deptId === d.id) MOCK.quotas.splice(i, 1);
+      }
+      if (selectedId === d.id) selectedId = null;
+      render();
+      Tako.toast('已删除部门「' + d.name + '」', 'success');
+    });
+  }
+
+  /* ---------- 调整 / 设置部门额度 ---------- */
+  function nextQuotaId() {
+    var max = 1000;
+    MOCK.quotas.forEach(function (q) {
+      var n = parseInt(String(q.id).replace('Q-', ''), 10);
+      if (!isNaN(n) && n > max) max = n;
+    });
+    return 'Q-' + (max + 1);
+  }
+  function openQuotaModal(d, q) {
+    var curWan = q ? q.tokenQuota / 10000 : 1000;
+    var modal = Tako.modal({
+      title: (q ? '调整「' : '设置「') + d.name + '」的月度额度',
+      width: 480,
+      content:
+        '<div class="form-item"><label class="form-label">月度令牌额度（万令牌） <span class="req">*</span></label>' +
+          '<input class="form-input" type="number" min="1" step="1" name="quota" data-required data-label="月度额度" value="' + curWan + '">' +
+          '<div class="form-error"></div></div>' +
+        '<div class="form-hint">本期已用 ' + Tako.fmtTokens(q ? q.usedTokens : usedOfDept(d.id)) + ' 令牌' +
+          (q ? '，当前额度 ' + Tako.fmtTokens(q.tokenQuota) + ' 令牌' : '，这个部门还没有额度') +
+          '。周期 ' + (q ? Tako.esc(q.period) : '2026-12') + '。</div>',
+      confirmText: '保存'
+    });
+    modal.foot.querySelector('[data-ok]').addEventListener('click', function () {
+      Tako.clearFormErrors(modal.body);
+      var res = Tako.validateForm(modal.body);
+      if (!res.ok) { Tako.toast(res.errors[0].message, 'warning'); return; }
+      var wan = parseFloat(modal.body.querySelector('[name="quota"]').value);
+      if (isNaN(wan) || wan <= 0) { Tako.toast('月度额度要填大于 0 的数字', 'warning'); return; }
+      var tokens = Math.round(wan * 10000);
+      if (q) {
+        q.tokenQuota = tokens;
+      } else {
+        MOCK.quotas.push({ id: nextQuotaId(), deptId: d.id, period: '2026-12', tokenQuota: tokens, usedTokens: usedOfDept(d.id) });
+      }
+      modal.close();
+      render();
+      Tako.toast('已将「' + d.name + '」月度额度' + (q ? '调整' : '设置') + '为 ' + Tako.fmtTokens(tokens) + ' 令牌', 'success');
+    });
+  }
+})();
+</script>
+</body>
+</html>

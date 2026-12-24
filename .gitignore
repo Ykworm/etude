@@ -1,0 +1,16 @@
+# 依赖与构建产物
+node_modules/
+server/target/
+web/dist/
+
+# 发布生成目录（由 deploy.sh 从 prototype/ 与 docs/04 生成）
+.deploy-site/
+
+# 外部参考资料（约 588MB，不进仓库）
+docs/reference/
+
+# 系统与编辑器杂项
+.DS_Store
+*.log
+.idea/
+.vscode/

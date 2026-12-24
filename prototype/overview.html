@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>原型总览 · Tako-j</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+body { background: var(--c-bg); }
+.ov-wrap { max-width: 1080px; margin: 0 auto; padding: 32px 24px 60px; }
+.ov-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.ov-title { font-size: 22px; font-weight: 700; }
+.ov-sub { color: var(--c-text-2); font-size: 13px; margin-bottom: 20px; line-height: 1.7; }
+.ov-roles { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 24px; }
+.ov-role {
+  padding: 10px 14px; border: 1px solid var(--c-border); border-radius: 10px;
+  background: var(--c-card); cursor: pointer; text-align: left; min-width: 168px;
+}
+.ov-role:hover { border-color: var(--c-primary); background: var(--c-primary-bg); }
+.ov-role b { display: block; font-size: 14px; }
+.ov-role span { font-size: 12px; color: var(--c-text-3); }
+.ov-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.ov-card { background: var(--c-card); border: 1px solid var(--c-border); border-radius: 12px; padding: 16px 18px; }
+.ov-card h3 { font-size: 14px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+.ov-count { font-size: 12px; color: var(--c-text-3); font-weight: 400; }
+.ov-list { list-style: none; margin: 0; padding: 0; }
+.ov-list li { display: flex; gap: 8px; align-items: baseline; padding: 5px 0; border-bottom: 1px dashed var(--c-border-2); font-size: 13px; }
+.ov-list li:last-child { border-bottom: none; }
+.ov-code { color: var(--c-text-3); font-size: 11px; min-width: 42px; }
+.ov-link { color: var(--c-primary); text-decoration: none; }
+.ov-link:hover { text-decoration: underline; }
+.ov-note { font-size: 12px; color: var(--c-text-3); }
+.ov-scope { margin-top: 18px; }
+.ov-scope ul { margin: 8px 0 0; padding-left: 20px; font-size: 13px; color: var(--c-text-2); line-height: 1.9; }
+.ov-foot { margin-top: 24px; font-size: 12px; color: var(--c-text-3); display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+</style>
+</head>
+<body>
+<div class="ov-wrap">
+
+  <div class="ov-head">
+    <div class="brand-mark">T</div>
+    <div>
+      <div class="ov-title">Tako-j 控制台原型</div>
+      <div class="small faint">一页看完：有哪些页、覆盖什么、不覆盖什么</div>
+    </div>
+  </div>
+  <div class="ov-sub">
+    这是 Tako-j <b>网站</b>那一层的可点击原型：企业控制台、平台后台、员工页面，一共 <b>24 页</b>，数据是假数据，操作只改内存，刷新即恢复。
+    先选一个身份进去，或者直接点下面任意一页。
+  </div>
+
+  <div class="ov-roles" id="ov-roles"></div>
+
+  <div class="ov-grid" id="ov-pages"></div>
+
+  <div class="ov-card ov-scope">
+    <h3>这个原型覆盖什么、不覆盖什么</h3>
+    <ul>
+      <li><b>覆盖：</b>网站的全部界面——成员与组织、项目与文档、AI 资源（模型 / 技能与专家）、策略（功能开关 / 企业策略）、用量与日志、企业设置、平台后台的四层权限演示。</li>
+      <li><b>不覆盖：</b>后端行为——本机任务怎么在员工电脑上跑、模型网关怎么记账、租户隔离与一致性规则。注意第一版任务与对话数据只在客户端本地，网站不存任务行。这些是接口和规则，静态页面演示不出来，需要时看《总体方案》对应章节。</li>
+      <li><b>演示约定：</b>四种身份可以在顶栏随时切换；加成员、开企业这类操作只影响当前浏览（关掉标签页就没了），方便把一条流程从头走到尾。</li>
+    </ul>
+  </div>
+
+  <div class="ov-foot">
+    <a class="btn" href="login.html">回到登录页</a>
+    <span>假数据锚定 2026-12-23，数字在所有页面之间一致。</span>
+  </div>
+</div>
+
+<script src="data/mock.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  var PEOPLE = [
+    { role: 'platform', name: '平台运营', desc: '看企业列表、开通企业', file: 'platform/p-01-enterprises.html' },
+    { role: 'owner', name: '主管理员', desc: '企业控制台全部页面', file: 'admin/a-01-home.html' },
+    { role: 'deputy', name: '副管理员', desc: '除任命/撤销外都能管', file: 'admin/a-01-home.html' },
+    { role: 'member', name: '普通成员', desc: '只看「我的」三页', file: 'me/m-01-my-projects.html' }
+  ];
+
+  var GROUPS = [
+    { title: '平台后台', count: 3, items: [
+      ['P-01', '企业列表', 'platform/p-01-enterprises.html', '企业名称、主管理员、成员数、状态；查看、停用'],
+      ['P-02', '开通企业', 'platform/p-02-new-enterprise.html', '两步：填企业信息 → 指定主管理员'],
+      ['P-03', '企业详情', 'platform/p-03-enterprise-detail.html', '基本信息、企业额度上限、模型网关状态与对账/补偿、更换主管理员、成员数、用量、停用']
+    ] },
+    { title: '登录', count: 1, items: [
+      ['L-01', '登录页', 'login.html', '账号密码、企业微信、飞书三个入口']
+    ] },
+    { title: '企业控制台', count: 17, items: [
+      ['A-01', '首页', 'admin/a-01-home.html', '企业信息、成员数、项目数、今日调用、用量趋势'],
+      ['A-02', '成员', 'admin/a-02-members.html', '搜索筛选、停用启用、轮换 Key、调整部门'],
+      ['A-03', '添加成员', 'admin/a-02-members.html', '手动添加与批量导入两个标签'],
+      ['A-04', '成员详情', 'admin/a-04-member-detail.html', '基本信息、虚拟 Key、近 30 天用量、所属项目'],
+      ['A-05', '部门', 'admin/a-05-departments.html', '部门树、成员、部门额度'],
+      ['A-06', '管理员', 'admin/a-06-admins.html', '主管理员卡、副管理员任命与撤销'],
+      ['A-07', '登录与同步', 'admin/a-07-login-sync.html', '三种登录方式、企业微信与飞书组织架构同步'],
+      ['A-08', '模型', 'admin/a-08-models.html', '模型列表、可见范围、企业额度分配、部门额度、成员额度与限流'],
+      ['A-10', '技能与专家', 'admin/a-10-skills.html', '技能与专家列表、下发策略（黑名单优先）'],
+      ['A-11', '功能开关', 'admin/a-11-feature-toggles.html', '八个功能，每种四种策略'],
+      ['A-12', '企业策略', 'admin/a-12-policies.html', '固定项只读、可配置项三档'],
+      ['A-13', '项目', 'admin/a-13-projects.html', '列表与新建（负责人、成员、只读）'],
+      ['A-14', '项目详情', 'admin/a-14-project-detail.html', '成员与角色、文档两个标签'],
+      ['A-15', '文档', 'admin/a-15-documents.html', '文档一律在线；文档页有写锁与 Agent 写入块'],
+      ['A-19', '用量', 'admin/a-19-usage.html', '成员、部门、模型三个维度、企业额度余额与网关对账'],
+      ['A-20', '日志', 'admin/a-20-logs.html', '登录、配置变更、模型调用、工具调用四类'],
+      ['A-21', '企业设置', 'admin/a-21-settings.html', '企业名称与标识']
+    ] },
+    { title: '我的', count: 3, items: [
+      ['M-01', '我的项目', 'me/m-01-my-projects.html', '参加的项目与我的角色'],
+      ['M-03', '我的用量', 'me/m-03-my-usage.html', '我的模型用量与额度'],
+      ['M-04', '个人中心', 'me/m-04-profile.html', '资料、登录方式']
+    ] }
+  ];
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  document.getElementById('ov-roles').innerHTML = PEOPLE.map(function (p) {
+    return '<button class="ov-role" data-role="' + p.role + '" data-file="' + p.file + '">' +
+      '<b>' + esc(p.name) + '</b><span>' + esc(p.desc) + '</span></button>';
+  }).join('');
+
+  document.getElementById('ov-roles').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-role]');
+    if (!b) return;
+    var role = b.getAttribute('data-role');
+    var d = (window.MOCK && MOCK.demoUsers) ? MOCK.demoUsers[role] : null;
+    if (d && window.TakoSession) {
+      TakoSession.set({ role: d.role, userId: d.userId, enterpriseId: d.enterpriseId, name: d.name });
+    }
+    location.href = b.getAttribute('data-file') + '?identity=' + role;
+  });
+
+  document.getElementById('ov-pages').innerHTML = GROUPS.map(function (g) {
+    return '<div class="ov-card"><h3>' + esc(g.title) + '<span class="ov-count">' + g.count + ' 页</span></h3><ul class="ov-list">' +
+      g.items.map(function (it) {
+        return '<li><span class="ov-code">' + esc(it[0]) + '</span>' +
+          '<a class="ov-link" href="' + esc(it[2]) + '">' + esc(it[1]) + '</a>' +
+          '<span class="ov-note">' + esc(it[3]) + '</span></li>';
+      }).join('') + '</ul></div>';
+  }).join('');
+})();
+</script>
+</body>
+</html>
