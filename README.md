@@ -2,9 +2,10 @@
 
 > **为什么叫 Etude（练习曲）？**
 > 在音乐里，*Étude* 是为了攻克某种技法而写下的探索性作品。这个仓库也是一份持续演进的工程习作——以 **DSH（DeepSeek Harness）** 为核心基座，搭配 Etude 服务端控制面与协作空间，用真实可跑的全栈代码去探索几个值得深挖的命题：
-> - **DSH 作为统一基座**：DSH 既是用户顺手的本地桌面端，也是未来 **Durable Agent** 的核心运行载体；后续的 **Personal 能力**（长期记忆优化、定时唤醒、挂起恢复等）也将在 DSH 的插件体系上持续生长；
+> - **DSH 作为统一基座**：DSH 既是用户顺手的本地桌面端，也是未来 **Durable Agent** 的核心运行载体与插件宿主，承接本地执行与端云协同；
+> - **Personal 能力（基于 DSH 插件生长）**：让 Agent 从「无状态工具」进化为真正认识你、陪你慢慢变化的个人搭档——围绕**连贯、自由、主权**三条原则，探索六层记忆架构（原始档案 / 工作记忆 / 情景记忆 / 用户模型 / 程序记忆 / 前瞻记忆）与昼夜整理（Dreaming）、降权/失效/删除三态遗忘、个人技能习得、注意力治理与记忆主权（可看、可改、可带走、防注入），并跨模型、跨设备跟着人走；
 > - **海量 MCP 治理与调度（IBM ContextForge）**：面对成百上千个异构 HTTP / gRPC / 原生 MCP 接口，如何通过统一网关、Virtual Server 分域与四层收敛（先搜、再读 Schema、后调用），同时解决协议异构、上下文爆炸与凭据隔离；
-> - **端云延伸与可观测底座**：把身份、模型网关与虚拟 Key、额度控制、OTel 全链路追踪以及实时协作文档（Yjs）打通，为 DSH 和未来的多 Agent 共创提供真实、可控的实验场。
+> - **权限安全与端云可观测底座**：把确定性权限策略、沙箱凭据隔离、模型网关与虚拟 Key、OTel 全链路追踪以及实时协作文档（Yjs）打通，为 DSH 与后续所有探索提供真实、可控的实验场。
 
 **核心技术栈**：DSH 插件生态 · Java 21 + Spring Boot 3 + MyBatis-Plus + sa-token · PostgreSQL 17 · Node + Hocuspocus（Yjs）+ Tiptap · Vue 3 + TypeScript + Vite · IBM ContextForge（Docker 仅用于本机起 PostgreSQL）。
 
@@ -24,8 +25,8 @@
   │  重点：确定性权限策略 (禁止 > 需确认 > 允许) · 沙箱凭据隔离与出口代理注入 · 网关 Guardrail · 短效 Token 与实时吊销
   │
   ★  Op. 3 · Personal & Durable Agent（基于 DSH 插件生长）
-  │  意义：核心跃迁——让 DSH 从「打开才动的工具」进化为「持续在线、有长期记忆、越用越懂你」的 Personal Agent
-  │  重点：基于 DSH 插件的长期记忆优化与个性化 · Durable 骨架 (Inbox / Timer / 挂起恢复) · 双向 IM 通道 (如飞书卡片触达与回调)
+  │  意义：核心跃迁——不只是「记住信息」，而是围绕「连贯 · 自由 · 主权」长出长期伴随、允许你改变、跨模型跟着你走的 Personal Agent
+  │  重点：六层记忆与昼夜整理 (用户模型 / 程序记忆 / 前瞻记忆 / Dreaming) · 三态遗忘 (降权/失效/删除) · 记忆主权与防注入 · Durable 骨架与双向 IM 通道 (如飞书卡片)
   │
   ○  Op. 4 · 多 Agent 与人机同屏共创（远期探索）
   │  意义：待单兵能力、工具与安全跑通后，再探索 Agent 走出聊天框、与人同屏协作的新交互范式
@@ -123,5 +124,6 @@ cd web && npm run typecheck && npm run build
 - **项目交接与现状**：[HANDOFF.md](HANDOFF.md) · [HANDOFF-APM.md](HANDOFF-APM.md)
 - **总体方案与实施进度**：[docs/01-总体方案.md](docs/01-总体方案.md) · [docs/08-实施进度.md](docs/08-实施进度.md)
 - **MCP 网关与海量工具治理**：[docs/10-MCP网关与大规模工具治理方案/README.md](docs/10-MCP网关与大规模工具治理方案/README.md)
+- **Personal 记忆机制参考**：[docs/reference/哲学视角-Personal-Agent的记忆机制如何设计.pdf](docs/reference/哲学视角-Personal-Agent的记忆机制如何设计.pdf)
 - **演进规划与安全设计**：[docs/06-未来规划.md](docs/06-未来规划.md) · [docs/11-企业级Agent演进Roadmap.md](docs/11-企业级Agent演进Roadmap.md) · [docs/07-Agent沙箱凭据隔离与出口代理安全.md](docs/07-Agent沙箱凭据隔离与出口代理安全.md)
 - **产品定位**：[docs/12-产品定位与WorkBuddy对标分析.md](docs/12-产品定位与WorkBuddy对标分析.md)
