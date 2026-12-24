@@ -11,6 +11,25 @@ export interface VirtualKey {
   rotatedAt?: string | null
 }
 
+export interface VirtualKeyItem {
+  memberId: string
+  memberName: string
+  account: string
+  deptId?: string | null
+  deptName?: string | null
+  name: string
+  status: string
+  value?: string | null
+  createdAt?: string | null
+  expiresAt?: string | null
+  rotatedAt?: string | null
+}
+
+export interface VirtualKeyList {
+  items: VirtualKeyItem[]
+  page: PageInfo
+}
+
 export interface MemberUsage {
   from: string
   to: string
@@ -51,6 +70,58 @@ export interface PageInfo {
   page: number
   pageSize: number
   total: number
+}
+
+export interface ProviderOption {
+  provider: string
+  name: string
+  baseUrl?: string
+  baseUrlLocked?: boolean
+  keyHint?: string
+}
+
+export interface ProviderKey {
+  id: string
+  gatewayKeyId: string
+  provider: string
+  providerName: string
+  name: string
+  maskedValue: string
+  baseUrl: string
+  models: string[]
+  enabled: boolean
+  status: string
+  updatedAt?: string | null
+  version: number
+}
+
+export interface ProviderKeyList {
+  items: ProviderKey[]
+  availableProviders: ProviderOption[]
+  page: PageInfo
+}
+
+export interface ProviderModelDiscover {
+  models: string[]
+}
+
+export interface ModelItem {
+  id: string
+  name: string
+  vendorId: string
+  vendorName: string
+  contextLen?: number | null
+  priceIn?: number | null
+  priceOut?: number | null
+  enabled: boolean
+  visible: { type: string; departments: string[]; members: string[] }
+  updatedAt?: string | null
+  version: number
+}
+
+export interface ModelList {
+  items: ModelItem[]
+  page: PageInfo
 }
 
 export interface MemberList {
@@ -113,6 +184,45 @@ export interface DepartmentQuota {
   usedTokens: number
   remainingTokens: number
   usedPercent: number
+}
+
+export interface EnterpriseQuota {
+  id: string
+  tenantId: string
+  period: string
+  resetDuration: string
+  tokenQuota: number
+  usedTokens: number
+  departmentQuotaTotal: number
+  allocatedTokens: number
+  unallocatedTokens: number
+  usagePercent: number
+  setByPlatform: boolean
+}
+
+export interface DepartmentQuotaItem {
+  id: string
+  deptId: string
+  deptName: string
+  period: string
+  resetDuration: string
+  tokenQuota: number
+  usedTokens: number
+  remainTokens: number
+  usagePercent: number
+  version: number
+}
+
+export interface DepartmentQuotaTotals {
+  tokenQuota: number
+  usedTokens: number
+  deptCount: number
+}
+
+export interface DepartmentQuotaList {
+  items: DepartmentQuotaItem[]
+  totals: DepartmentQuotaTotals
+  page: PageInfo
 }
 
 export interface AdminOwner {

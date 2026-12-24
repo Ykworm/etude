@@ -1,0 +1,252 @@
+[
+  {
+    "sku": "SKU-1001",
+    "productId": "P-1001",
+    "warehouseId": "WH-SH",
+    "warehouseName": "上海仓",
+    "available": 120,
+    "reserved": 8,
+    "safetyStock": 20,
+    "updatedAt": "2026-12-20 09:00:00"
+  },
+  {
+    "sku": "SKU-1001",
+    "productId": "P-1001",
+    "warehouseId": "WH-BJ",
+    "warehouseName": "北京仓",
+    "available": 45,
+    "reserved": 2,
+    "safetyStock": 15,
+    "updatedAt": "2026-12-20 09:00:00"
+  },
+  {
+    "sku": "SKU-1001",
+    "productId": "P-1001",
+    "warehouseId": "WH-SZ",
+    "warehouseName": "深圳仓",
+    "available": 0,
+    "reserved": 0,
+    "safetyStock": 10,
+    "updatedAt": "2026-12-18 18:00:00"
+  },
+  {
+    "sku": "SKU-1002",
+    "productId": "P-1002",
+    "warehouseId": "WH-SH",
+    "warehouseName": "上海仓",
+    "available": 30,
+    "reserved": 1,
+    "safetyStock": 10,
+    "updatedAt": "2026-12-19 10:30:00"
+  },
+  {
+    "sku": "SKU-1002",
+    "productId": "P-1002",
+    "warehouseId": "WH-BJ",
+    "warehouseName": "北京仓",
+    "available": 8,
+    "reserved": 0,
+    "safetyStock": 10,
+    "updatedAt": "2026-12-19 10:30:00"
+  },
+  {
+    "sku": "SKU-1003",
+    "productId": "P-1003",
+    "warehouseId": "WH-SH",
+    "warehouseName": "上海仓",
+    "available": 60,
+    "reserved": 4,
+    "safetyStock": 15,
+    "updatedAt": "2026-12-21 11:00:00"
+  },
+  {
+    "sku": "SKU-1003",
+    "productId": "P-1003",
+    "warehouseId": "WH-SZ",
+    "warehouseName": "深圳仓",
+    "available": 25,
+    "reserved": 0,
+    "safetyStock": 10,
+    "updatedAt": "2026-12-21 11:00:00"
+  },
+  {
+    "sku": "SKU-1004",
+    "productId": "P-1004",
+    "warehouseId": "WH-SH",
+    "warehouseName": "上海仓",
+    "available": 200,
+    "reserved": 12,
+    "safetyStock": 30,
+    "updatedAt": "2026-12-22 08:30:00"
+  },
+  {
+    "sku": "SKU-1004",
+    "productId": "P-1004",
+    "warehouseId": "WH-BJ",
+    "warehouseName": "北京仓",
+    "available": 90,
+    "reserved": 5,
+    "safetyStock": 20,
+    "updatedAt": "2026-12-22 08:30:00"
+  },
+  {
+    "sku": "SKU-1004",
+    "productId": "P-1004",
+    "warehouseId": "WH-SZ",
+    "warehouseName": "深圳仓",
+    "available": 70,
+    "reserved": 3,
+    "safetyStock": 20,
+    "updatedAt": "2026-12-22 08:30:00"
+  },
+  {
+    "sku": "SKU-1005",
+    "productId": "P-1005",
+    "warehouseId": "WH-SH",
+    "warehouseName": "上海仓",
+    "available": 15,
+    "reserved": 2,
+    "safetyStock": 10,
+    "updatedAt": "2026-12-17 14:20:00"
+  },
+  {
+    "sku": "SKU-1005",
+    "productId": "P-1005",
+    "warehouseId": "WH-BJ",
+    "warehouseName": "北京仓",
+    "available": 4,
+    "reserved": 0,
+    "safetyStock": 8,
+    "updatedAt": "2026-12-17 14:20:00"
+  },
+  {
+    "sku": "SKU-1006",
+    "productId": "P-1006",
+    "warehouseId": "WH-SH",
+    "warehouseName": "上海仓",
+    "available": 80,
+    "reserved": 0,
+    "safetyStock": 15,
+    "updatedAt": "2026-12-15 09:10:00"
+  },
+  {
+    "sku": "SKU-1007",
+    "productId": "P-1007",
+    "warehouseId": "WH-SH",
+    "warehouseName": "上海仓",
+    "available": 12,
+    "reserved": 3,
+    "safetyStock": 5,
+    "updatedAt": "2026-12-23 10:00:00"
+  },
+  {
+    "sku": "SKU-1007",
+    "productId": "P-1007",
+    "warehouseId": "WH-BJ",
+    "warehouseName": "北京仓",
+    "available": 6,
+    "reserved": 1,
+    "safetyStock": 5,
+    "updatedAt": "2026-12-23 10:00:00"
+  },
+  {
+    "sku": "SKU-1008",
+    "productId": "P-1008",
+    "warehouseId": "WH-SH",
+    "warehouseName": "上海仓",
+    "available": 22,
+    "reserved": 2,
+    "safetyStock": 10,
+    "updatedAt": "2026-12-18 16:40:00"
+  },
+  {
+    "sku": "SKU-1008",
+    "productId": "P-1008",
+    "warehouseId": "WH-SZ",
+    "warehouseName": "深圳仓",
+    "available": 11,
+    "reserved": 1,
+    "safetyStock": 8,
+    "updatedAt": "2026-12-18 16:40:00"
+  },
+  {
+    "sku": "SKU-1009",
+    "productId": "P-1009",
+    "warehouseId": "WH-SH",
+    "warehouseName": "上海仓",
+    "available": 300,
+    "reserved": 20,
+    "safetyStock": 50,
+    "updatedAt": "2026-12-22 15:00:00"
+  },
+  {
+    "sku": "SKU-1009",
+    "productId": "P-1009",
+    "warehouseId": "WH-BJ",
+    "warehouseName": "北京仓",
+    "available": 150,
+    "reserved": 10,
+    "safetyStock": 40,
+    "updatedAt": "2026-12-22 15:00:00"
+  },
+  {
+    "sku": "SKU-1009",
+    "productId": "P-1009",
+    "warehouseId": "WH-SZ",
+    "warehouseName": "深圳仓",
+    "available": 90,
+    "reserved": 5,
+    "safetyStock": 30,
+    "updatedAt": "2026-12-22 15:00:00"
+  },
+  {
+    "sku": "SKU-1010",
+    "productId": "P-1010",
+    "warehouseId": "WH-SH",
+    "warehouseName": "上海仓",
+    "available": 40,
+    "reserved": 2,
+    "safetyStock": 10,
+    "updatedAt": "2026-12-16 11:30:00"
+  },
+  {
+    "sku": "SKU-1010",
+    "productId": "P-1010",
+    "warehouseId": "WH-BJ",
+    "warehouseName": "北京仓",
+    "available": 18,
+    "reserved": 1,
+    "safetyStock": 8,
+    "updatedAt": "2026-12-16 11:30:00"
+  },
+  {
+    "sku": "SKU-1011",
+    "productId": "P-1011",
+    "warehouseId": "WH-SH",
+    "warehouseName": "上海仓",
+    "available": 500,
+    "reserved": 30,
+    "safetyStock": 80,
+    "updatedAt": "2026-12-20 13:00:00"
+  },
+  {
+    "sku": "SKU-1011",
+    "productId": "P-1011",
+    "warehouseId": "WH-SZ",
+    "warehouseName": "深圳仓",
+    "available": 220,
+    "reserved": 12,
+    "safetyStock": 60,
+    "updatedAt": "2026-12-20 13:00:00"
+  },
+  {
+    "sku": "SKU-1012",
+    "productId": "P-1012",
+    "warehouseId": "WH-SH",
+    "warehouseName": "上海仓",
+    "available": 0,
+    "reserved": 0,
+    "safetyStock": 10,
+    "updatedAt": "2026-12-01 18:00:00"
+  }
+]

@@ -2,7 +2,7 @@
 -- 所有演示账号的密码都是 tako1234（BCrypt，cost 10）。
 -- 注意：脚本开头会重建全部表；只用于全新数据库，不要对已有数据的开发库整脚本执行。
 
-DROP TABLE IF EXISTS sync_log, login_method, virtual_key, department, file_object, doc_content,
+DROP TABLE IF EXISTS tenant_provider_key, sync_log, login_method, virtual_key, department, file_object, doc_content,
   doc_lock, document, project_member, project, member, tenant CASCADE;
 
 CREATE TABLE tenant (
@@ -147,6 +147,26 @@ CREATE TABLE file_object (
 );
 
 CREATE INDEX idx_file_object_document ON file_object (document_id);
+
+-- 本企业供应商密钥归属：只存网关 key id，不存明文。掩码每次从网关读。
+CREATE TABLE tenant_provider_key (
+  id              varchar(32)  PRIMARY KEY,
+  tenant_id       varchar(32)  NOT NULL REFERENCES tenant (id),
+  provider        varchar(40)  NOT NULL,
+  gateway_key_id  varchar(64)  NOT NULL,
+  name            varchar(64)  NOT NULL,
+  enabled         boolean      NOT NULL DEFAULT true,
+  status          varchar(20)  NOT NULL DEFAULT '正常',  -- 正常 / 删除中
+  version         integer      NOT NULL DEFAULT 1,
+  created_by      varchar(32)  NOT NULL REFERENCES member (id),
+  created_at      timestamptz  NOT NULL DEFAULT now(),
+  updated_at      timestamptz  NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX idx_tenant_provider_key_gateway
+  ON tenant_provider_key (provider, gateway_key_id);
+CREATE INDEX idx_tenant_provider_key_tenant
+  ON tenant_provider_key (tenant_id, updated_at DESC);
 
 -- ---------- 种子数据 ----------
 INSERT INTO tenant (id, name, status, mark, version, created_at) VALUES

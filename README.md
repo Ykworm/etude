@@ -2,8 +2,8 @@
 
 本仓库有两层内容：
 
-- **方案与原型**（`docs/`、`prototype/`）：总体方案、实施文档（115 个功能点）、24 页控制台原型、公网站点 `https://0cn1o2xjn5lyj.space.mcode.cn`。
-- **第一版最小竖切代码**（`db/`、`server/`、`doc-service/`、`web/`）：只做 **最小 IAM + 在线文档**，用真实技术栈跑通「登录 → 我的项目 → 文档 → 写锁 → 多人实时协作」，文档支持**富文本与 Markdown 源码两种编辑模式**，可在页面里切换；富文本里可以**上传图片**（内嵌在网站里的图片存储，不另起文件服务）。
+- **方案与原型**（`docs/`、`prototype/`）：总体方案、实施文档（121 个功能点）、25 页控制台原型、公网站点 `https://0cn1o2xjn5lyj.space.mcode.cn`。
+- **第一版代码**（`db/`、`server/`、`doc-service/`、`web/`）：已跑通登录、我的项目、在线文档协作，以及企业控制台里的成员与组织、模型供应商密钥、企业 / 部门月度额度。文档支持**富文本与 Markdown 源码两种编辑模式**，可在页面里切换；富文本里可以**上传图片**（内嵌在网站里的图片存储，不另起文件服务）。进度见 `docs/08-实施进度.md`。
 
 技术栈按方案第 13 节：Java 21 + Spring Boot 3 + MyBatis-Plus + sa-token、PostgreSQL 17、Node + Hocuspocus（Yjs）+ Tiptap、Vue 3 + TypeScript + Vite。部署不用容器（Docker 只用来起本机开发用的 PostgreSQL）。
 
@@ -11,13 +11,14 @@
 
 | 目录 | 内容 |
 |---|---|
-| `db/init.sql` | 最小表（租户 / 成员 / 项目 / 项目成员 / 文档 / 写锁 / 文档正文 / 图片对象）+ 种子数据 |
-| `server/` | Spring Boot 3 网站：登录、我的项目、项目文档、写锁、文档图片上传 / 读取、`POST /api/internal/doc-permissions` |
+| `db/init.sql` | 最小表（租户 / 成员 / 项目 / 项目成员 / 文档 / 写锁 / 文档正文 / 图片对象 / 供应商密钥归属）+ 种子数据 |
+| `server/` | Spring Boot 3 网站：登录、我的项目、项目文档、写锁、文档图片、成员与组织、供应商密钥、企业 / 部门额度、`POST /api/internal/doc-permissions` |
 | `doc-service/` | 在线文档服务（Hocuspocus）：协作通道 WS、权限回调、正文落 PostgreSQL；`scripts/seed-docs.mjs` 写种子正文 |
-| `web/` | Vue 3 前端：登录 / 我的项目 / 项目文档 / 文档协作页（Tiptap 富文本 + CodeMirror 6 Markdown 源码） |
+| `web/` | Vue 3 前端：登录 / 我的项目 / 文档协作页，以及企业控制台（成员、虚拟 Key、部门、管理员、登录与同步、模型、企业设置） |
 | `docs/`、`prototype/`、`HANDOFF` | 方案、原型、发布脚本；与前四者互不影响 |
 | `docs/05-开发规范.md` | 网站分层、MyBatis-Plus、统一返回体、文件接口包装；`AGENTS.md` 引用这份规范 |
 | `docs/07-Agent沙箱凭据隔离与出口代理安全.md` | 云端沙箱与 Always-on Agent 的凭据隔离、出口代理注入模型：威胁模型、攻击链、防线与验收清单（讨论稿） |
+| `mock-mall/` | Go 商城 mock 服务（IAM / 用户 / 商品 / 库存 / 订单），数据直接读 `mock-mall/data/*.json`；为后续 MCP 测试准备，见 `mock-mall/README.md` |
 
 ## 端口约定
 
@@ -27,6 +28,7 @@
 | 网站（Spring Boot） | `127.0.0.1:8090` | 接口全部 `/api/**`，健康检查 `GET /api/health` |
 | 文档服务（Hocuspocus） | `127.0.0.1:1235`（WS） | 健康检查单独一个端口 `1236`（`GET /health`） |
 | 前端（Vite dev） | `127.0.0.1:5174` | `/api` 代理到 8090；浏览器直连文档服务 `ws://127.0.0.1:1235` |
+| 商城 mock 服务（`mock-mall/`） | `127.0.0.1:18101`–`18105` | IAM / 用户 / 商品 / 库存 / 订单，不依赖数据库；`./mock-mall/start.sh` 后台一键启动、`./mock-mall/stop.sh` 停止（或 `cd mock-mall && go run ./cmd/mall` 前台运行），详见 `mock-mall/README.md` |
 
 ## 启动
 
@@ -39,10 +41,12 @@ cd /Users/yuweikang/dev/ykcode/tako-j
 docker run -d --name tako-pg -p 127.0.0.1:55432:5432 \
   -e POSTGRES_USER=tako -e POSTGRES_PASSWORD=tako -e POSTGRES_DB=tako postgres:17-alpine
 
-# 2) 建表 + 种子数据（脚本开头会 DROP 重建 8 张表）
+# 2) 建表 + 种子数据（脚本开头会 DROP 重建；已有库不要跑 init.sql）
 docker exec -i tako-pg psql -U tako -d tako -v ON_ERROR_STOP=1 -q < db/init.sql
+# 已有库若还没有供应商密钥表：
+# docker exec -i tako-pg psql -U tako -d tako -v ON_ERROR_STOP=1 -q < db/migrations/2026-12-provider-keys.sql
 
-# 3) 网站（先打包再跑 jar）
+# 3) 网站（先打包再跑 jar）。供应商目录见 server/src/main/resources/provider-catalog.json，启动时同步到网关
 cd server && mvn -B -q -DskipTests package && java -jar target/tako-server-0.1.0-SNAPSHOT.jar
 # 另开终端 →
 
@@ -112,7 +116,7 @@ cd web && npm install && npm run dev
 
 ## 接口与数据
 
-- 网站：`POST /api/auth/login`、`POST /api/auth/logout`、`GET /api/me/profile`、`GET /api/me/projects`、`GET /api/me/projects/{projectId}`、`GET /api/tenants/{tenantId}/documents`、`GET /api/tenants/{tenantId}/documents/{documentId}`、`POST /api/tenants/{tenantId}/documents/{documentId}/locks`、`DELETE /api/tenants/{tenantId}/documents/{documentId}/locks`（写锁接口保留给第二版 Agent 写入 / 旧调用，**网页端已不再用**）、`POST /api/tenants/{tenantId}/documents/{documentId}/images`（multipart 上传图片）、`GET /api/files/{fileId}`（读图，不校验登录）、`POST /api/internal/doc-permissions`（服务间）、`GET /api/health`。
+- 网站：`POST /api/auth/login`、`POST /api/auth/logout`、`GET /api/me/profile`、`GET /api/me/projects`、`GET /api/me/projects/{projectId}`、`GET /api/tenants/{tenantId}/documents`、`GET /api/tenants/{tenantId}/documents/{documentId}`、`POST /api/tenants/{tenantId}/documents/{documentId}/locks`、`DELETE /api/tenants/{tenantId}/documents/{documentId}/locks`（写锁接口保留给第二版 Agent 写入 / 旧调用，**网页端已不再用**）、`POST /api/tenants/{tenantId}/documents/{documentId}/images`（multipart 上传图片）、`GET /api/files/{fileId}`（读图，不校验登录）、`POST /api/internal/doc-permissions`（服务间）、`GET /api/health`。控制台成员与组织、供应商密钥、企业 / 部门额度的接口见 `docs/08-实施进度.md` 和对应页面规格。
 - 返回体统一 `{ "code", "message", "data" }`：成功时 `code` 为 `"0"`，业务数据在 `data`；失败时 `code` 为业务错误码，HTTP 状态码仍按错误码表返回。未登录 `40101`，只读角色上传图片 / 调用写锁 `40302`，写锁被占 `40901`，图片超 5MB `40002`（413）、格式不支持 `40003`（415）、空文件 `40004`（400）。
 - 网站按阿里巴巴 Java 开发手册分层：`controller` / `service` / `mapper` / `entity`（DO）/ `dto` / `vo`；持久化用 MyBatis-Plus，不再手写 `JdbcTemplate`。
 - 编辑权：网页端编辑权 = 文档详情的 `canWrite`（企业 owner / deputy 或项目负责人 / 成员）——**可写成员可多人同时编辑**；只读角色只读。文档服务连接只读由 `/api/internal/doc-permissions` 的 `canWrite` 判定（与前端一致）；写锁表 `doc_lock` 与锁接口保留但网页端不再领放。
@@ -141,13 +145,13 @@ cd web && npm install && npm run dev
 - **编辑权按项目角色判定，成员之间不互斥**：可写成员（项目负责人 / 成员、企业 owner / deputy）打开文档即可编辑，多人同时编辑同一份文档（冲突由 Yjs 合并）；只读角色只读。`doc_lock` 表与 `POST/DELETE .../locks` 接口保留（第二版 Agent 写入 / 旧调用），网页端已不再领放写锁；文档服务 WS 层按角色判只读，与前端一致。
 - `updated_at` / `updated_by` 不随协作编辑更新（还是种子里的值）。
 - `POST /api/auth/refresh` 未实现；sa-token 会话存在网站进程内存，**重启网站后需要重新登录**。
-- `/api/me/projects` 对 owner / deputy 也开放（D6），只返回他参加的项目；控制台 24 页 CRUD、成员管理、网关与虚拟 Key、DSH 客户端与策略插件、Agent 写文档（D34 退二版）都不在这条竖切里。
+- `/api/me/projects` 对 owner / deputy 也开放（D6），只返回他参加的项目。成员管理、模型密钥和部门额度已经进控制台；可见范围写入、用量、日志、平台后台、DSH 客户端与策略插件、Agent 写文档（D34 退二版）还没做。
 - 没有做块级存储 / 导出 / 评论、没有 Redis / 多实例 / SSO / 知识库 / MCP。
 - 双模式共存于同一 Yjs 文档的两个字段，切换模式时用源字段覆盖目标字段；只覆盖 StarterKit + Image 用到的格式（下划线转成纯文本，表格 / 任务列表等不支持）。可写成员任一人切模式、所有在线成员跟着切（模式存在 `meta.mode`）；切换那一刻如果别人正在另一种模式的字段上打字，那一下的输入可能被覆盖（切换后大家在同一字段里编辑不受影响）。
 - 图片：支持工具栏选文件与直接粘贴截图（富文本与 Markdown 源码都行），只收 PNG / JPEG / GIF / WebP（≤ 5MB）；不支持拖拽上传（拖进编辑区不会上传）、不支持直接贴外链图片（外链仍可在 Markdown 模式手写 `![alt](https://…)`，但切回富文本会丢）；删除正文里的图片不会删除 `file_object` 行（无孤儿文件清理、无图片管理界面、无缩放/对齐/替换）；上传校验「对文档可写」（只读 40302），与正文一致；读图接口不校验登录，靠 32 位随机 ID 不可枚举（要收紧需改成签名 URL 或 cookie 会话）。
 
 ## 下一步（按已定顺序）
 
-1. 竖切二：模型网关 + 虚拟 Key（A7–A10）。
-2. 竖切三：DSH 桌面客户端 + 策略插件（A1、A6）。
-3. 补控制台 24 页 CRUD。
+1. A-08 剩下的可见范围写入；A-19 用量、A-20 日志。
+2. 平台后台，包括给企业设置月度额度上限。
+3. 其余控制台页面，以及 DSH 桌面客户端。

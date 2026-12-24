@@ -1,0 +1,230 @@
+[
+  {
+    "productId": "P-1001",
+    "sku": "SKU-1001",
+    "name": "星云降噪蓝牙耳机 Pro",
+    "category": "数码配件",
+    "brand": "Nebula",
+    "description": "主动降噪，36 小时续航，支持多设备连接。",
+    "price": 499.00,
+    "currency": "CNY",
+    "status": "ON_SALE",
+    "tags": ["蓝牙", "降噪", "新品"],
+    "attributes": {
+      "颜色": "曜石黑",
+      "续航": "36 小时",
+      "蓝牙版本": "5.4"
+    },
+    "createdAt": "2026-11-01 10:00:00",
+    "updatedAt": "2026-12-01 09:30:00"
+  },
+  {
+    "productId": "P-1002",
+    "sku": "SKU-1002",
+    "name": "星云智能手表 S2",
+    "category": "数码配件",
+    "brand": "Nebula",
+    "description": "1.43 英寸 AMOLED 屏，支持心率、血氧与睡眠监测。",
+    "price": 899.00,
+    "currency": "CNY",
+    "status": "ON_SALE",
+    "tags": ["智能穿戴", "运动", "健康"],
+    "attributes": {
+      "表盘": "46mm",
+      "防水": "5ATM",
+      "续航": "14 天"
+    },
+    "createdAt": "2026-10-15 14:20:00",
+    "updatedAt": "2026-11-28 16:00:00"
+  },
+  {
+    "productId": "P-1003",
+    "sku": "SKU-1003",
+    "name": "极光机械键盘 K8",
+    "category": "数码配件",
+    "brand": "Aurora",
+    "description": "87 键三模机械键盘，热插拔轴体，支持全键无冲。",
+    "price": 359.00,
+    "currency": "CNY",
+    "status": "ON_SALE",
+    "tags": ["键盘", "机械轴", "无线"],
+    "attributes": {
+      "轴体": "茶轴",
+      "布局": "87 键",
+      "连接": "有线/蓝牙/2.4G"
+    },
+    "createdAt": "2026-09-20 11:00:00",
+    "updatedAt": "2026-11-10 10:10:00"
+  },
+  {
+    "productId": "P-1004",
+    "sku": "SKU-1004",
+    "name": "云端智能音箱 mini",
+    "category": "智能家居",
+    "brand": "CloudHome",
+    "description": "小体积智能音箱，支持语音助手与全屋设备联动。",
+    "price": 199.00,
+    "currency": "CNY",
+    "status": "ON_SALE",
+    "tags": ["智能家居", "语音助手"],
+    "attributes": {
+      "颜色": "云母白",
+      "功率": "10W",
+      "连接": "Wi-Fi/蓝牙"
+    },
+    "createdAt": "2026-08-05 09:15:00",
+    "updatedAt": "2026-11-20 12:00:00"
+  },
+  {
+    "productId": "P-1005",
+    "sku": "SKU-1005",
+    "name": "云端智能台灯 Pro",
+    "category": "智能家居",
+    "brand": "CloudHome",
+    "description": "无频闪护眼台灯，支持色温调节与日程提醒。",
+    "price": 249.00,
+    "currency": "CNY",
+    "status": "ON_SALE",
+    "tags": ["智能家居", "护眼"],
+    "attributes": {
+      "色温": "2700K-6500K",
+      "显色指数": "Ra98",
+      "控制": "App/语音"
+    },
+    "createdAt": "2026-08-18 10:30:00",
+    "updatedAt": "2026-12-02 15:45:00"
+  },
+  {
+    "productId": "P-1006",
+    "sku": "SKU-1006",
+    "name": "晨光护眼显示器支架",
+    "category": "办公用品",
+    "brand": "Morning",
+    "description": "气压弹簧显示器支架，适配 17-32 英寸屏幕。",
+    "price": 159.00,
+    "currency": "CNY",
+    "status": "ON_SALE",
+    "tags": ["办公", "显示器支架"],
+    "attributes": {
+      "承重": "2-8kg",
+      "适配尺寸": "17-32 英寸",
+      "材质": "铝合金"
+    },
+    "createdAt": "2026-07-12 13:00:00",
+    "updatedAt": "2026-10-30 09:00:00"
+  },
+  {
+    "productId": "P-1007",
+    "sku": "SKU-1007",
+    "name": "人体工学办公椅 E3",
+    "category": "办公用品",
+    "brand": "ErgoLife",
+    "description": "四向可调头枕与腰托，透气网布坐垫，久坐不累。",
+    "price": 1299.00,
+    "currency": "CNY",
+    "status": "ON_SALE",
+    "tags": ["办公", "人体工学", "热销"],
+    "attributes": {
+      "颜色": "石墨灰",
+      "承重": "150kg",
+      "调节": "头枕/腰托/扶手"
+    },
+    "createdAt": "2026-06-01 09:00:00",
+    "updatedAt": "2026-12-05 11:20:00"
+  },
+  {
+    "productId": "P-1008",
+    "sku": "SKU-1008",
+    "name": "静音空气净化器 A1",
+    "category": "生活家电",
+    "brand": "PureAir",
+    "description": "H13 级 HEPA 滤网，适用 45 平方米空间，夜间静音运行。",
+    "price": 899.00,
+    "currency": "CNY",
+    "status": "ON_SALE",
+    "tags": ["家电", "空气净化", "静音"],
+    "attributes": {
+      "适用面积": "45㎡",
+      "滤网等级": "H13",
+      "噪音": "22dB"
+    },
+    "createdAt": "2026-07-25 15:10:00",
+    "updatedAt": "2026-11-15 08:40:00"
+  },
+  {
+    "productId": "P-1009",
+    "sku": "SKU-1009",
+    "name": "便携榨汁杯 300ml",
+    "category": "生活家电",
+    "brand": "FreshGo",
+    "description": "无线便携榨汁杯，USB-C 充电，随时随地鲜榨果汁。",
+    "price": 99.00,
+    "currency": "CNY",
+    "status": "ON_SALE",
+    "tags": ["家电", "便携", "厨房"],
+    "attributes": {
+      "容量": "300ml",
+      "电池": "1500mAh",
+      "充电": "USB-C"
+    },
+    "createdAt": "2026-09-01 10:00:00",
+    "updatedAt": "2026-11-25 13:30:00"
+  },
+  {
+    "productId": "P-1010",
+    "sku": "SKU-1010",
+    "name": "轻量徒步背包 25L",
+    "category": "户外运动",
+    "brand": "TrailLite",
+    "description": "防泼水面料，带独立水袋仓，适合单日徒步与通勤。",
+    "price": 329.00,
+    "currency": "CNY",
+    "status": "ON_SALE",
+    "tags": ["户外", "徒步", "背包"],
+    "attributes": {
+      "容量": "25L",
+      "重量": "680g",
+      "面料": "防泼水尼龙"
+    },
+    "createdAt": "2026-06-20 08:30:00",
+    "updatedAt": "2026-10-18 17:00:00"
+  },
+  {
+    "productId": "P-1011",
+    "sku": "SKU-1011",
+    "name": "保温运动水壶 600ml",
+    "category": "户外运动",
+    "brand": "TrailLite",
+    "description": "316 不锈钢内胆，12 小时保温保冷，一键开盖。",
+    "price": 79.00,
+    "currency": "CNY",
+    "status": "ON_SALE",
+    "tags": ["户外", "水壶", "保温"],
+    "attributes": {
+      "容量": "600ml",
+      "材质": "316 不锈钢",
+      "保温时长": "12 小时"
+    },
+    "createdAt": "2026-05-10 09:45:00",
+    "updatedAt": "2026-09-30 14:15:00"
+  },
+  {
+    "productId": "P-1012",
+    "sku": "SKU-1012",
+    "name": "精品挂耳咖啡礼盒",
+    "category": "食品饮料",
+    "brand": "BeanCraft",
+    "description": "10 包精选产区挂耳咖啡，中浅度烘焙，果香明亮。",
+    "price": 128.00,
+    "currency": "CNY",
+    "status": "OFF_SALE",
+    "tags": ["咖啡", "礼盒", "下架"],
+    "attributes": {
+      "规格": "10g × 10 包",
+      "烘焙度": "中浅度",
+      "保质期": "12 个月"
+    },
+    "createdAt": "2026-04-01 10:00:00",
+    "updatedAt": "2026-12-01 18:00:00"
+  }
+]

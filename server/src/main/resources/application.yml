@@ -54,5 +54,7 @@ tako:
     base-url: ${TAKO_GATEWAY_URL:http://127.0.0.1:8080}
     api-key: ${TAKO_GATEWAY_API_KEY:}
     setup-token: ${TAKO_GATEWAY_SETUP_TOKEN:}
+    admin-user: ${TAKO_GATEWAY_ADMIN_USER:}
+    admin-password: ${TAKO_GATEWAY_ADMIN_PASSWORD:}
     connect-timeout-ms: 2000
     read-timeout-ms: 5000

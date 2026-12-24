@@ -300,6 +300,7 @@ h3 {
   overflow: hidden;
 }
 
+.pad,
 .card.pad {
   padding: 16px 18px;
 }
@@ -1255,6 +1256,33 @@ h3 {
   line-height: 1.65;
 }
 
+.model-picks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin-top: 8px;
+  max-height: 220px;
+  overflow: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  background: #fafbfd;
+}
+
+.model-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  min-width: 0;
+}
+
+.model-pick span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .form-error {
   margin: 8px 0 0;
 }
@@ -1649,6 +1677,12 @@ h3 {
   font-size: 12.5px;
   word-break: break-all;
   user-select: all;
+}
+
+.vk-value {
+  display: inline-block;
+  max-width: 280px;
+  padding: 4px 8px;
 }
 
 .created-panel {
@@ -2047,6 +2081,29 @@ h3 {
   margin-bottom: 12px;
 }
 
+.quota-nums.cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.quota-num.over {
+  color: #c4473a;
+}
+
+.prog-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.prog-row .progress {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.progress-fill.over {
+  background: #c4473a;
+}
+
 .quota-num {
   font-size: 19px;
   font-weight: 700;
@@ -2057,7 +2114,7 @@ h3 {
   font-size: 11.5px;
   font-weight: 400;
   color: var(--muted);
-  margin-left: 2px;
+  margin-left: 4px;
 }
 
 .progress {
@@ -2304,7 +2361,8 @@ h3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .quota-nums {
+  .quota-nums,
+  .quota-nums.cols-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 

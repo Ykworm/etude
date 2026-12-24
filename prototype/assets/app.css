@@ -186,13 +186,6 @@ svg { vertical-align: -0.15em; }
   color: var(--c-primary);
   font-weight: 600;
 }
-.nav-code {
-  font-size: 11px;
-  color: var(--c-text-3);
-  font-family: "SF Mono", Menlo, Consolas, monospace;
-  min-width: 34px;
-}
-.nav-item.is-active .nav-code { color: var(--c-primary); opacity: 0.75; }
 .nav-item .nav-title { flex: 1; }
 .nav-stub-dot {
   width: 6px; height: 6px; border-radius: 50%;

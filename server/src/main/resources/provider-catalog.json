@@ -1,0 +1,40 @@
+[
+  { "id": "deepseek", "name": "DeepSeek" },
+  { "id": "openai", "name": "OpenAI" },
+  { "id": "anthropic", "name": "Anthropic" },
+  { "id": "gemini", "name": "Google Gemini" },
+  { "id": "minimax", "name": "MiniMax" },
+  { "id": "groq", "name": "Groq" },
+  {
+    "id": "mimo",
+    "name": "MiMo 按量",
+    "baseProviderType": "openai",
+    "baseUrl": "https://api.xiaomimimo.com",
+    "keyPrefixes": ["sk-"],
+    "keyHint": "按量付费 Key，以 sk- 开头"
+  },
+  {
+    "id": "mimo-token-plan-cn",
+    "name": "MiMo Token Plan（中国）",
+    "baseProviderType": "openai",
+    "baseUrl": "https://token-plan-cn.xiaomimimo.com",
+    "keyPrefixes": ["tp-", "ttp-"],
+    "keyHint": "Token Plan Key，以 tp- 或 ttp- 开头"
+  },
+  {
+    "id": "mimo-token-plan-sgp",
+    "name": "MiMo Token Plan（新加坡）",
+    "baseProviderType": "openai",
+    "baseUrl": "https://token-plan-sgp.xiaomimimo.com",
+    "keyPrefixes": ["tp-", "ttp-"],
+    "keyHint": "Token Plan Key，以 tp- 或 ttp- 开头"
+  },
+  {
+    "id": "mimo-token-plan-ams",
+    "name": "MiMo Token Plan（欧洲）",
+    "baseProviderType": "openai",
+    "baseUrl": "https://token-plan-ams.xiaomimimo.com",
+    "keyPrefixes": ["tp-", "ttp-"],
+    "keyHint": "Token Plan Key，以 tp- 或 ttp- 开头"
+  }
+]

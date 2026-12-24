@@ -558,19 +558,19 @@ onMounted(loadAll)
                     <div>
                       <div class="desc-label">本期已用</div>
                       <div class="quota-num">
-                        {{ fmtNumber(quota.usedTokens) }}<span class="unit">令牌</span>
+                        {{ fmtNumber(quota.usedTokens) }}<span class="unit"> 令牌</span>
                       </div>
                     </div>
                     <div>
                       <div class="desc-label">月度总额度</div>
                       <div class="quota-num">
-                        {{ fmtNumber(quota.tokenQuota) }}<span class="unit">令牌</span>
+                        {{ fmtNumber(quota.tokenQuota) }}<span class="unit"> 令牌</span>
                       </div>
                     </div>
                     <div>
                       <div class="desc-label">剩余</div>
                       <div class="quota-num">
-                        {{ fmtNumber(quota.remainingTokens) }}<span class="unit">令牌</span>
+                        {{ fmtNumber(quota.remainingTokens) }}<span class="unit"> 令牌</span>
                       </div>
                     </div>
                   </div>
