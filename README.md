@@ -5,7 +5,7 @@
 - **方案与原型**（`docs/`、`prototype/`）：总体方案、实施文档（115 个功能点）、24 页控制台原型、公网站点 `https://0cn1o2xjn5lyj.space.mcode.cn`。
 - **第一版最小竖切代码**（`db/`、`server/`、`doc-service/`、`web/`）：只做 **最小 IAM + 在线文档**，用真实技术栈跑通「登录 → 我的项目 → 文档 → 写锁 → 多人实时协作」，文档支持**富文本与 Markdown 源码两种编辑模式**，可在页面里切换；富文本里可以**上传图片**（内嵌在网站里的图片存储，不另起文件服务）。
 
-技术栈按方案 §13：Java 21 + Spring Boot 3 + sa-token、PostgreSQL 17、Node + Hocuspocus（Yjs）+ Tiptap、Vue 3 + TypeScript + Vite。部署不用容器（Docker 只用来起本机开发用的 PostgreSQL）。
+技术栈按方案第 13 节：Java 21 + Spring Boot 3 + MyBatis-Plus + sa-token、PostgreSQL 17、Node + Hocuspocus（Yjs）+ Tiptap、Vue 3 + TypeScript + Vite。部署不用容器（Docker 只用来起本机开发用的 PostgreSQL）。
 
 ## 目录
 
@@ -16,6 +16,7 @@
 | `doc-service/` | 在线文档服务（Hocuspocus）：协作通道 WS、权限回调、正文落 PostgreSQL；`scripts/seed-docs.mjs` 写种子正文 |
 | `web/` | Vue 3 前端：登录 / 我的项目 / 项目文档 / 文档协作页（Tiptap 富文本 + CodeMirror 6 Markdown 源码） |
 | `docs/`、`prototype/`、`HANDOFF` | 方案、原型、发布脚本；与前四者互不影响 |
+| `docs/05-开发规范.md` | 网站分层、MyBatis-Plus、统一返回体、文件接口包装；`AGENTS.md` 引用这份规范 |
 
 ## 端口约定
 
@@ -55,7 +56,7 @@ cd web && npm install && npm run dev
 # 浏览器打开 http://127.0.0.1:5174
 ```
 
-> 网站 `8090` 是纯接口服务（`/api/**`），本身没有页面：浏览器直接打开 `http://127.0.0.1:8090/` 会 302 跳到前端 `5174`；访问不存在的路径返回 `404` + `{"error":{"code":"40401","message":"接口不存在"}}`（不再误报 500）。
+> 网站 `8090` 是纯接口服务（`/api/**`），本身没有页面：浏览器直接打开 `http://127.0.0.1:8090/` 会 302 跳到前端 `5174`；访问不存在的路径返回 `404` + `{"code":"40401","message":"接口不存在","data":null}`（不再误报 500）。
 
 配置都在进程环境变量或 `server/src/main/resources/application.yml` 里，默认值即上表；两个服务间的开发凭据 `tako-internal-dev-7f3a9c2e`（请求头 `X-Service-Credential`）只用于本机，**上线前必须替换**。
 
@@ -102,18 +103,19 @@ cd web && npm install && npm run dev
 不另起文件服务进程、不引额外依赖：图片二进制直接存进 PostgreSQL 的 `file_object` 表（`bytea`），上传 / 读取两个接口都在现有 Spring Boot 网站里。
 
 1. 插入方式（项目可写成员可用；只读角色禁用）：① 富文本工具栏点「图片」选本地图片；② **直接粘贴**剪贴板里的截图 / 图片（⌘/Ctrl+V）——富文本里粘成图片节点（多张依次插），Markdown 源码里在光标处插入 `![文件名](/api/files/F-…)`。剪贴板里不是图片（普通文字 / HTML）仍走原来的粘贴。
-2. 上传走 `POST /api/tenants/{tenantId}/documents/{documentId}/images`（multipart，字段名 `file`）→ 返回 `{ id, url: "/api/files/F-…", name, mime, size }` → 插到光标处（`alt` 是原文件名）；只收 PNG / JPEG / GIF / WebP（≤ 5MB）。
-3. 图片是富文本节点（`@tiptap/extension-image`），跟着 Yjs 文档同步：别的标签页不刷新就能看到；刷新页面后仍在（正文在 `doc_content`，图片在 `file_object`，按 `doc_content → document → file_object` 级联）。
-4. 切到 Markdown 模式：图片变成 `![文件名](/api/files/F-…)`，预览里直接显示；切回富文本后仍是图片节点（`markdown-it` 渲染 → ProseMirror 解析，schema 里有 `image` 节点）。
-5. 读图 `GET /api/files/{fileId}`：**不校验登录**（`<img src>` 带不了 `Authorization` 头，前端令牌在 `sessionStorage`），靠 `F-` + 32 位随机十六进制 ID 不可枚举；响应带 `X-Content-Type-Options: nosniff` 与一年长缓存（`immutable`）。只存位图图片（按文件头魔数判定，不信客户端 Content-Type），**不接受 SVG**（可夹带脚本）。
+2. 上传走 `POST /api/tenants/{tenantId}/documents/{documentId}/images`（multipart，字段名 `file`）→ 返回统一包装，业务数据是 `{ id, url: "/api/files/F-…", name, mime, size }` → 插到光标处（`alt` 是原文件名）；只收 PNG / JPEG / GIF / WebP（≤ 5MB）。
+3. 图片是富文本节点（`@tiptap/extension-image`），跟着 Yjs 文档同步：别的标签页不刷新就能看到；刷新页面后仍在（正文在 `doc_content`，图片在 `file_object`，按 `doc_content → document → file_object` 级联）。正文里保存的地址仍是 `/api/files/F-…`。
+4. 切到 Markdown 模式：图片变成 `![文件名](/api/files/F-…)`；预览时前端再去读图接口还原显示。切回富文本后仍是图片节点（`markdown-it` 渲染 → ProseMirror 解析，schema 里有 `image` 节点）。
+5. 读图 `GET /api/files/{fileId}`：**不校验登录**，靠 `F-` + 32 位随机十六进制 ID 不可枚举。接口返回 JSON 包装，图片内容放在 `data.contentBase64`，不直接输出二进制。前端拿到后再转成 blob URL 显示。只存位图图片（按文件头魔数判定，不信客户端 Content-Type），**不接受 SVG**（可夹带脚本）。
 6. 上传校验：必须登录 + 对该文档可写（同正文：项目负责人 / 成员或企业 owner / deputy；只读 `40302`）；空文件 `40004`（400）；超过 5MB `40002`（413，Spring multipart 上限 6MB 兜底）；非 PNG/JPEG/GIF/WebP `40003`（415）。
 
 ## 接口与数据
 
 - 网站：`POST /api/auth/login`、`POST /api/auth/logout`、`GET /api/me/profile`、`GET /api/me/projects`、`GET /api/me/projects/{projectId}`、`GET /api/tenants/{tenantId}/documents`、`GET /api/tenants/{tenantId}/documents/{documentId}`、`POST /api/tenants/{tenantId}/documents/{documentId}/locks`、`DELETE /api/tenants/{tenantId}/documents/{documentId}/locks`（写锁接口保留给第二版 Agent 写入 / 旧调用，**网页端已不再用**）、`POST /api/tenants/{tenantId}/documents/{documentId}/images`（multipart 上传图片）、`GET /api/files/{fileId}`（读图，不校验登录）、`POST /api/internal/doc-permissions`（服务间）、`GET /api/health`。
-- 错误体统一 `{ "error": { "code", "message", "details" } }`；未登录 `40101`，只读角色上传图片 / 调用写锁 `40302`，写锁被占 `40901`，图片超 5MB `40002`（413）、格式不支持 `40003`（415）、空文件 `40004`（400）。
+- 返回体统一 `{ "code", "message", "data" }`：成功时 `code` 为 `"0"`，业务数据在 `data`；失败时 `code` 为业务错误码，HTTP 状态码仍按错误码表返回。未登录 `40101`，只读角色上传图片 / 调用写锁 `40302`，写锁被占 `40901`，图片超 5MB `40002`（413）、格式不支持 `40003`（415）、空文件 `40004`（400）。
+- 网站按阿里巴巴 Java 开发手册分层：`controller` / `service` / `mapper` / `entity`（DO）/ `dto` / `vo`；持久化用 MyBatis-Plus，不再手写 `JdbcTemplate`。
 - 编辑权：网页端编辑权 = 文档详情的 `canWrite`（企业 owner / deputy 或项目负责人 / 成员）——**可写成员可多人同时编辑**；只读角色只读。文档服务连接只读由 `/api/internal/doc-permissions` 的 `canWrite` 判定（与前端一致）；写锁表 `doc_lock` 与锁接口保留但网页端不再领放。
-- 图片存储：`file_object(id, tenant_id, document_id, name, mime, size_bytes, content bytea, created_by, created_at)`，`id` 是 `F-` + 32 位随机十六进制；读图接口 `GET /api/files/{fileId}` 在 `WebConfig` 里放行（不走 sa-token 登录校验）。
+- 图片存储：`file_object(id, tenant_id, document_id, name, mime, size_bytes, content bytea, created_by, created_at)`，`id` 是 `F-` + 32 位随机十六进制；读图接口 `GET /api/files/{fileId}` 在 `WebConfig` 里放行（不走 sa-token 登录校验），返回 JSON 而不是二进制。
 - 文档权限：可读 = 项目成员（负责人 / 成员 / 只读）或本企业 owner / deputy；可写 = owner / deputy 或项目负责人 / 成员（`doc-permissions` 实时判定，无缓存）；与项目无关的成员连接文档服务会被拒。
 - 正文持久化：Hocuspocus `@hocuspocus/extension-database` 把 Yjs 状态写进 `doc_content(document_id, ydoc bytea)`。
 

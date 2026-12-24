@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tako.server.mapper.ProjectMemberMapper">
+
+  <select id="selectRole" resultType="string">
+    select project_role
+    from project_member
+    where project_id = #{projectId}
+      and member_id = #{memberId}
+  </select>
+
+  <select id="countByRole" resultType="com.tako.server.entity.ProjectRoleCountRow">
+    select coalesce(sum(case when project_role in ('负责人', '成员') then 1 else 0 end), 0)::int as editable,
+           coalesce(sum(case when project_role = '只读' then 1 else 0 end), 0)::int as readonly
+    from project_member
+    where project_id = #{projectId}
+  </select>
+</mapper>

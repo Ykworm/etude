@@ -1,0 +1,73 @@
+package com.tako.server.controller;
+
+import com.tako.server.common.Result;
+import com.tako.server.dto.DocumentListQuery;
+import com.tako.server.dto.LockAcquireRequest;
+import com.tako.server.service.DocumentService;
+import com.tako.server.vo.DocumentDetailVO;
+import com.tako.server.vo.DocumentListVO;
+import com.tako.server.vo.ImageUploadVO;
+import com.tako.server.vo.LockResultVO;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+/** 文档列表 / 文档页信息 / 写锁（FEAT-A-15-1、15-2、15-5、15-6 的最小实现）。 */
+@RestController
+@RequestMapping("/api/tenants/{tenantId}/documents")
+public class DocumentController {
+
+  private final DocumentService documentService;
+
+  public DocumentController(DocumentService documentService) {
+    this.documentService = documentService;
+  }
+
+  @GetMapping
+  public Result<DocumentListVO> list(
+      @PathVariable String tenantId, @ModelAttribute DocumentListQuery query) {
+    return Result.ok(documentService.list(tenantId, query));
+  }
+
+  @GetMapping("/{documentId}")
+  public Result<DocumentDetailVO> detail(
+      @PathVariable String tenantId, @PathVariable String documentId) {
+    return Result.ok(documentService.detail(tenantId, documentId));
+  }
+
+  @PostMapping("/{documentId}/locks")
+  public ResponseEntity<Result<LockResultVO>> acquire(
+      @PathVariable String tenantId,
+      @PathVariable String documentId,
+      @RequestBody(required = false) LockAcquireRequest request) {
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .body(Result.ok(documentService.acquireLock(tenantId, documentId, request)));
+  }
+
+  @DeleteMapping("/{documentId}/locks")
+  public Result<LockResultVO> release(
+      @PathVariable String tenantId, @PathVariable String documentId) {
+    return Result.ok(documentService.releaseLock(tenantId, documentId));
+  }
+
+  /**
+   * 上传文档图片。需要登录 + 对该文档可写；只接收 PNG / JPEG / GIF / WebP。
+   */
+  @PostMapping("/{documentId}/images")
+  public ResponseEntity<Result<ImageUploadVO>> uploadImage(
+      @PathVariable String tenantId,
+      @PathVariable String documentId,
+      @RequestParam(value = "file", required = false) MultipartFile file) {
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .body(Result.ok(documentService.uploadImage(tenantId, documentId, file)));
+  }
+}

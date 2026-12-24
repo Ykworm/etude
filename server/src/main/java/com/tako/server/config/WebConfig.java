@@ -10,8 +10,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 /**
  * 统一走 sa-token 登录校验：/api/** 都要登录，登录接口、服务间接口、健康检查、图片读取除外。
  * 权限判定（角色、项目成员、只读）由各接口在业务层自己判。
- * /api/files/** 是文档里 <img src> 的读图地址（带不了 Authorization 头），靠随机文件 ID 不可枚举访问，
- * 说明见 FileController。
+ * /api/files/** 靠随机文件 ID 不可枚举访问；读图接口返回 JSON 包装，前端再还原成图片。
  */
 @Configuration
 public class WebConfig implements WebMvcConfigurer {

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tako.server.mapper.ProjectMapper">
+
+  <sql id="projectForMemberSelect">
+    select p.id, p.tenant_id, p.name, coalesce(p.description, '') as description, p.status,
+           p.created_at,
+           pm.project_role as my_role,
+           (select pm2.member_id from project_member pm2
+             where pm2.project_id = p.id and pm2.project_role = '负责人' limit 1) as lead_id,
+           (select m2.name from project_member pm2
+              join member m2 on m2.id = pm2.member_id
+             where pm2.project_id = p.id and pm2.project_role = '负责人' limit 1) as lead_name,
+           (select count(*) from document d where d.project_id = p.id) as doc_count
+    from project p
+    join project_member pm on pm.project_id = p.id and pm.member_id = #{memberId}
+  </sql>
+
+  <select id="listForMember" resultType="com.tako.server.entity.ProjectMemberRow">
+    <include refid="projectForMemberSelect"/>
+    where p.tenant_id = #{tenantId}
+    order by p.created_at desc
+  </select>
+
+  <select id="selectForMember" resultType="com.tako.server.entity.ProjectMemberRow">
+    <include refid="projectForMemberSelect"/>
+    where p.id = #{projectId}
+      and p.tenant_id = #{tenantId}
+  </select>
+</mapper>

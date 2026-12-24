@@ -70,8 +70,32 @@ export interface DocumentDetail {
   canWrite: boolean
 }
 
+export interface ImageUploadResult {
+  id: string
+  url: string
+  name: string
+  mime: string
+  size: number
+}
+
+export interface FileContentResult {
+  id: string
+  name: string
+  mime: string
+  size: number
+  contentBase64: string
+}
+
+interface ApiResult<T> {
+  code: string
+  message: string
+  data: T
+  details?: Record<string, unknown> | null
+}
+
 const TOKEN_KEY = 'tako_token'
 const USER_KEY = 'tako_user'
+const SUCCESS_CODE = '0'
 
 function readUser(): UserInfo | null {
   const raw = sessionStorage.getItem(USER_KEY)
@@ -116,6 +140,32 @@ export class ApiError extends Error {
   }
 }
 
+function redirectIfUnauthorized(path: string, status: number): void {
+  if (status === 401 && path !== '/api/auth/login') {
+    clearSession()
+    if (window.location.pathname !== '/login') {
+      window.location.href = '/login'
+    }
+  }
+}
+
+async function parseResult<T>(path: string, res: Response): Promise<T> {
+  let body: ApiResult<T> | null = null
+  try {
+    body = (await res.json()) as ApiResult<T>
+  } catch {
+    body = null
+  }
+  if (!res.ok || !body || body.code !== SUCCESS_CODE) {
+    const code = body?.code ?? String(res.status)
+    const message = body?.message ?? `请求失败（HTTP ${res.status}）`
+    const details = body?.details ?? null
+    redirectIfUnauthorized(path, res.status)
+    throw new ApiError(code, res.status, message, details)
+  }
+  return body.data
+}
+
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
   if (init.body && !headers.has('Content-Type')) {
@@ -125,39 +175,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers.set('Authorization', `Bearer ${session.token}`)
   }
   const res = await fetch(path, { ...init, headers })
-  if (!res.ok) {
-    let code = String(res.status)
-    let message = `请求失败（HTTP ${res.status}）`
-    let details: Record<string, unknown> | null = null
-    try {
-      const body = (await res.json()) as {
-        error?: { code?: string; message?: string; details?: Record<string, unknown> }
-      }
-      if (body.error) {
-        code = body.error.code ?? code
-        message = body.error.message ?? message
-        details = body.error.details ?? null
-      }
-    } catch {
-      // 非 JSON 错误体，用默认文案
-    }
-    if (res.status === 401 && path !== '/api/auth/login') {
-      clearSession()
-      if (window.location.pathname !== '/login') {
-        window.location.href = '/login'
-      }
-    }
-    throw new ApiError(code, res.status, message, details)
-  }
-  return (await res.json()) as T
-}
-
-export interface ImageUploadResult {
-  id: string
-  url: string
-  name: string
-  mime: string
-  size: number
+  return parseResult<T>(path, res)
 }
 
 /** 上传文档图片（multipart/form-data）。不走 api()：它会强制 JSON Content-Type，FormData 不能那样发。 */
@@ -172,30 +190,60 @@ export async function uploadDocumentImage(
   }
   const form = new FormData()
   form.append('file', file)
-  const res = await fetch(`/api/tenants/${tenantId}/documents/${documentId}/images`, {
+  const path = `/api/tenants/${tenantId}/documents/${documentId}/images`
+  const res = await fetch(path, {
     method: 'POST',
     headers,
     body: form,
   })
-  if (!res.ok) {
-    let code = String(res.status)
-    let message = `上传失败（HTTP ${res.status}）`
-    try {
-      const body = (await res.json()) as { error?: { code?: string; message?: string } }
-      if (body.error) {
-        code = body.error.code ?? code
-        message = body.error.message ?? message
-      }
-    } catch {
-      // 非 JSON 错误体，用默认文案
-    }
-    if (res.status === 401) {
-      clearSession()
-      if (window.location.pathname !== '/login') {
-        window.location.href = '/login'
-      }
-    }
-    throw new ApiError(code, res.status, message)
+  return parseResult<ImageUploadResult>(path, res)
+}
+
+const fileSrcCache = new Map<string, Promise<string>>()
+
+function isStoredFileUrl(src: string): boolean {
+  return src.startsWith('/api/files/')
+}
+
+function base64ToBlob(contentBase64: string, mime: string): Blob {
+  const binary = window.atob(contentBase64)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i)
   }
-  return (await res.json()) as ImageUploadResult
+  return new Blob([bytes], { type: mime })
+}
+
+/** 把正文里保存的 /api/files/F-… 换成可显示的 blob URL。同一文件只拉一次。 */
+export function resolveFileSrc(src: string): Promise<string> {
+  if (!isStoredFileUrl(src)) {
+    return Promise.resolve(src)
+  }
+  const cached = fileSrcCache.get(src)
+  if (cached) {
+    return cached
+  }
+  const pending = api<FileContentResult>(src).then((file) => {
+    const blob = base64ToBlob(file.contentBase64, file.mime)
+    return URL.createObjectURL(blob)
+  })
+  fileSrcCache.set(src, pending)
+  return pending
+}
+
+/** Markdown 预览等 v-html 区域：把 /api/files 图片节点换成 blob URL。 */
+export async function hydrateFileImages(root: ParentNode): Promise<void> {
+  const images = root.querySelectorAll('img[src^="/api/files/"]')
+  await Promise.all(
+    [...images].map(async (node) => {
+      const img = node as HTMLImageElement
+      const src = img.getAttribute('src')
+      if (!src) return
+      try {
+        img.src = await resolveFileSrc(src)
+      } catch {
+        // 读图失败时保留原地址，页面表现为裂图
+      }
+    }),
+  )
 }

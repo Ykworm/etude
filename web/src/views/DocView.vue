@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
-import { Image } from '@tiptap/extension-image'
+import { FileImage } from '../fileImage'
 import { Collaboration } from '@tiptap/extension-collaboration'
 import { CollaborationCaret } from '@tiptap/extension-collaboration-caret'
 import { DOMParser as PMDOMParser } from '@tiptap/pm/model'
@@ -16,7 +16,7 @@ import { EditorView } from '@codemirror/view'
 import { markdown } from '@codemirror/lang-markdown'
 import { yCollab } from 'y-codemirror.next'
 import AppHeader from '../components/AppHeader.vue'
-import { api, ApiError, session, uploadDocumentImage, type DocumentDetail } from '../api'
+import { api, ApiError, hydrateFileImages, session, uploadDocumentImage, type DocumentDetail } from '../api'
 import { htmlToMarkdown, renderMarkdown } from '../markdown'
 
 type EditMode = 'rich' | 'markdown'
@@ -101,7 +101,7 @@ const editor = useEditor({
   },
   extensions: [
     StarterKit.configure({ undoRedo: false }),
-    Image.configure({ allowBase64: false }),
+    FileImage.configure({ allowBase64: false }),
     Collaboration.configure({ document: ydoc, field: 'default', provider }),
     CollaborationCaret.configure({ provider, user: { name: userName, color } }),
   ],
@@ -116,6 +116,7 @@ const permissionClass = computed(() => (canEdit.value ? 'badge-ok' : 'badge-mute
 // ---------- 编辑模式：富文本 / Markdown 源码 ----------
 const mode = ref<EditMode>(meta.get('mode') === 'markdown' ? 'markdown' : 'rich')
 const previewHtml = ref('')
+const previewHost = ref<HTMLElement | null>(null)
 const cmHost = ref<HTMLElement | null>(null)
 let cmView: EditorView | null = null
 let cmUndo: Y.UndoManager | null = null
@@ -165,6 +166,11 @@ function resetMdSplit() {
 
 function refreshPreview() {
   previewHtml.value = renderMarkdown(mdText.toString())
+  void nextTick(() => {
+    if (previewHost.value) {
+      void hydrateFileImages(previewHost.value)
+    }
+  })
 }
 
 function mountMarkdown() {
@@ -671,7 +677,7 @@ onBeforeUnmount(() => {
                   <span>预览</span>
                   <span class="muted">markdown-it 实时渲染</span>
                 </div>
-                <div class="md-preview" v-html="previewHtml"></div>
+                <div ref="previewHost" class="md-preview" v-html="previewHtml"></div>
               </div>
             </div>
 

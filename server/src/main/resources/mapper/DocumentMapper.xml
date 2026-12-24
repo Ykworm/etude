@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tako.server.mapper.DocumentMapper">
+
+  <sql id="documentSelect">
+    select d.id, d.tenant_id, d.project_id, p.name as project_name, d.title, d.doc_type,
+           d.updated_by, m.name as updated_by_name, d.updated_at,
+           l.holder_type, l.holder_id, l.holder_name, l.task_id, l.locked_at
+    from document d
+    join project p on p.id = d.project_id
+    left join member m on m.id = d.updated_by
+    left join doc_lock l on l.document_id = d.id
+  </sql>
+
+  <select id="listVisible" resultType="com.tako.server.entity.DocumentRow">
+    <include refid="documentSelect"/>
+    where d.tenant_id = #{tenantId}
+    <if test="!admin">
+      and exists (
+        select 1 from project_member pm
+        where pm.project_id = d.project_id
+          and pm.member_id = #{memberId}
+      )
+    </if>
+    <if test="projectId != null and projectId != ''">
+      and d.project_id = #{projectId}
+    </if>
+    <if test="q != null and q != ''">
+      and d.title ilike concat('%', #{q}, '%')
+    </if>
+    order by d.updated_at desc, d.id
+  </select>
+
+  <select id="selectDetail" resultType="com.tako.server.entity.DocumentRow">
+    <include refid="documentSelect"/>
+    where d.id = #{documentId}
+  </select>
+</mapper>

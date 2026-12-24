@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tako.server.mapper.MemberMapper">
+
+  <select id="selectByAccountOrEmail" resultType="com.tako.server.entity.MemberDO">
+    select id, tenant_id, name, account, email, password_hash, role, status, source, created_at
+    from member
+    where lower(account) = lower(#{account})
+       or lower(email) = lower(#{account})
+    limit 1
+  </select>
+</mapper>

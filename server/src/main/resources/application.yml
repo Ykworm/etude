@@ -18,7 +18,18 @@ spring:
       max-file-size: 6MB
       max-request-size: 8MB
 
-# sa-token：第一版会话存在网站进程内存（方案 §11、§13）
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.tako.server.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+  global-config:
+    banner: false
+    db-config:
+      id-type: input
+
+# sa-token：第一版会话存在网站进程内存（方案第 11、13 节）
 sa-token:
   token-name: Authorization
   token-prefix: Bearer

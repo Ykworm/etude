@@ -1,0 +1,130 @@
+package com.tako.server.service.impl;
+
+import com.tako.server.common.BizConstants;
+import com.tako.server.common.BusinessException;
+import com.tako.server.common.DateTimes;
+import com.tako.server.common.ErrorCodes;
+import com.tako.server.entity.DocumentRow;
+import com.tako.server.entity.MemberDO;
+import com.tako.server.entity.ProjectMemberRow;
+import com.tako.server.mapper.DocumentMapper;
+import com.tako.server.mapper.ProjectMapper;
+import com.tako.server.service.MemberService;
+import com.tako.server.service.ProjectService;
+import com.tako.server.vo.PageVO;
+import com.tako.server.vo.ProfileVO;
+import com.tako.server.vo.ProjectDetailVO;
+import com.tako.server.vo.ProjectDocItemVO;
+import com.tako.server.vo.ProjectItemVO;
+import com.tako.server.vo.ProjectListVO;
+import com.tako.server.vo.ProjectSummaryVO;
+import java.util.ArrayList;
+import java.util.List;
+import org.springframework.stereotype.Service;
+
+@Service
+public class ProjectServiceImpl implements ProjectService {
+
+  private final MemberService memberService;
+  private final ProjectMapper projectMapper;
+  private final DocumentMapper documentMapper;
+
+  public ProjectServiceImpl(
+      MemberService memberService, ProjectMapper projectMapper, DocumentMapper documentMapper) {
+    this.memberService = memberService;
+    this.projectMapper = projectMapper;
+    this.documentMapper = documentMapper;
+  }
+
+  @Override
+  public ProfileVO profile() {
+    MemberDO member = memberService.requireActive();
+    return new ProfileVO(
+        member.getId(),
+        member.getName(),
+        member.getAccount(),
+        member.getEmail(),
+        member.getRole(),
+        member.getTenantId(),
+        null,
+        member.getSource());
+  }
+
+  @Override
+  public ProjectListVO listMyProjects() {
+    MemberDO member = memberService.requireActive();
+    List<ProjectMemberRow> rows =
+        projectMapper.listForMember(member.getId(), member.getTenantId());
+    List<ProjectItemVO> items = new ArrayList<>();
+    int leadCount = 0;
+    int memberCount = 0;
+    int readonlyCount = 0;
+    for (ProjectMemberRow row : rows) {
+      items.add(toItem(row));
+      if (BizConstants.PROJECT_ROLE_LEAD.equals(row.getMyRole())) {
+        leadCount++;
+      } else if (BizConstants.PROJECT_ROLE_MEMBER.equals(row.getMyRole())) {
+        memberCount++;
+      } else if (BizConstants.PROJECT_ROLE_READONLY.equals(row.getMyRole())) {
+        readonlyCount++;
+      }
+    }
+    return new ProjectListVO(
+        items,
+        new PageVO(BizConstants.DEFAULT_PAGE, BizConstants.ME_PROJECT_PAGE_SIZE, rows.size()),
+        new ProjectSummaryVO(rows.size(), leadCount, memberCount, readonlyCount));
+  }
+
+  @Override
+  public ProjectDetailVO getMyProject(String projectId) {
+    MemberDO member = memberService.requireActive();
+    ProjectMemberRow row =
+        projectMapper.selectForMember(projectId, member.getId(), member.getTenantId());
+    if (row == null) {
+      throw new BusinessException(ErrorCodes.FORBIDDEN, 403, "无权查看该项目，或项目不存在");
+    }
+    List<DocumentRow> docs =
+        documentMapper.listVisible(member.getTenantId(), member.getId(), true, projectId, null);
+    List<ProjectDocItemVO> documents = new ArrayList<>();
+    for (DocumentRow doc : docs) {
+      if (!member.getTenantId().equals(doc.getTenantId())) {
+        continue;
+      }
+      documents.add(
+          new ProjectDocItemVO(
+              doc.getId(),
+              doc.getTitle(),
+              doc.getDocType(),
+              DateTimes.formatDateTime(doc.getUpdatedAt()),
+              doc.getHolderType()));
+    }
+    return new ProjectDetailVO(
+        row.getId(),
+        row.getName(),
+        row.getDescription(),
+        row.getStatus(),
+        DateTimes.formatDate(row.getCreatedAt()),
+        row.getMyRole(),
+        row.getLeadId(),
+        row.getLeadName(),
+        null,
+        null,
+        documents);
+  }
+
+  private static ProjectItemVO toItem(ProjectMemberRow row) {
+    long docCount = row.getDocCount() == null ? 0L : row.getDocCount();
+    return new ProjectItemVO(
+        row.getId(),
+        row.getName(),
+        row.getDescription(),
+        row.getMyRole(),
+        row.getLeadId(),
+        row.getLeadName(),
+        null,
+        null,
+        docCount,
+        row.getStatus(),
+        DateTimes.formatDate(row.getCreatedAt()));
+  }
+}

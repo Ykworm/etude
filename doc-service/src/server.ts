@@ -64,21 +64,24 @@ async function checkDocumentPermission(
     },
     body: JSON.stringify({ token, documentId: documentName }),
   });
-  if (!response.ok) {
-    const payload = (await response.json().catch(() => null)) as
-      | { error?: { message?: string } }
-      | null;
-    const message =
-      payload?.error?.message ?? `权限判定失败（HTTP ${response.status}）`;
+  const payload = (await response.json().catch(() => null)) as
+    | {
+        code?: string;
+        message?: string;
+        data?: {
+          userId: string;
+          userName: string;
+          canRead: boolean;
+          canWrite: boolean;
+          role: string;
+        };
+      }
+    | null;
+  if (!response.ok || payload?.code !== '0' || !payload.data) {
+    const message = payload?.message ?? `权限判定失败（HTTP ${response.status}）`;
     throw new Error(message);
   }
-  return (await response.json()) as {
-    userId: string;
-    userName: string;
-    canRead: boolean;
-    canWrite: boolean;
-    role: string;
-  };
+  return payload.data;
 }
 
 const server = new Server<DocContext>({
