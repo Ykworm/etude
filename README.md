@@ -1,13 +1,39 @@
 # Etude · Agent 与协作工作台实验场
 
 > **为什么叫 Etude（练习曲）？**
-> 在音乐里，*Étude* 是为了攻克某种技法而写下的探索性作品。这个仓库也是一份工程习作——用一套真实可跑的全栈代码，动手验证几个我真正好奇的技术命题：
-> - **“活着”的 Agent 怎么跑**：跳出「一问一答」的同步对话框，探索有记忆、能定时唤醒、关键写操作前挂起等待确认并断点续跑的服务端 Agent；
-> - **海量异构接口怎么接**：当背后挂着几百个 HTTP / gRPC 接口时，怎样靠渐进式发现（先搜、再读 Schema、后调用）让模型既找得准、又不撑爆上下文；
-> - **人机同屏写文档怎么做**：基于 CRDT（Yjs）让多个协作者——无论是人还是 Agent——在同一份富文本 / Markdown 文档里实时共编、互不覆盖；
-> - **基础设施底座怎么兜底**：从零把多租户隔离、模型虚拟 Key 与额度控制、凭据隔离、全链路追踪（OTel）这一套完整工程链路搭通。
+> 在音乐里，*Étude* 是为了攻克某种技法而写下的探索性作品。这个仓库也是一份持续演进的工程习作——以 **DSH（DeepSeek Harness）** 为核心基座，搭配 Etude 服务端控制面与协作空间，用真实可跑的全栈代码去探索几个值得深挖的命题：
+> - **DSH 作为统一基座**：DSH 既是用户顺手的本地桌面端，也是未来 **Durable Agent** 的核心运行载体；后续的 **Personal 能力**（长期记忆优化、定时唤醒、挂起恢复等）也将在 DSH 的插件体系上持续生长；
+> - **海量 MCP 治理与调度（IBM ContextForge）**：面对成百上千个异构 HTTP / gRPC / 原生 MCP 接口，如何通过统一网关、Virtual Server 分域与四层收敛（先搜、再读 Schema、后调用），同时解决协议异构、上下文爆炸与凭据隔离；
+> - **端云延伸与可观测底座**：把身份、模型网关与虚拟 Key、额度控制、OTel 全链路追踪以及实时协作文档（Yjs）打通，为 DSH 和未来的多 Agent 共创提供真实、可控的实验场。
 
-**核心技术栈**：Java 21 + Spring Boot 3 + MyBatis-Plus + sa-token · PostgreSQL 17 · Node + Hocuspocus（Yjs）+ Tiptap · Vue 3 + TypeScript + Vite（Docker 仅用于本机起 PostgreSQL）。
+**核心技术栈**：DSH 插件生态 · Java 21 + Spring Boot 3 + MyBatis-Plus + sa-token · PostgreSQL 17 · Node + Hocuspocus（Yjs）+ Tiptap · Vue 3 + TypeScript + Vite · IBM ContextForge（Docker 仅用于本机起 PostgreSQL）。
+
+## 演进 Roadmap
+
+```text
+  ●  Op. 0 · 基座连通与实验沙盘  [Done]
+  │  意义：告别真空写 Demo——把 DSH 基座、服务端控制面、协作文档与模拟业务连成活系统
+  │  重点：DSH 插件 PKCE 登录与模型路由 · 虚拟 Key 与额度 · Yjs 协同文档 · OTel 链路 · mock-mall
+  │
+  ◉  Op. 1 · 海量 MCP 治理与调度（IBM ContextForge）  [Next]
+  │  意义：攻克协议异构与上下文爆炸，让 Agent 在千级 API 中依然找得准、调得稳
+  │  重点：REST/gRPC 统一接入 ContextForge · Virtual Server 分域 · 四层收敛 (search/describe/invoke) · BFF 聚合
+  │
+  ○  Op. 2 · 权限与安全边界
+  │  意义：给 Agent 的自主行动划出硬边界——真密钥不入沙箱、动作不越权、会话与凭据随时可收回
+  │  重点：确定性权限策略 (禁止 > 需确认 > 允许) · 沙箱凭据隔离与出口代理注入 · 网关 Guardrail · 短效 Token 与实时吊销
+  │
+  ★  Op. 3 · Personal & Durable Agent（基于 DSH 插件生长）
+  │  意义：核心跃迁——让 DSH 从「打开才动的工具」进化为「持续在线、有长期记忆、越用越懂你」的 Personal Agent
+  │  重点：基于 DSH 插件的长期记忆优化与个性化 · Durable 骨架 (Inbox / Timer / 挂起恢复) · 双向 IM 通道 (如飞书卡片触达与回调)
+  │
+  ○  Op. 4 · 多 Agent 与人机同屏共创（远期探索）
+  │  意义：待单兵能力、工具与安全跑通后，再探索 Agent 走出聊天框、与人同屏协作的新交互范式
+  │  重点：多 Agent 直连 Y.Doc 实时共编 · 光标与修订来源感知 · 复杂多 Agent 编排
+  │
+  ◌  Op. ∞ · 开放实验场
+     意义：不给未来设限——持续探索新的 Agent 原语、端云协同形态与未知的工程可能
+```
 
 ## 目录结构
 
@@ -18,7 +44,7 @@
 | `web/` | Vue 3 前端应用：工作台（我的项目 / 文档协作）与企业控制台 |
 | `db/` | PostgreSQL 建表脚本（`init.sql`）、增量迁移与种子数据 |
 | `mock-mall/` | Go 商城 mock 服务（HTTP REST + gRPC），用于后续 MCP Gateway 测试，详见 [mock-mall/README.md](mock-mall/README.md) |
-| `dsh-plugin/` | DSH 客户端相关插件 |
+| `dsh-plugin/` | **DSH（DeepSeek Harness）桌面端插件**：本地桌面端与 Etude 服务端的桥梁（PKCE 登录、同步虚拟 Key、注册 `etude` 模型路由），详见 [dsh-plugin/README.md](dsh-plugin/README.md) |
 | `prototype/` | 25 页控制台交互原型 |
 | `docs/` | 总体方案、实施文档、开发规范、架构与演进规划 |
 | `HANDOFF.md` | 项目交接文档与当前上下文汇总 |
@@ -96,5 +122,6 @@ cd web && npm run typecheck && npm run build
 - **开发规范（改代码前必读）**：[docs/05-开发规范.md](docs/05-开发规范.md)
 - **项目交接与现状**：[HANDOFF.md](HANDOFF.md) · [HANDOFF-APM.md](HANDOFF-APM.md)
 - **总体方案与实施进度**：[docs/01-总体方案.md](docs/01-总体方案.md) · [docs/08-实施进度.md](docs/08-实施进度.md)
+- **MCP 网关与海量工具治理**：[docs/10-MCP网关与大规模工具治理方案/README.md](docs/10-MCP网关与大规模工具治理方案/README.md)
 - **演进规划与安全设计**：[docs/06-未来规划.md](docs/06-未来规划.md) · [docs/11-企业级Agent演进Roadmap.md](docs/11-企业级Agent演进Roadmap.md) · [docs/07-Agent沙箱凭据隔离与出口代理安全.md](docs/07-Agent沙箱凭据隔离与出口代理安全.md)
 - **产品定位**：[docs/12-产品定位与WorkBuddy对标分析.md](docs/12-产品定位与WorkBuddy对标分析.md)
