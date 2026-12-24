@@ -16,13 +16,13 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 
-	"tako-j/mock-mall/internal/iam"
-	"tako-j/mock-mall/internal/inventory"
-	"tako-j/mock-mall/internal/order"
-	"tako-j/mock-mall/internal/ports"
-	"tako-j/mock-mall/internal/product"
-	"tako-j/mock-mall/internal/server"
-	"tako-j/mock-mall/internal/user"
+	"etude/mock-mall/internal/iam"
+	"etude/mock-mall/internal/inventory"
+	"etude/mock-mall/internal/order"
+	"etude/mock-mall/internal/ports"
+	"etude/mock-mall/internal/product"
+	"etude/mock-mall/internal/server"
+	"etude/mock-mall/internal/user"
 )
 
 func main() {

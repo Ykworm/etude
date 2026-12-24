@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strings"
 
-	"tako-j/mock-mall/internal/httpx"
+	"etude/mock-mall/internal/httpx"
 )
 
 type createItemRequest struct {

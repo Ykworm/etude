@@ -1,4 +1,4 @@
-module tako-j/mock-mall
+module etude/mock-mall
 
 go 1.24.0
 

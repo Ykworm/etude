@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.tako.server.mapper.SyncLogMapper">
+<mapper namespace="com.etude.server.mapper.SyncLogMapper">
 
   <sql id="listWhere">
     where tenant_id = #{tenantId}
@@ -16,7 +16,7 @@
     </if>
   </sql>
 
-  <select id="listRows" resultType="com.tako.server.entity.SyncLogDO">
+  <select id="listRows" resultType="com.etude.server.entity.SyncLogDO">
     select id, tenant_id, source, synced_at, result, added, updated, disabled, message
     from sync_log
     <include refid="listWhere"/>

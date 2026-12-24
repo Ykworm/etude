@@ -3,7 +3,7 @@ package httpx
 import (
 	"net/http"
 
-	"tako-j/mock-mall/internal/clock"
+	"etude/mock-mall/internal/clock"
 )
 
 type healthData struct {

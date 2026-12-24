@@ -2,17 +2,17 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>Tako-j 原型入口</title>
+<title>Etude 原型入口</title>
 <style>
   body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
 </style>
 </head>
 <body>
-<p>正在进入 Tako-j 原型……</p>
+<p>正在进入 Etude 原型……</p>
 <script>
 /* 入口：本地有会话就按身份进对应首页，没有就进登录页。 */
 (function () {
-  var raw = localStorage.getItem('tako.session');
+  var raw = localStorage.getItem('etude.session');
   var session = null;
   try { session = raw ? JSON.parse(raw) : null; } catch (e) { session = null; }
   if (!session || !session.role) {

@@ -1,5 +1,5 @@
--- Tako-j 第一版：IAM 最小 + 在线文档 + 成员与组织
--- 所有演示账号的密码都是 tako1234（BCrypt，cost 10）。
+-- Etude 第一版：IAM 最小 + 在线文档 + 成员与组织
+-- 所有演示账号的密码都是 etude1234（BCrypt，cost 10）。
 -- 注意：脚本开头会重建全部表；只用于全新数据库，不要对已有数据的开发库整脚本执行。
 
 DROP TABLE IF EXISTS client_refresh_token, client_access_token, client_auth_code, client_device,
@@ -225,13 +225,13 @@ INSERT INTO tenant (id, name, status, mark, version, created_at) VALUES
   ('E-1002', '云帆科技', '正常', '云', 1, '2026-12-20T00:00:00+08:00');
 
 INSERT INTO member (id, tenant_id, name, account, email, phone, dept_id, password_hash, role, status, source, version, last_login_at, appointed_at, created_at) VALUES
-  ('M-1001', 'E-1001', '陈立',   'chen.li',       'chen.li@xingyun.example',       '138-0101-0001', 'D-1001', '$2a$10$5BILBHgFdGalnYp4LTdSd.oCgDRRtzjDA995KIoDI/PNH2IuOu592', 'owner',   '正常',   'manual', 1, '2026-12-23T08:47:00+08:00', NULL,                         '2026-09-01T00:00:00+08:00'),
-  ('M-1002', 'E-1001', '沈静',   'shen.jing',     'shen.jing@xingyun.example',     '138-0101-0002', 'D-1002', '$2a$10$5BILBHgFdGalnYp4LTdSd.oCgDRRtzjDA995KIoDI/PNH2IuOu592', 'deputy',  '正常',   'manual', 1, '2026-12-23T09:05:00+08:00', '2026-09-02T10:00:00+08:00', '2026-09-02T00:00:00+08:00'),
-  ('M-1004', 'E-1001', '林知远', 'lin.zhiyuan',   'lin.zhiyuan@xingyun.example',   '138-0101-0004', 'D-1001', '$2a$10$5BILBHgFdGalnYp4LTdSd.oCgDRRtzjDA995KIoDI/PNH2IuOu592', 'member',  '正常',   'wecom',  1, '2026-12-23T09:41:00+08:00', NULL,                         '2026-09-05T00:00:00+08:00'),
-  ('M-1005', 'E-1001', '苏婉青', 'su.wanqing',    'su.wanqing@xingyun.example',    '138-0101-0005', 'D-1002', '$2a$10$5BILBHgFdGalnYp4LTdSd.oCgDRRtzjDA995KIoDI/PNH2IuOu592', 'member',  '正常',   'manual', 1, '2026-12-22T16:12:00+08:00', NULL,                         '2026-09-08T00:00:00+08:00'),
-  ('M-1006', 'E-1001', '韩思成', 'han.sicheng',   'han.sicheng@xingyun.example',   '138-0101-0007', 'D-1003', '$2a$10$5BILBHgFdGalnYp4LTdSd.oCgDRRtzjDA995KIoDI/PNH2IuOu592', 'member',  '正常',   'wecom',  1, '2026-12-21T14:55:00+08:00', NULL,                         '2026-09-15T00:00:00+08:00'),
-  ('M-1007', 'E-1001', '吴倩文', 'wu.qianwen',    'wu.qianwen@xingyun.example',    '138-0101-0012', 'D-1002', '$2a$10$5BILBHgFdGalnYp4LTdSd.oCgDRRtzjDA995KIoDI/PNH2IuOu592', 'member',  '已停用', 'manual', 1, '2026-12-03T09:30:00+08:00', NULL,                         '2026-11-20T00:00:00+08:00'),
-  ('M-2001', 'E-1002', '周明远', 'zhou.mingyuan', 'zhou.mingyuan@yunfan.example',  '139-0202-0001', NULL,     '$2a$10$5BILBHgFdGalnYp4LTdSd.oCgDRRtzjDA995KIoDI/PNH2IuOu592', 'owner',   '正常',   'manual', 1, '2026-12-21T10:18:00+08:00', NULL,                         '2026-12-20T00:00:00+08:00');
+  ('M-1001', 'E-1001', '陈立',   'chen.li',       'chen.li@xingyun.example',       '138-0101-0001', 'D-1001', '$2a$10$U7gOXxG2ZBY2A.C8Ra3i9uiy/cyduYCVaNSn/IPszIfdP4LDdjtO.', 'owner',   '正常',   'manual', 1, '2026-12-23T08:47:00+08:00', NULL,                         '2026-09-01T00:00:00+08:00'),
+  ('M-1002', 'E-1001', '沈静',   'shen.jing',     'shen.jing@xingyun.example',     '138-0101-0002', 'D-1002', '$2a$10$U7gOXxG2ZBY2A.C8Ra3i9uiy/cyduYCVaNSn/IPszIfdP4LDdjtO.', 'deputy',  '正常',   'manual', 1, '2026-12-23T09:05:00+08:00', '2026-09-02T10:00:00+08:00', '2026-09-02T00:00:00+08:00'),
+  ('M-1004', 'E-1001', '林知远', 'lin.zhiyuan',   'lin.zhiyuan@xingyun.example',   '138-0101-0004', 'D-1001', '$2a$10$U7gOXxG2ZBY2A.C8Ra3i9uiy/cyduYCVaNSn/IPszIfdP4LDdjtO.', 'member',  '正常',   'wecom',  1, '2026-12-23T09:41:00+08:00', NULL,                         '2026-09-05T00:00:00+08:00'),
+  ('M-1005', 'E-1001', '苏婉青', 'su.wanqing',    'su.wanqing@xingyun.example',    '138-0101-0005', 'D-1002', '$2a$10$U7gOXxG2ZBY2A.C8Ra3i9uiy/cyduYCVaNSn/IPszIfdP4LDdjtO.', 'member',  '正常',   'manual', 1, '2026-12-22T16:12:00+08:00', NULL,                         '2026-09-08T00:00:00+08:00'),
+  ('M-1006', 'E-1001', '韩思成', 'han.sicheng',   'han.sicheng@xingyun.example',   '138-0101-0007', 'D-1003', '$2a$10$U7gOXxG2ZBY2A.C8Ra3i9uiy/cyduYCVaNSn/IPszIfdP4LDdjtO.', 'member',  '正常',   'wecom',  1, '2026-12-21T14:55:00+08:00', NULL,                         '2026-09-15T00:00:00+08:00'),
+  ('M-1007', 'E-1001', '吴倩文', 'wu.qianwen',    'wu.qianwen@xingyun.example',    '138-0101-0012', 'D-1002', '$2a$10$U7gOXxG2ZBY2A.C8Ra3i9uiy/cyduYCVaNSn/IPszIfdP4LDdjtO.', 'member',  '已停用', 'manual', 1, '2026-12-03T09:30:00+08:00', NULL,                         '2026-11-20T00:00:00+08:00'),
+  ('M-2001', 'E-1002', '周明远', 'zhou.mingyuan', 'zhou.mingyuan@yunfan.example',  '139-0202-0001', NULL,     '$2a$10$U7gOXxG2ZBY2A.C8Ra3i9uiy/cyduYCVaNSn/IPszIfdP4LDdjtO.', 'owner',   '正常',   'manual', 1, '2026-12-21T10:18:00+08:00', NULL,                         '2026-12-20T00:00:00+08:00');
 
 INSERT INTO department (id, tenant_id, name, lead_member_id, version, created_at) VALUES
   ('D-1001', 'E-1001', '研发部', 'M-1004', 1, '2026-09-01T00:00:00+08:00'),

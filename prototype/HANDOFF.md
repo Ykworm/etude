@@ -37,7 +37,7 @@
 | 客户端 Agent 写文档 | **第一版不做，退到第二版**：`lockedBy` / `holderType` 的 `agent` 只是枚举占位、没有逻辑；客户端领写锁 / 按块写入 / 放锁（原 FEAT-CLIENT-6 / 7 / 8）移到 §7.2；第一版网页端按角色多人同时编辑、不领放写锁，写锁表与接口保留（FEAT-A-15-5 / 6，见 D35） | 裁定 D34（用户拍板） |
 | 网页端编辑权与写锁 | **可写成员多人同时编辑**：企业 owner / deputy 或项目负责人 / 成员 `canWrite=true` 打开即可编辑（徽标「可编辑 / 只读」），没有「开始编辑 / 结束编辑」按钮，成员之间不互斥；只读角色只读；`doc_lock` 表与 `POST/DELETE .../locks` 接口保留给第二版 Agent / 旧调用，网页端不再调用；侧栏是「协作状态」+ Yjs awareness 在线协作者 | 裁定 D35（用户拍板） |
 | 文档图片 | **内嵌在网站自己的 PostgreSQL**（`file_object` 表 `bytea`），不另起文件服务、不引额外依赖：上传 `POST .../documents/{documentId}/images`（PNG / JPEG / GIF / WebP ≤ 5MB，按文件头魔数判定，不收 SVG），读图 `GET /api/files/{fileId}` 公开（F- + 32 位随机十六进制不可枚举，响应带 `nosniff` 与 `immutable`）；工具栏「图片」按钮 + 富文本 / Markdown 源码直接粘贴 | D35 / 代码 `ddec619` |
-| 富文本工具栏与 Markdown | 富文本工具栏 **19 个按钮**；「富文本 / Markdown 源码」分段切换（`meta.mode`，在线成员全员跟随）；Markdown 左源码（CodeMirror 6）右预览（markdown-it），中间分隔线 20%–80% 可拖、双击恢复 50%（本地偏好存 `tako_md_split`）；文档页宽容器 `min(1760px, 96vw)` | 代码 `ddec619` |
+| 富文本工具栏与 Markdown | 富文本工具栏 **19 个按钮**；「富文本 / Markdown 源码」分段切换（`meta.mode`，在线成员全员跟随）；Markdown 左源码（CodeMirror 6）右预览（markdown-it），中间分隔线 20%–80% 可拖、双击恢复 50%（本地偏好存 `etude_md_split`）；文档页宽容器 `min(1760px, 96vw)` | 代码 `ddec619` |
 | 日志导出 | **第一版不做**。日志页只做查看与筛选，没有导出按钮、没有 `logs/export` 接口 | 裁定 D26（用户拍板） |
 | 归属（任务/对话/项目） | 第一版不做；网关侧靠 `x-bf-session-id` / `x-bf-agent-correlation-id` / `x-bf-lh-*` 头，需要时再加 | 实测可用 |
 | 供应商模型密钥 | **每家企业自己在 A-08「供应商与密钥」卡配置**（owner/deputy 增改、启停、删除；页面与接口只显示掩码）；真 Key 只存 Bifrost，网站库只存 `key_id` 归属（`tenant_provider_key`），不存明文；跨企业靠 VK `provider_configs[].key_ids` 显式绑定 + `allow_all_providers=false` 隔离；按部门可见范围展开到成员 VK（Team 无 `provider_configs`）；`base_url` 是供应商级配置（冲突拒写），P-03 只读看本企业密钥。原型新增 FEAT-A08-10～14，A-08 共 12 个、全文合计 120 个功能点 | 裁定 D36（用户拍板 2026-12-24） |
@@ -49,15 +49,15 @@
 改完原型或文档，按这个顺序走一遍再发。
 
 ```bash
-cd /Users/yuweikang/dev/ykcode/tako-j
+cd /Users/yuweikang/dev/ykcode/etude
 
 # 1) 重建发布目录（rsync prototype/ → .deploy-site/，排除 HANDOFF.md，
 #    再把 docs/04-数据交互图.html 复制成 .deploy-site/data-flow.html）
 ./deploy.sh
 
 # 2) 验收（脚本都在 /tmp，不进项目）
-node /tmp/tako-lead-audit.mjs     # 逐页查横向溢出与 JS 报错，期望：有问题的页面 0
-node /tmp/tako-gw-check.mjs      # 真实点击 + 回读网关额度/对账那套，期望：PASS 16 / FAIL 0
+node /tmp/etude-lead-audit.mjs     # 逐页查横向溢出与 JS 报错，期望：有问题的页面 0
+node /tmp/etude-gw-check.mjs      # 真实点击 + 回读网关额度/对账那套，期望：PASS 16 / FAIL 0
 
 # 3) 功能点计数核对：FEAT 块数 = §12 表内求和 = 文中声明
 python3 - <<'PY'
@@ -72,7 +72,7 @@ PY
 
 ```
 website_deploy(path=<repo>/.deploy-site, source_path=<repo>/prototype,
-               project_name='Tako-j 控制台原型', node_id='477037521035675')
+               project_name='Etude 控制台原型', node_id='477037521035675')
 ```
 
 - **`source_path` 必须是 `prototype/`**：仓库根里含 588MB 的 `docs/reference/workbuddy-enterprise`，源码包会被 200MB 上限拒掉。
@@ -82,13 +82,13 @@ website_deploy(path=<repo>/.deploy-site, source_path=<repo>/prototype,
 数据交互图改了数据源就重生成，四件套（md/svg/png/html）必须一致：
 
 ```bash
-node /tmp/tako-impl/build-diagram.js
-cp docs/04-数据交互图.svg /tmp/tako-impl/diagram.svg
-D=$(mktemp -d /tmp/tako-chrome-XXXX)
+node /tmp/etude-impl/build-diagram.js
+cp docs/04-数据交互图.svg /tmp/etude-impl/diagram.svg
+D=$(mktemp -d /tmp/etude-chrome-XXXX)
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --disable-gpu --no-first-run \
   --user-data-dir="$D" --window-size=1690,1300 --virtual-time-budget=4000 \
-  --screenshot=/tmp/tako-impl/diagram.png "file:///tmp/tako-impl/diagram.svg"
-cp /tmp/tako-impl/diagram.png docs/04-数据交互图.png
+  --screenshot=/tmp/etude-impl/diagram.png "file:///tmp/etude-impl/diagram.svg"
+cp /tmp/etude-impl/diagram.png docs/04-数据交互图.png
 ```
 
 线上核对要注意：**curl 访问公网要加 `--noproxy '*'`，并且带 cache-buster**，否则会读到边缘缓存的旧文件。
@@ -188,7 +188,7 @@ curl -s --noproxy '*' "$B/admin/a-08-models.html?v=$TS" | grep -c "单日"
 
 - 纯静态：HTML、CSS、原生 JavaScript。没有构建，没有框架，没有后端，没有 npm。
 - 必须能双击 `prototype/index.html` 直接看。所以脚本用普通的 `<script src>`，不用 `type="module"` 和 `import`；不用 `fetch` 读本地文件，假数据放在脚本文件里；不引用任何外部网络的资源。
-- 界面用中文。产品名用 Tako-j。原型里不出现 WorkBuddy、腾讯系产品的名称、标识和截图。
+- 界面用中文。产品名用 Etude。原型里不出现 WorkBuddy、腾讯系产品的名称、标识和截图。
 - 只在 `prototype/` 目录里写文件。**做页面的代理不碰 `docs/`**；`docs/` 由负责人按用户拍板改（改之前先在对话里给判断和改法、用户拍板后再动，2026-12-23～24 的第 7、8 轮就是这么做的）。计划有问题写到下面的「待决」里。
 - 项目目录现在不是 git 仓库，不要初始化，不要提交。
 
@@ -204,7 +204,7 @@ curl -s --noproxy '*' "$B/admin/a-08-models.html?v=$TS" | grep -c "单日"
 
 ```
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --disable-gpu \
-  --no-first-run --user-data-dir=/tmp/tako-chrome-<自己的名字> --window-size=1280,1800 \
+  --no-first-run --user-data-dir=/tmp/etude-chrome-<自己的名字> --window-size=1280,1800 \
   --virtual-time-budget=3000 --screenshot=/tmp/<页面名>.png "file:///绝对路径/页面.html"
 ```
 
@@ -222,7 +222,7 @@ curl -s --noproxy '*' "$B/admin/a-08-models.html?v=$TS" | grep -c "单日"
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>成员 · Tako-j 企业控制台</title>
+<title>成员 · Etude 企业控制台</title>
 <link rel="stylesheet" href="../assets/app.css">   <!-- admin|platform|me 下的页面带 ../，根目录页面不带 -->
 </head>
 <body data-page="A-02">
@@ -236,16 +236,16 @@ curl -s --noproxy '*' "$B/admin/a-08-models.html?v=$TS" | grep -c "单日"
 <script>
 (function () {
   // 标准入口：等布局就绪再渲染（会话此时已确定）
-  document.addEventListener('tako:ready', function () {
-    if (!Tako.hasRole('owner', 'deputy')) {            // 权限守卫的标准写法
-      document.getElementById('content').innerHTML = Tako.noPermission();
+  document.addEventListener('etude:ready', function () {
+    if (!Etude.hasRole('owner', 'deputy')) {            // 权限守卫的标准写法
+      document.getElementById('content').innerHTML = Etude.noPermission();
       return;
     }
     render();
   });
 
   function render() {
-    // 拿数据、用 Tako 组件画内容。查询假数据用 MOCK.help.*，别自己 filter 出第二种口径
+    // 拿数据、用 Etude 组件画内容。查询假数据用 MOCK.help.*，别自己 filter 出第二种口径
   }
 })();
 </script>
@@ -259,38 +259,38 @@ curl -s --noproxy '*' "$B/admin/a-08-models.html?v=$TS" | grep -c "单日"
 - `data-page` 填页面状态表里的编号（如 `A-02`），layout.js 按它高亮菜单、画面包屑。
 - 占位页不用写 `<main>`，只写 `<body data-page="编号" data-stub="true" data-priority="P1">`，布局会自动渲染「建设中」面板；两个文件共用一个编号时（A-15）用 `data-stub-title="文档页示意"` 区分标题。
 - 页面不在菜单里（如 `_components.html`）时，给 body 加 `data-crumb="组件示例"` 让面包屑有内容。
-- 跳别的页面用 `Tako.go('admin/a-13-projects.html')`（路径相对原型根目录，自动补 `../`）。
+- 跳别的页面用 `Etude.go('admin/a-13-projects.html')`（路径相对原型根目录，自动补 `../`）。
 - 操作只改内存（MOCK 对象），刷新后恢复，这是约定好的演示行为，不要写 localStorage 持久化业务数据。
 
-#### 2. 工具函数一览（都在 `window.Tako` 上）
+#### 2. 工具函数一览（都在 `window.Etude` 上）
 
 | 函数 | 一句话 |
 |---|---|
-| `Tako.table(mount, opts)` | 通用表格：搜索、筛选、分页、行内操作、行点击。返回 `{ el, toolsSlot, update(data), getFiltered() }`；`toolsSlot` 放页面级按钮。示例见成员页和组件页 |
-| `Tako.confirm(opts) → Promise<boolean>` | 确认弹窗（danger 红色按钮 / tone: info）。`.then(ok => …)` |
-| `Tako.modal({title, content, footer, width}) → {el, body, foot, close()}` | 表单弹窗底座；给 `foot.querySelector('[data-ok]')` 绑保存逻辑 |
-| `Tako.drawer({title, content, footer, width}) → {el, close()}` | 右侧抽屉；footer 里 `data-close` 自动绑关闭 |
-| `Tako.tabs(mount, [{key,label,render}]) → {setActive, activeKey}` | 标签页，切换时才渲染 |
-| `Tako.policyCard(mount, {value, roster, onChange})` | 策略卡片四选一；`value` 取 `'all'|'whitelist'|'blacklist'|'none'`；选名单时自动展开名单选择器 |
-| `Tako.rosterPicker(mount, {departments, members, value, onChange})` | 名单选择器；值形如 `{departments:[], members:[]}` |
-| `Tako.validateForm(root) → {ok, errors}` | 表单校验；规则写在控件上：`data-required` / `data-type="email"` / `data-minlen` / `data-pattern`，控件带 `data-label`，`.form-item` 里放 `.form-error` |
-| `Tako.clearFormErrors(root)` | 清掉校验提示 |
-| `Tako.statCard({label, value, unit, hint})` | 统计卡片，返回 HTML 字符串 |
-| `Tako.trendChart(values, {width, height, labels, yFormat})` | 内联 SVG 趋势图（网格、面积、最大值点），返回 SVG 字符串 |
-| `Tako.sparkline(values, {width, height})` | 内联 SVG 迷你走势 |
-| `Tako.statusTag(value)` | 业务状态标签，配色查 `Tako.STATUS_TONE`（'正常'、'停用中'、'运行中'、四种策略……都映射好了） |
-| `Tako.badge(text, tone)` | 自定义文案标签，tone: success/warning/danger/info/primary/neutral |
-| `Tako.empty({title, description, actionText, icon})` | 空状态；带 `actionText` 时自己绑 `[data-empty-action]` |
-| `Tako.noPermission({title, description})` | 无权限提示块 |
-| `Tako.toast(msg, kind)` | 顶部提示，kind: success/warning/danger/info |
-| `Tako.icon(name, size)` | 内联 SVG 图标；可用名：search plus close check warn lock info ban refresh download upload doc folder user users key task arrow edit chart list settings shield log home book spark robot inbox enterprise play |
-| `Tako.hasRole('owner', 'deputy')` | 当前身份是否在参数里 |
-| `Tako.restrictOwner(el, '只有主管理员能任命')` | 非 owner 时禁用该控件并在点击时弹提示；「任命/撤销副管理员」的按钮必须用它包一下 |
-| `Tako.session()` / `TakoSession.roleLabel()` | 会话对象 `{role,userId,enterpriseId,name}` / 身份展示名 |
-| `Tako.esc(s)` | HTML 转义，凡是不确定的文本过一遍 |
-| `Tako.el(html)` | HTML 字符串 → DOM 节点 |
-| `Tako.go(file)` | 按原型根目录相对路径跳页 |
-| `Tako.fmtNumber / fmtTokens / relativeTime` | 千分位 / 令牌数（万） / '今天 09:41' 式时间 |
+| `Etude.table(mount, opts)` | 通用表格：搜索、筛选、分页、行内操作、行点击。返回 `{ el, toolsSlot, update(data), getFiltered() }`；`toolsSlot` 放页面级按钮。示例见成员页和组件页 |
+| `Etude.confirm(opts) → Promise<boolean>` | 确认弹窗（danger 红色按钮 / tone: info）。`.then(ok => …)` |
+| `Etude.modal({title, content, footer, width}) → {el, body, foot, close()}` | 表单弹窗底座；给 `foot.querySelector('[data-ok]')` 绑保存逻辑 |
+| `Etude.drawer({title, content, footer, width}) → {el, close()}` | 右侧抽屉；footer 里 `data-close` 自动绑关闭 |
+| `Etude.tabs(mount, [{key,label,render}]) → {setActive, activeKey}` | 标签页，切换时才渲染 |
+| `Etude.policyCard(mount, {value, roster, onChange})` | 策略卡片四选一；`value` 取 `'all'|'whitelist'|'blacklist'|'none'`；选名单时自动展开名单选择器 |
+| `Etude.rosterPicker(mount, {departments, members, value, onChange})` | 名单选择器；值形如 `{departments:[], members:[]}` |
+| `Etude.validateForm(root) → {ok, errors}` | 表单校验；规则写在控件上：`data-required` / `data-type="email"` / `data-minlen` / `data-pattern`，控件带 `data-label`，`.form-item` 里放 `.form-error` |
+| `Etude.clearFormErrors(root)` | 清掉校验提示 |
+| `Etude.statCard({label, value, unit, hint})` | 统计卡片，返回 HTML 字符串 |
+| `Etude.trendChart(values, {width, height, labels, yFormat})` | 内联 SVG 趋势图（网格、面积、最大值点），返回 SVG 字符串 |
+| `Etude.sparkline(values, {width, height})` | 内联 SVG 迷你走势 |
+| `Etude.statusTag(value)` | 业务状态标签，配色查 `Etude.STATUS_TONE`（'正常'、'停用中'、'运行中'、四种策略……都映射好了） |
+| `Etude.badge(text, tone)` | 自定义文案标签，tone: success/warning/danger/info/primary/neutral |
+| `Etude.empty({title, description, actionText, icon})` | 空状态；带 `actionText` 时自己绑 `[data-empty-action]` |
+| `Etude.noPermission({title, description})` | 无权限提示块 |
+| `Etude.toast(msg, kind)` | 顶部提示，kind: success/warning/danger/info |
+| `Etude.icon(name, size)` | 内联 SVG 图标；可用名：search plus close check warn lock info ban refresh download upload doc folder user users key task arrow edit chart list settings shield log home book spark robot inbox enterprise play |
+| `Etude.hasRole('owner', 'deputy')` | 当前身份是否在参数里 |
+| `Etude.restrictOwner(el, '只有主管理员能任命')` | 非 owner 时禁用该控件并在点击时弹提示；「任命/撤销副管理员」的按钮必须用它包一下 |
+| `Etude.session()` / `EtudeSession.roleLabel()` | 会话对象 `{role,userId,enterpriseId,name}` / 身份展示名 |
+| `Etude.esc(s)` | HTML 转义，凡是不确定的文本过一遍 |
+| `Etude.el(html)` | HTML 字符串 → DOM 节点 |
+| `Etude.go(file)` | 按原型根目录相对路径跳页 |
+| `Etude.fmtNumber / fmtTokens / relativeTime` | 千分位 / 令牌数（万） / '今天 09:41' 式时间 |
 
 组件的可运行示例和参数说明全部在 `_components.html`，做页面前先打开它。
 
@@ -300,7 +300,7 @@ curl -s --noproxy '*' "$B/admin/a-08-models.html?v=$TS" | grep -c "单日"
 
 - `MOCK.enterprises` 三家企业（E-1001 星云智造正常、E-1002 蓝港数科刚开通、E-1003 峰岭能源已停用）。
 - `MOCK.departments` 三个部门 D-1001 研发部（5 人）、D-1002 产品部（4 人）、D-1003 市场部（3 人）。
-- `MOCK.members` 14 条：示例企业 12 名（1 主管理员 M-1001 + 2 副管理员 M-1002/M-1003 + 9 成员，其中 M-1012 停用中），另外两家各 1 名主管理员（M-2001/M-3001）。**控制台页面必须按 `m.enterpriseId === Tako.session().enterpriseId` 过滤**，这样成员数才能和首页对上。虚拟 Key 三种状态都有（M-1011 正常但 Key 已停用、M-1012 停用中）。
+- `MOCK.members` 14 条：示例企业 12 名（1 主管理员 M-1001 + 2 副管理员 M-1002/M-1003 + 9 成员，其中 M-1012 停用中），另外两家各 1 名主管理员（M-2001/M-3001）。**控制台页面必须按 `m.enterpriseId === Etude.session().enterpriseId` 过滤**，这样成员数才能和首页对上。虚拟 Key 三种状态都有（M-1011 正常但 Key 已停用、M-1012 停用中）。
 - `MOCK.projects` 4 个（P-2001~P-2004，各有 leadId/memberIds/readonlyIds）；`MOCK.documents` 18 份（`docType`: rich / docx / xlsx / pptx，只用于展示；`lockedBy` 第一版恒为 `null`、`agentBlocks` 恒为 `0`——第二版 Agent 写入预留，D34 / D35）。
 - `MOCK.tasks` 10 个（本机 4 / 云端 6，状态覆盖启动中、运行中、完成、失败、待确认；每个任务带 sessionEvents 事件流、toolCalls 工具调用、modelCalls 每次模型调用的令牌数，失败的带 failureReason）；`MOCK.confirmations` 2 条待确认（C-1301/C-1302，挂在 T-4008/T-4009 上）。
 - `MOCK.vendors` 3 家厂商；`MOCK.models` 6 个模型（单价、上下文长度、visible 可见范围）；`MOCK.quotas` 每个部门一笔额度（usedTokens 由代码按用量算好）；`MOCK.rateLimits` 每名成员一笔限流。
@@ -317,18 +317,18 @@ curl -s --noproxy '*' "$B/admin/a-08-models.html?v=$TS" | grep -c "单日"
 
 ```js
 // 只有主管理员能看的按钮
-if (Tako.hasRole('owner')) { /* 渲染任命按钮 */ }
+if (Etude.hasRole('owner')) { /* 渲染任命按钮 */ }
 // 或者用现成的包装：非 owner 点了弹「只有主管理员能任命」
-Tako.restrictOwner(appointBtn, '只有主管理员能任命');
+Etude.restrictOwner(appointBtn, '只有主管理员能任命');
 
 // 管理页的标准守卫（成员与普通成员打开时显示无权限）
-if (!Tako.hasRole('owner', 'deputy')) {
-  mount.innerHTML = Tako.noPermission();
+if (!Etude.hasRole('owner', 'deputy')) {
+  mount.innerHTML = Etude.noPermission();
   return;
 }
 ```
 
-身份存 `localStorage['tako.session']`：`{role, userId, enterpriseId, name}`，四种取值 `platform / owner / deputy / member`。没有会话时 layout.js 默认建一个 owner 会话。
+身份存 `localStorage['etude.session']`：`{role, userId, enterpriseId, name}`，四种取值 `platform / owner / deputy / member`。没有会话时 layout.js 默认建一个 owner 会话。
 
 ### 多个代理同时干活时
 
@@ -339,10 +339,10 @@ if (!Tako.hasRole('owner', 'deputy')) {
 ## 决定
 
 - 阶段 3 到 5 并行做，四个代理的分工见页面状态表的「负责」一栏：骨架、成员与组织、平台与策略、项目与任务、用量与资源。
-- （骨架）主色用靛蓝 `#3a5be0`，成功/警告/danger 三种语义色；全部颜色、间距、圆角、字号在 `app.css` 的 `:root` CSS 变量里。没有外部资源：图标是 `Tako.icon()` 内联 SVG，图表是 `Tako.trendChart()` 内联 SVG。
-- （骨架）菜单只定义在 `assets/layout.js` 的 `TAKO_MENU` 一处：分组 → 页面，每项带编号 code、标题 title、文件 file、可见身份 roles。菜单里显示编号（小字），方便评审时对页面状态表。
+- （骨架）主色用靛蓝 `#3a5be0`，成功/警告/danger 三种语义色；全部颜色、间距、圆角、字号在 `app.css` 的 `:root` CSS 变量里。没有外部资源：图标是 `Etude.icon()` 内联 SVG，图表是 `Etude.trendChart()` 内联 SVG。
+- （骨架）菜单只定义在 `assets/layout.js` 的 `ETUDE_MENU` 一处：分组 → 页面，每项带编号 code、标题 title、文件 file、可见身份 roles。菜单里显示编号（小字），方便评审时对页面状态表。
 - （骨架）假数据锚定 `FIXED_TODAY = '2026-12-23'`，用量和日志用带种子的伪随机数生成，每天打开数字都一样，评审时不会前后对不上。
-- （骨架）首页、成员页等页面里跳转统一用 `Tako.go('admin/xxx.html')`，路径按原型根目录写，跨目录不用想 `../`。
+- （骨架）首页、成员页等页面里跳转统一用 `Etude.go('admin/xxx.html')`，路径按原型根目录写，跨目录不用想 `../`。
 - （骨架）停用成员做成两步：确认后「停用中」（Key 停用），再点「完成停用」变「已停用」（Key 删除），对应方案 15.2 的停用顺序。
 - （骨架）成员页的批量导入是模拟的：点上传区域直接新增 2 名成员（王慕白、李一诺），虚拟 Key 已开通，用来演示流程 3。
 - （骨架）成员页点行打开的「成员详情」抽屉是 A-04 的雏形（基本信息、虚拟 Key、近 30 天用量、所属项目），成员与组织代理可以直接在这基础上扩。
@@ -350,10 +350,10 @@ if (!Tako.hasRole('owner', 'deputy')) {
 - （骨架）成员 M-1011 是「正常但虚拟 Key 已停用」（设定：长期未登录被网关回收），这样虚拟 Key 三种状态（已开通、停用中、已停用）都有演示，又不破坏计划里「12 名成员其中 1 名停用中」的口径。
 - （负责人，2026-12-23）骨架验收通过，阶段 1 收工。四个并行代理按页面状态表的「负责」一栏开工：成员与组织、平台与策略、项目与任务、用量与资源。
 - （负责人）权限守卫口径，三个目录各一套，别自己发明：
-  - `platform/` 三页只对 `platform` 开放：`if (!Tako.hasRole('platform')) { … Tako.noPermission(); return; }`
+  - `platform/` 三页只对 `platform` 开放：`if (!Etude.hasRole('platform')) { … Etude.noPermission(); return; }`
   - `admin/` 页面守卫 `owner` 和 `deputy`（写法照 `admin/a-01-home.html`）。
   - `me/` 四页只对 `member` 开放，M-04 个人中心也一样；其他身份直接打开显示无权限。
-- （负责人）跨页状态：原型只有会话存在 `localStorage['tako.session']`，**业务数据不落盘**。跨页演示数据统一放 `sessionStorage` 里的 `Tako.demo`（本次浏览新增的企业、主管理员、项目、任务、模型调用用量），页面加载时由 `app.js` 统一并回 `MOCK`，关掉标签页就没了。不要自己另起 localStorage 存业务数据。
+- （负责人）跨页状态：原型只有会话存在 `localStorage['etude.session']`，**业务数据不落盘**。跨页演示数据统一放 `sessionStorage` 里的 `Etude.demo`（本次浏览新增的企业、主管理员、项目、任务、模型调用用量），页面加载时由 `app.js` 统一并回 `MOCK`，关掉标签页就没了。不要自己另起 localStorage 存业务数据。
 - （负责人）A-04 成员详情归成员与组织：允许改 `admin/a-02-members.html` 里点行打开的那个抽屉，把它做完整；`admin/a-04-member-detail.html` 单独打开时展示同一套内容（地址带 `?memberId=M-1002`，不带时用第一个成员）。除抽屉外不要改成员页别的部分。
 - （负责人）HANDOFF 的并发改法：只用 edit 工具做定点替换，只改自己的状态行和自己那一节「工作记录」；不要用 write 整文件覆盖。edit 提示文件变了就重新读再改。
 - （负责人，2026-12-23～24）**模型网关定为 Bifrost 开源版官方原生二进制，不换 LiteLLM**。依据是实测（镜像版与原生安装各测一遍，结论一致）：Bifrost 的虚拟 Key 自己按令牌计量、超限自己 429 拒绝，`rate_limit.token_max_limit` + `token_reset_duration` 就是令牌额度；LiteLLM 开源版的 Project / Tag / Organization 全是 Enterprise，额度单位还改成美元，换过去也解决不了项目额度，反而多一个必需数据库。详见第 7 轮。
@@ -370,16 +370,16 @@ if (!Tako.hasRole('owner', 'deputy')) {
 
 ### 原型遗留（代理提的，等负责人定）
 
-- （骨架提）A-15 有两个文件（`a-15-documents.html` 列表、`a-15-document.html` 文档页），菜单里只有列表页一条。文档页从项目详情进，不需要单独菜单项——请项目与任务代理在 A-14/A-15 里自己串起来；如果需要菜单，得改 `layout.js` 的 `TAKO_MENU`，那要负责人统一处理。
+- （骨架提）A-15 有两个文件（`a-15-documents.html` 列表、`a-15-document.html` 文档页），菜单里只有列表页一条。文档页从项目详情进，不需要单独菜单项——请项目与任务代理在 A-14/A-15 里自己串起来；如果需要菜单，得改 `layout.js` 的 `ETUDE_MENU`，那要负责人统一处理。
 - （骨架提）普通成员直接输地址打开管理页时，面包屑仍显示「企业控制台 / 首页 / 首页」（页面内容是无权限提示）。要不要对 member 隐藏这条面包屑，等评审定；不影响功能。
 - （已处理 2026-12-23）（骨架提）「我的」四页目前是占位页，但普通成员登录默认落在 `me/m-01-my-projects.html`。用量与资源代理做这四页时，注意成员身份下的顶栏企业名仍显示所属企业，这符合直觉，不用改。
 - （骨架提）mock.js 里 `MOCK.policies.items` 只配了 5 个可配置策略项，如果企业策略页（A-12）需要更多条目，直接往数组里加，字段见 mock.js 头部注释；改 mock.js 前先看「多个代理同时干活时」的规矩。
 - （已处理 2026-12-23）（负责人）成员页表格行偏高：已把 `app.css` 的 `table.tbl td` 内边距从 11px 改成 8px，成员页操作列改成固定 132px 宽、两行排布，行高从约 95 像素降到 59 到 63 像素，一屏能看 10 行。
 - （已处理 2026-12-23 联调第二批）（负责人）跨页联动的公共机制（开通企业 → 企业列表、发起任务 → 用量数字）已落地，见下一条。
-- （负责人，2026-12-23 联调第二批）按「page 之间要连起来」的要求，跨页联动落地：新增 `Tako.demo`（sessionStorage 存本次浏览新增的演示数据：企业、主管理员、项目、任务、模型调用用量），页面加载时由 `app.js` 统一并回 `MOCK`。业务数据本身仍然不落盘，关掉标签页就没了。
+- （负责人，2026-12-23 联调第二批）按「page 之间要连起来」的要求，跨页联动落地：新增 `Etude.demo`（sessionStorage 存本次浏览新增的演示数据：企业、主管理员、项目、任务、模型调用用量），页面加载时由 `app.js` 统一并回 `MOCK`。业务数据本身仍然不落盘，关掉标签页就没了。
 - （负责人）页面连通性两条规则：面包屑每一级可点（`layout.js` 的 `renderCrumb`），每页底部有「相关页面」条（`layout.js` 的 `RELATED` 表 + `renderRelated`），只显示当前身份能看的页面。页面之间不用回左侧菜单找路。
-- （已处理 2026-12-23）（成员与组织提）`Tako.drawer` 的遮罩层在点击时会关闭抽屉，而抽屉内部按钮的点击会冒泡到遮罩，导致点抽屉里的任何按钮（如「停用」「轮换 Key」）抽屉立即关掉。我在 `a-02-members.html` 的抽屉节点上加了 `e.stopPropagation()` 局部规避；建议负责人在 `assets/app.js` 的 `Tako.drawer` 里改成 `ov.addEventListener('click', function (e) { if (e.target === ov) api.close(); })`，其他页面用抽屉就不必各自绕。
-- （已处理 2026-12-23）（成员与组织提）`Tako.restrictOwner(el, msg)` 对 `<button>` 会设 `el.disabled = true`，原生禁用按钮不派发 click，导致提示永远弹不出来（与「非 owner 点了弹提示」的预期不符）。我在 A-06 里改用 `<a class="btn/link-btn" role="button">` 接 `restrictOwner` 规避；建议 `assets/app.js` 不对 BUTTON 设 disabled，改为 `aria-disabled` + 样式禁用，这样文档示例里的 `<button>` 也能弹出提示。
+- （已处理 2026-12-23）（成员与组织提）`Etude.drawer` 的遮罩层在点击时会关闭抽屉，而抽屉内部按钮的点击会冒泡到遮罩，导致点抽屉里的任何按钮（如「停用」「轮换 Key」）抽屉立即关掉。我在 `a-02-members.html` 的抽屉节点上加了 `e.stopPropagation()` 局部规避；建议负责人在 `assets/app.js` 的 `Etude.drawer` 里改成 `ov.addEventListener('click', function (e) { if (e.target === ov) api.close(); })`，其他页面用抽屉就不必各自绕。
+- （已处理 2026-12-23）（成员与组织提）`Etude.restrictOwner(el, msg)` 对 `<button>` 会设 `el.disabled = true`，原生禁用按钮不派发 click，导致提示永远弹不出来（与「非 owner 点了弹提示」的预期不符）。我在 A-06 里改用 `<a class="btn/link-btn" role="button">` 接 `restrictOwner` 规避；建议 `assets/app.js` 不对 BUTTON 设 disabled，改为 `aria-disabled` + 样式禁用，这样文档示例里的 `<button>` 也能弹出提示。
 - （成员与组织提）A-04 成员详情的展示与操作代码在 `a-02-members.html` 抽屉段和 `a-04-member-detail.html` 各有一份（规则不允许新增公共文件），两处口径保持一致；建议后续抽成公共片段（如 `assets/member-detail.js`），避免改一边漏一边。
 - （成员与组织提）A-05 部门：`MOCK.departments` 是平铺结构（没有 parentId），所以部门树只做到「企业 → 部门」两层，没有子部门 / 添加子部门；参照文档里的子部门要等 mock 增加 parentId 字段后再补。新建的部门在 `MOCK.usage.byDepartment` 里没有用量数据，已用按 0 处理，设置额度后只在本页内存可见。
 - （成员与组织提）A-21 企业标识：`MOCK.enterprises` 没有标识/头像字段，我在页面里给企业对象临时加了内存字段 `mark`（默认取名称首字，不改 mock.js、刷新即恢复）。建议 `data/mock.js` 的 enterprises 增加 `mark` 字段，并把登录页、顶栏企业头像统一接上；目前保存后只同步更新本页顶栏的 `.ent-chip` 企业名。
@@ -390,7 +390,7 @@ if (!Tako.hasRole('owner', 'deputy')) {
 - （用量与资源提）A-19 的「与网关的对账」：`MOCK.usage` 里没有网关回传 / 差异 / 对账时间这些字段。页面里「网关回传令牌」用了同一份用量汇总（差异 0、状态「已对平」），并在卡上注明「演示数据：网关回传取自同一份用量汇总，不单独造数」；对账时间是写的演示文案 `2026-12-23 10:00`。如果要演示「有差异 / 对账失败」，建议 `mock.js` 增加字段（例如 `MOCK.usage.reconciliation = { lastAt, gatewayTokens, diff, status, items }`），页面再接上。
 - （已处理 2026-12-24）（用量与资源提）A-19 的模型维度没有单独额度：`mock.js` 只有部门月度额度（`MOCK.quotas`）和成员限流（`MOCK.rateLimits`），没有模型额度。三个维度的额度余额分别是：部门=月度额度余额，成员=月度令牌额度剩余（2026-12-24 起由「每日令牌额度」改成月度，口径同部门：上限减 30 天令牌合计），模型=只展示单价并注明「计入部门额度」、没有余额。若评审要求模型维度也有月度额度，需要先在 mock.js 定字段口径。
 - （已作废 2026-12-23，A-18 待确认整页取消）（用量与资源提）M-02 任务里的「待确认」只读展示：数据来自 `MOCK.confirmations`（目前只有林知远的 C-1301 / 周柏文的 C-1302），但确认入口 A-18 在「企业控制台」（只对 owner/deputy 开放），普通成员看不到。所以 M-02 任务详情里列出了待确认动作、依据策略和说明，没有放确认按钮。真实产品里由谁在哪个入口确认（员工客户端还是控制台），请负责人定，第 6 阶段再串。
-- （用量与资源提）`Tako.noPermission()` 的默认文案是「这一页只有主管理员和副管理员能看」，不适用于 `me/` 四页（它们只对普通成员开放）。我在 `me/` 四页里传了自定义 `{ title:'这是普通成员的页面', description:… }`，没改公共文件；其他页面如果有非管理员角色的无权限场景，也建议各自传文案，或由负责人给 `noPermission` 加一个角色参数。
+- （用量与资源提）`Etude.noPermission()` 的默认文案是「这一页只有主管理员和副管理员能看」，不适用于 `me/` 四页（它们只对普通成员开放）。我在 `me/` 四页里传了自定义 `{ title:'这是普通成员的页面', description:… }`，没改公共文件；其他页面如果有非管理员角色的无权限场景，也建议各自传文案，或由负责人给 `noPermission` 加一个角色参数。
 - （用量与资源提）A-19 / A-10 的标签页加了 `?tab=` 深链（`admin/a-19-usage.html?tab=dept|model`、`admin/a-10-skills.html?tab=expert`），方便评审和截图直接打开某个维度；不传时默认第一个标签（按成员 / 技能）。这是页面内读取 URL 参数，不涉及公共文件，如评审不喜欢这种参数可在页面里去掉。
 - （用量与资源提）A-19 在部门维度里加了「调整额度」弹窗（改 `MOCK.quotas[].tokenQuota` 内存并即时重算本页的余额与概览卡）；A-05 部门页也有调额度入口。两边都是各改内存、互不可见（符合跨页状态不保留口径），第 6 阶段如需统一到一处再定。
 - （平台与策略提）P-03 企业详情没有展示部门结构：`MOCK.departments` 只覆盖 E-1001，E-1002 / E-1003 没有部门数据；页面按计划只展示基本信息、主管理员、成员数、用量和趋势，没有自己造部门数据（成员数用 `MOCK.help.entMembers(id).length`，三家企业 12/1/1 与 `memberCount` 一致）。若评审要平台后台看部门结构或开通企业时带部门，需要先补 mock 口径。附带：A-08 的部门额度和成员限流依赖 E-1001 的部门和 `MOCK.rateLimits`，演示账号 owner/deputy 固定 E-1001 不受影响，其他企业登录控制台时这两块会为空。
@@ -398,12 +398,12 @@ if (!Tako.hasRole('owner', 'deputy')) {
 - （已处理 2026-12-23）（平台与策略提）`assets/app.css` 的 `body { min-width: 1280px; }`：在 1280 宽视口且页面出现纵向滚动条时（例如 A-08 成员限流 12 条，骨架页在 1280×800 下也一样），自定义滚动条占 8px 后 `documentElement.scrollWidth` 会比 `clientWidth` 大 8px，可能产生极小的横向滚动；页面自身内容没有超宽。是否需要调整公共样式请负责人定，各代理未改 app.css。
 - （平台与策略提）停用企业口径：P-01 / P-03 的「停用企业」只把 `ent.status` 改成「已停用」并刷新本页（操作按钮消失、统计卡变化），没有同步改成员 / 虚拟 Key 状态（E-1003 主管理员在 mock 里本身是「已停用」，页面按原数据展示）。第 6 阶段若要演示停用后成员不可登录、Key 失效，需要定是否联动 `MOCK.members` / `vkey`。
 
-- （已处理 2026-12-23）（负责人，验收发现）M-03 我的用量：「我的额度与限流」里「每日令牌额度」显示原始值 `3,000,000 令牌`，同一页其他位置和 A-19 用的是 `300.0 万`，口径不统一，联调时统一成 `Tako.fmtTokens`。
+- （已处理 2026-12-23）（负责人，验收发现）M-03 我的用量：「我的额度与限流」里「每日令牌额度」显示原始值 `3,000,000 令牌`，同一页其他位置和 A-19 用的是 `300.0 万`，口径不统一，联调时统一成 `Etude.fmtTokens`。
 - （已处理 2026-12-23）（负责人，验收发现）M-04 个人中心：身份信息里「手机号」后面的「更换」和「邮箱」后面的「换绑」被挤到下一行，联调时修排版。
 - （负责人，验收发现）A-17 任务详情：失败任务的四步时间线里，「运行中」节点没有时间（显示「—」），因为 mock 里失败任务没有运行中时间戳。联调时决定是补 mock 字段还是在节点上不显示时间。
 - （已作废 2026-12-23，裁定 D22）（负责人，验收发现）任务运行位置口径：计划第 6 节写「本机 4 个、云端 6 个」，`MOCK.tasks` 实际是本机 5 / 云端 5（T-4010 是 local）。A-16 按数组实际值显示「本机 5 · 云端 5」。改数据还是改文案，等拍板。
-- （项目与任务提）用户 2026-12-23 提出「改造为 H5 在手机体验」，负责人未在本轮授权改公共文件，但用户直接要求上线，本代理为交付手机可用的线上版本，已改了三处公共文件，请负责人复核：`assets/app.css` 末尾追加 `@media (max-width: 820px)` 移动端断点（放开 `min-width`、侧栏改抽屉 + 顶栏汉堡、`.kv-grid/.stat-grid/.form-grid/.roster` 变 1~2 列、`.tbl-wrap` 允许横向滚动且 `table.tbl { min-width: 680px }`、`.modal/.drawer` 全屏宽、`.tabs-bar` 可横滑、单元格姓名不折行）；`assets/layout.js` 加汉堡按钮 + 遮罩（`body.nav-open`），并把「原型根目录」识别从按 `prototype/` 字样改成按 `assets/*.js` 自身地址推算（部署在域名根路径、部署在子路径、file:// 本地打开都能算对）；`assets/app.js` 的 `Tako.go` 改用 `window.TakoLayout.rootPrefix()`。桌面 1280 表现未变（15 个页面线上回归 scrollWidth ≤ 1280、无 JS 报错）。已部署到 https://qvwx8q8a9cgcf.space.mcode.cn （公网可访问，内容只有假数据）。仍待负责人定的：① 移动端断点是否保留为正式范围（目前按「原型附加能力」处理，未写进计划第 10 节「不做：移动端和窄屏适配」）；② 表格在手机上是「卡片内横向滚动」，如果评审要求「一行一卡」需要再改公共表格渲染；③ 线上地址是否长期保留。
-- （项目与任务提）本地用手机看的方式：`cd tako-j && python3 -m http.server 8080`，手机同 Wi-Fi 开 `http://<Mac IP>:8080/prototype/index.html`（URL 必须保留 `/prototype/`；本轮已把根目录识别改成不依赖该前缀，但用原方式最稳）。
+- （项目与任务提）用户 2026-12-23 提出「改造为 H5 在手机体验」，负责人未在本轮授权改公共文件，但用户直接要求上线，本代理为交付手机可用的线上版本，已改了三处公共文件，请负责人复核：`assets/app.css` 末尾追加 `@media (max-width: 820px)` 移动端断点（放开 `min-width`、侧栏改抽屉 + 顶栏汉堡、`.kv-grid/.stat-grid/.form-grid/.roster` 变 1~2 列、`.tbl-wrap` 允许横向滚动且 `table.tbl { min-width: 680px }`、`.modal/.drawer` 全屏宽、`.tabs-bar` 可横滑、单元格姓名不折行）；`assets/layout.js` 加汉堡按钮 + 遮罩（`body.nav-open`），并把「原型根目录」识别从按 `prototype/` 字样改成按 `assets/*.js` 自身地址推算（部署在域名根路径、部署在子路径、file:// 本地打开都能算对）；`assets/app.js` 的 `Etude.go` 改用 `window.EtudeLayout.rootPrefix()`。桌面 1280 表现未变（15 个页面线上回归 scrollWidth ≤ 1280、无 JS 报错）。已部署到 https://qvwx8q8a9cgcf.space.mcode.cn （公网可访问，内容只有假数据）。仍待负责人定的：① 移动端断点是否保留为正式范围（目前按「原型附加能力」处理，未写进计划第 10 节「不做：移动端和窄屏适配」）；② 表格在手机上是「卡片内横向滚动」，如果评审要求「一行一卡」需要再改公共表格渲染；③ 线上地址是否长期保留。
+- （项目与任务提）本地用手机看的方式：`cd etude && python3 -m http.server 8080`，手机同 Wi-Fi 开 `http://<Mac IP>:8080/prototype/index.html`（URL 必须保留 `/prototype/`；本轮已把根目录识别改成不依赖该前缀，但用原方式最稳）。
 
 ## 工作记录
 
@@ -415,12 +415,12 @@ if (!Tako.hasRole('owner', 'deputy')) {
 
 **做了什么**
 
-- 目录和公共文件：`index.html`（入口跳转）、`login.html`（L-01）、`_components.html`（组件示例页，十个组件都有可运行示例和用法说明）、`assets/app.css`（全部样式，设计变量集中在 `:root`）、`assets/layout.js`（会话 + TAKO_MENU 菜单 + 左侧导航/顶栏/面包屑 + 身份切换）、`assets/app.js`（window.Tako，表格/弹窗/抽屉/标签页/策略卡片/名单选择器/校验/图表/空状态等工具函数）、`data/mock.js`（全部假数据，字段说明在文件头注释）。
+- 目录和公共文件：`index.html`（入口跳转）、`login.html`（L-01）、`_components.html`（组件示例页，十个组件都有可运行示例和用法说明）、`assets/app.css`（全部样式，设计变量集中在 `:root`）、`assets/layout.js`（会话 + ETUDE_MENU 菜单 + 左侧导航/顶栏/面包屑 + 身份切换）、`assets/app.js`（window.Etude，表格/弹窗/抽屉/标签页/策略卡片/名单选择器/校验/图表/空状态等工具函数）、`data/mock.js`（全部假数据，字段说明在文件头注释）。
 - 三个示范页：`admin/a-01-home.html`（企业信息、成员数 12、项目数 4、今日模型调用、30 天趋势图、四步指引）、`admin/a-02-members.html`（搜索、部门/状态/角色筛选、行内停用/启用/完成停用/轮换 Key/调整部门、行点击开详情抽屉、添加成员弹窗含手动添加和批量导入两个标签）。
 - 其余 25 个页面全部生成了占位页（`data-stub="true"`），从菜单都能点进去，没有死链。
 - 页面状态表里 L-01、A-01、A-02、A-03 改为待验收，阶段 1 改为待验收；「写页面的规矩」一节已补全（页面模板、函数清单、假数据字段、身份判断）。
 
-**自测**（Chrome 无界面截图，1280 宽，`--user-data-dir=/tmp/tako-chrome-foundation`）
+**自测**（Chrome 无界面截图，1280 宽，`--user-data-dir=/tmp/etude-chrome-foundation`）
 
 - 截了：登录页、owner 首页、owner 成员页、owner 组件示例页整页、A-11 占位页、platform 平台后台、deputy 首页、member 打开首页（无权限提示）、member 的「我的项目」、index.html 有会话跳转、清会话后进登录页、添加成员弹窗、确认弹窗+抽屉、`?identity=` 的身份提示 toast。逐张看过：布局无错位、无横向滚动条、菜单随身份变化正确、首页成员数 12 与成员页「共 12 条」一致、部门人数 5+4+3=12。
 - 修过的问题：主管理员行不再显示「停用」按钮（原来点了只弹提示，不如不显示）；`layout.js` 支持 `?identity=` 深链（也方便后面代理带身份截图）。
@@ -440,22 +440,22 @@ if (!Tako.hasRole('owner', 'deputy')) {
 
 - A-04 成员详情：`admin/a-04-member-detail.html` 独立页（`?memberId=M-1002` 指定成员，不带取当前企业第一个成员；右上角可切换成员、返回成员列表）与 `admin/a-02-members.html` 的点行抽屉共用同一套内容：基本信息（编号/账号/部门/角色/邮箱/手机/来源/加入时间/最近登录）、虚拟 Key（状态、Key 名、创建/轮换/过期、三种状态提示）、近 30 天用量（调用次数、总令牌、日均、趋势图、分模型明细）、所属项目（负责人/成员/只读）。可执行操作与成员页行内一致：停用、完成停用、启用、轮换 Key、调整部门；抽屉里操作后抽屉内容和成员表同步刷新，另有「在独立页打开」入口。只改了 a-02 的抽屉样式与抽屉函数，未改成员页其他部分。
 - A-05 部门：左侧部门树（企业 → 3 个部门，带人数与选中高亮），右侧部门信息（负责人/人数/建立时间/编号）、部门额度（用 `MOCK.quotas` 的 `usedTokens / tokenQuota` 画进度条、剩余、周期，可调整额度；无额度部门可设置额度）、部门成员表（点行跳 A-04 详情）。新建/编辑/删除部门（重名校验；有成员的部门不能删，空部门删除时一并移除额度）。
-- A-06 管理员：主管理员一张卡（只读，说明不可停用、更换走平台）；副管理员列表 `Tako.table`，可从状态正常的普通成员里任命、可撤销（二次确认）。任命与撤销按钮都经 `Tako.restrictOwner(el, '只有主管理员能任命')` 包住；另加主管理员/副管理员权限说明卡。
-- A-07 登录与同步：账号密码/企业微信/飞书三个开关（至少保留一种登录方式，关最后一种会拦下并提示）；企业微信、飞书的组织架构同步卡片（同步开关、同步范围、频率、最近同步、配置弹窗、「立即同步」模拟：写回 `sync.lastSyncAt` 并向 `MOCK.syncLogs` 头部插一条记录）；同步记录 `Tako.table`（来源/结果筛选、搜索、分页）。
+- A-06 管理员：主管理员一张卡（只读，说明不可停用、更换走平台）；副管理员列表 `Etude.table`，可从状态正常的普通成员里任命、可撤销（二次确认）。任命与撤销按钮都经 `Etude.restrictOwner(el, '只有主管理员能任命')` 包住；另加主管理员/副管理员权限说明卡。
+- A-07 登录与同步：账号密码/企业微信/飞书三个开关（至少保留一种登录方式，关最后一种会拦下并提示）；企业微信、飞书的组织架构同步卡片（同步开关、同步范围、频率、最近同步、配置弹窗、「立即同步」模拟：写回 `sync.lastSyncAt` 并向 `MOCK.syncLogs` 头部插一条记录）；同步记录 `Etude.table`（来源/结果筛选、搜索、分页）。
 - A-12 企业策略：策略执行规则（本机任务挂起等确认、云端任务直接结束、禁止不执行 + mock 规则原文）；固定项始终需确认（4 条）/ 始终禁止（3 条）只读展示；可配置项 5 条按「禁止 / 需确认 / 允许」三档切换并即时更新统计，只改内存。
 - A-21 企业设置：企业横幅卡（标识、名称、状态、编号、主管理员、开通时间）、可编辑企业名称（必填、最多 80 字）与标识（1~4 字，默认名称首字）、实时预览、保存/重置（保存校验+提示、同步更新顶栏企业名）、只读基础信息（8 项）。
-- 六页均按 `owner` + `deputy` 守卫（照 a-01 写法），普通成员打开显示无权限；成员数据统一走 `MOCK.help.entMembers(Tako.session().enterpriseId)`，只改内存、不写 localStorage 业务数据；样式与脚本都写在各页文件内，未动公共文件。
+- 六页均按 `owner` + `deputy` 守卫（照 a-01 写法），普通成员打开显示无权限；成员数据统一走 `MOCK.help.entMembers(Etude.session().enterpriseId)`，只改内存、不写 localStorage 业务数据；样式与脚本都写在各页文件内，未动公共文件。
 
-**自测**（Chrome 无界面 CLI 截图 + CDP 脚本驱动点击；`--user-data-dir=/tmp/tako-chrome-org`，1280×1800，脚本在 /tmp 未进项目）
+**自测**（Chrome 无界面 CLI 截图 + CDP 脚本驱动点击；`--user-data-dir=/tmp/etude-chrome-org`，1280×1800，脚本在 /tmp 未进项目）
 
 - 命令行截图并逐张看过：A-04 独立页（默认沈一舟、`?memberId=M-1002` 顾晓岚、`?identity=member` 无权限）、A-05 主管理员、A-06 主管理员、A-07 主管理员、A-12 主管理员、A-21 主管理员。
 - CDP 交互自测（结果逐条符合预期）：A-04 M-1012「停用中」显示完成停用/启用/轮换 Key/调整部门且用量为 0，轮换 Key 确认后 `rotatedAt` 更新，member 身份无权限；A-02 抽屉打开含四段+三操作，抽屉内停用→确认后成员/Key 变「停用中」、抽屉按钮变为完成停用/启用/轮换 Key/调整部门、表格行同步；A-05 部门人数 5+4+3=12、切产品部 4 行、新建「运营部」、重名拦截、有成员部门删除被拦并 toast、空部门删除并清额度、额度调整为 8000 万令牌、member 无权限；A-06 任命林知远→副管理员 3 人、撤销→2 人，deputy 身份下任命/撤销按钮均 `is-disabled` 且点击弹「只有主管理员能任命」且不弹确认框；A-07 关到最后一种被拦并提示、立即同步后 7 条记录且最近同步更新为 2026-12-23 10:05、配置弹窗回显正确、deputy 可用 / member 无权限；A-12 切「允许」后统计 1/2/2 且 toast，固定项 4+3 条，规则含本机挂起、云端直接结束，member 无权限；A-21 空名校验、保存后内存名称/标识更新、顶栏企业名同步为「星云智造科技」、deputy 可用 / member 无权限。
 - 六页 1280 宽 `scrollWidth == clientWidth == 1280`，无横向滚动条；加载期间 `Runtime.exceptionThrown` 与 `console.error` 均为空。
-- 过程中发现并修掉：`Tako.drawer` 内部点击冒泡到遮罩会把抽屉关掉（页面内 `stopPropagation` 局部规避，已写「待决」）；`Tako.restrictOwner` 对原生 `<button>` 设 disabled 导致点击提示弹不出（A-06 改用 `<a role="button">`，已写「待决」）；A-04 页头「切换成员」被挤压换行（加 nowrap）；A-05 部门成员表最右列被裁切（去掉姓名下的邮箱、收窄列宽并 nowrap）。
+- 过程中发现并修掉：`Etude.drawer` 内部点击冒泡到遮罩会把抽屉关掉（页面内 `stopPropagation` 局部规避，已写「待决」）；`Etude.restrictOwner` 对原生 `<button>` 设 disabled 导致点击提示弹不出（A-06 改用 `<a role="button">`，已写「待决」）；A-04 页头「切换成员」被挤压换行（加 nowrap）；A-05 部门成员表最右列被裁切（去掉姓名下的邮箱、收窄列宽并 nowrap）。
 
 **留下的问题**
 
-- 公共组件两处问题（见「待决」）：`Tako.drawer` 内部点击关闭抽屉、`Tako.restrictOwner` 对 `<button>` 不触发提示；目前都只在页面内局部规避，等负责人统一在 `assets/app.js` 修。
+- 公共组件两处问题（见「待决」）：`Etude.drawer` 内部点击关闭抽屉、`Etude.restrictOwner` 对 `<button>` 不触发提示；目前都只在页面内局部规避，等负责人统一在 `assets/app.js` 修。
 - A-04 详情代码在 a-02 抽屉与 a-04 独立页各一份（规则不允许新建公共文件），后续抽公共片段时注意两边同步。
 - A-05 部门是平铺结构，无子部门；新建部门无历史用量（已用按 0）；调额度只改 `MOCK.quotas` 内存。
 - A-21 企业标识是页面内临时加的 `ent.mark` 内存字段，未落进 mock.js 数据模型；刷新即恢复初始名称/标识。
@@ -468,30 +468,30 @@ if (!Tako.hasRole('owner', 'deputy')) {
 
 **做了什么**
 
-- P-01 企业列表：3 张统计卡（企业总数 / 服务中 / 已停用）+ `Tako.table`（搜索企业名称/主管理员、按状态筛选）；列为企业名称与编号、主管理员与账号、成员数（取 `MOCK.help.entMembers(id).length`）、状态、开通时间；操作「查看」带 `?id=` 跳 P-03，「停用」二次确认后只改内存 `ent.status`、重画统计卡与表格（已停用行不再出现停用按钮）；点行也可查看；右上角「开通企业」跳 P-02。
-- P-02 开通企业：两步（1 填写企业信息：企业名称必填≥2 字、备注选填；2 指定主管理员：姓名/账号/邮箱必填，账号规则同成员页、邮箱查格式），步骤条 + 上一步/修改企业信息保留已填内容，均用 `Tako.validateForm`。完成开通在当前页内存新增企业（E-1004、状态「刚开通」）和主管理员成员（role=owner、虚拟 Key 已开通），校验账号全局不重复；成功页列出企业编号/管理员/邮箱，提供「返回企业列表」「去登录」（清平台会话跳 `login.html`）。
+- P-01 企业列表：3 张统计卡（企业总数 / 服务中 / 已停用）+ `Etude.table`（搜索企业名称/主管理员、按状态筛选）；列为企业名称与编号、主管理员与账号、成员数（取 `MOCK.help.entMembers(id).length`）、状态、开通时间；操作「查看」带 `?id=` 跳 P-03，「停用」二次确认后只改内存 `ent.status`、重画统计卡与表格（已停用行不再出现停用按钮）；点行也可查看；右上角「开通企业」跳 P-02。
+- P-02 开通企业：两步（1 填写企业信息：企业名称必填≥2 字、备注选填；2 指定主管理员：姓名/账号/邮箱必填，账号规则同成员页、邮箱查格式），步骤条 + 上一步/修改企业信息保留已填内容，均用 `Etude.validateForm`。完成开通在当前页内存新增企业（E-1004、状态「刚开通」）和主管理员成员（role=owner、虚拟 Key 已开通），校验账号全局不重复；成功页列出企业编号/管理员/邮箱，提供「返回企业列表」「去登录」（清平台会话跳 `login.html`）。
 - P-03 企业详情：读 `?id=`（不带默认 E-1001，不存在给空状态 + 返回列表）；基本信息（编号/状态/开通时间/成员数/备注）、4 张统计卡（成员数按正常/停用中/已停用分别提示、近 30 天调用/令牌、今日调用较昨日）、主管理员卡片 + 更换主管理员弹窗（账号命中本企业成员则直接升为主管理员并把原主管理员降为副管理员；不存在则新建主管理员成员；账号与当前相同或已被其他企业占用会拦住）、用量趋势图（E-1001 用 `MOCK.usage.byMember` 按企业成员汇总，E-1002/E-1003 无数据时显示「还没有产生模型调用」）、停用企业确认弹窗（只改 `ent.status`，已停用不显示按钮）。
-- A-08 模型：模型列表（厂商、模型、上下文长度、单价、可见范围摘要、启用/未启用；搜索名称/编号）；「设置可见范围」弹窗用分段按钮切「全部成员可用 / 仅指定部门或成员」，名单用 `Tako.rosterPicker`（部门/成员，默认带出 whitelist 初始值，whitelist 未选名单不让保存）；部门额度表（`MOCK.quotas`，已用、额度、进度条与百分比，可调额度，不能低于本月已用）；成员限流表（`Tako.table`，按 `MOCK.rateLimits` 显示每分钟请求数与单日令牌上限，可调整，校验正整数），共 12 人分页。
-- A-11 功能开关：顶部策略统计条（四种策略各几个 + 默认禁止提示），8 个功能卡片（名称/编号/说明/策略标签/名单摘要：部门用 folder chip、成员用 user chip/更新时间/配置策略）；「配置策略」弹窗内用 `Tako.policyCard` 四选一 + 内嵌 `Tako.rosterPicker`，保存时 whitelist/blacklist 必须至少选一项，保存后写回 `policy / roster / updatedAt` 并重画统计条与卡片（all/none 时 roster 置 null）。
+- A-08 模型：模型列表（厂商、模型、上下文长度、单价、可见范围摘要、启用/未启用；搜索名称/编号）；「设置可见范围」弹窗用分段按钮切「全部成员可用 / 仅指定部门或成员」，名单用 `Etude.rosterPicker`（部门/成员，默认带出 whitelist 初始值，whitelist 未选名单不让保存）；部门额度表（`MOCK.quotas`，已用、额度、进度条与百分比，可调额度，不能低于本月已用）；成员限流表（`Etude.table`，按 `MOCK.rateLimits` 显示每分钟请求数与单日令牌上限，可调整，校验正整数），共 12 人分页。
+- A-11 功能开关：顶部策略统计条（四种策略各几个 + 默认禁止提示），8 个功能卡片（名称/编号/说明/策略标签/名单摘要：部门用 folder chip、成员用 user chip/更新时间/配置策略）；「配置策略」弹窗内用 `Etude.policyCard` 四选一 + 内嵌 `Etude.rosterPicker`，保存时 whitelist/blacklist 必须至少选一项，保存后写回 `policy / roster / updatedAt` 并重画统计条与卡片（all/none 时 roster 置 null）。
 - A-20 日志：类型标签页（全部/登录/配置变更/模型调用/工具调用，带随时间和成员筛选变化的计数）；时间快捷档（全部时间/今天/近 2 天/近 3 天，按 `MOCK.FIXED_TODAY` 计算）、成员下拉（从日志里实际出现的 actorId 生成，含平台名展示）；表格列为时间/类型/成员/动作/对象/结果/操作（搜索动作/对象/详情/IP，分页 10 条）；点行或「查看详情」开日志详情抽屉（全部字段）；「导出」按当前筛选（含搜索）结果给出持久成功提示条 + toast，没有可导出记录时 warning 提示；「重置筛选」清掉类型/时间/成员与搜索。
 
 **自测**
 
-- 截图（Chrome 无界面，1280 宽，`--user-data-dir=/tmp/tako-chrome-platform`，逐张读过）：
+- 截图（Chrome 无界面，1280 宽，`--user-data-dir=/tmp/etude-chrome-platform`，逐张读过）：
   - P-01 platform 列表、P-01 owner 无权限、P-01 停用确认弹窗；
   - P-02 platform 第一步、第二步、成功页、点「去登录」后的登录页；
   - P-03 platform E-1001（含趋势）、E-1002（刚开通无用量）、E-1003（已停用，已重截确认成员提示为「正常 0 · 已停用 1」）、更换主管理员弹窗；
   - A-08 owner 整页（2200 高截全）、member 无权限、可见范围弹窗、调整额度弹窗、调整限流弹窗；
   - A-11 owner、deputy、F-1103 配置策略弹窗；
   - A-20 owner、member 无权限、详情抽屉、筛选（配置变更 + 顾晓岚 + 近 3 天）后导出。
-- 交互自测（临时副本放 `/tmp/tako-platform-proto/`、软链公共 assets/data，不落项目文件；Chrome `--dump-dom` 读结果，全过）：
+- 交互自测（临时副本放 `/tmp/etude-platform-proto/`、软链公共 assets/data，不落项目文件；Chrome `--dump-dom` 读结果，全过）：
   - P-01 停用 E-1001 → 确认弹窗出现、状态变「已停用」、停用按钮消失、统计卡 3/1/2、toast 正确；
   - P-02 空表提交报「企业名称不能为空」、第二步回显企业名、邮箱格式错误拦住、成功后 `MOCK.enterprises` 3→4（E-1004 刚开通）、新 owner 成员 role=owner/Key 已开通、成功页含名称与账号；点「去登录」页面落到 `login.html` 并显示登录卡片（截图确认）；
   - P-03 更换为已有成员顾晓岚 → M-1002 owner、M-1001 deputy、成员数不变 14、页面主管理员卡片同步；E-1002 新建主管理员赵新 → 原 M-2001 降 deputy、E-1002 成员 2 人、新成员 Key 名 bf-E1002-M3002；同账号/其他企业账号（shenyizhou、weiziqian）均弹提示且弹窗不关；E-1002 停用 → 状态「已停用」、按钮消失；不存在 id → 空状态；
   - A-08 海芯-2 可见范围增加产品部 → `visible` 部门 D-1001/D-1002 + 成员 M-1004、单元格显示「仅名单内（3）」；额度先输 100（万）被拦且额度不变，改 7000 万后 Q-1001=70,000,000、表格显示 7,000 万 / 13%；林知远限流改 30 次/分钟、400 万 → RL 数据与表格同步；member 打开无权限；
   - A-11 F-1103 初始 active=whitelist、已选研发部+林知远；F-1101 切仅名单内不选名单保存被拦（policy 仍「允许所有成员」），选产品部+林知远保存后 policy/roster/updatedAt 正确、卡片出现两个 chip、统计条 1/2/2/3；F-1103 改禁止后 roster=null；member 打开无权限；
-  - A-20 默认 50 条，类型计数 12/10/18/10；配置变更 10 条；加成员顾晓岚 6 条且页签计数随之变 8/2/6/0/0；再加近 3 天 4 条（与脚本按 MOCK.logs 预期一致）；导出提示「已导出 4 条日志到 tako-logs-20261223.csv」+ toast；点行/点「查看详情」均打开抽屉含动作与 IP；重置后回 50 条、成员下拉清空。
-- 静态自检：6 个文件无 `type="module"` / `import` / `fetch(` / 外链 / 品牌词 / localStorage / sessionStorage；脚本顺序 mock→layout→app；图标名均在 `Tako.icon` 支持列表内；1280 宽下页面自身内容无超宽（app.css `body min-width:1280px` 在出现纵向滚动条时多 8px 的情况已写进「待决」）。
+  - A-20 默认 50 条，类型计数 12/10/18/10；配置变更 10 条；加成员顾晓岚 6 条且页签计数随之变 8/2/6/0/0；再加近 3 天 4 条（与脚本按 MOCK.logs 预期一致）；导出提示「已导出 4 条日志到 etude-logs-20261223.csv」+ toast；点行/点「查看详情」均打开抽屉含动作与 IP；重置后回 50 条、成员下拉清空。
+- 静态自检：6 个文件无 `type="module"` / `import` / `fetch(` / 外链 / 品牌词 / localStorage / sessionStorage；脚本顺序 mock→layout→app；图标名均在 `Etude.icon` 支持列表内；1280 宽下页面自身内容无超宽（app.css `body min-width:1280px` 在出现纵向滚动条时多 8px 的情况已写进「待决」）。
 
 **修过的问题**
 
@@ -509,18 +509,18 @@ if (!Tako.hasRole('owner', 'deputy')) {
 
 **做了什么**
 
-- A-13 项目（`admin/a-13-projects.html`）：`Tako.table` 列表，列为名称（含说明与挂靠部门）、负责人、成员数（总数 + 成员/只读拆分）、文档数、最近任务（最新任务的标题 + 状态 + 时间 + 运行位置）；数据全部用 `MOCK.projects` 与 `MOCK.help.projectDocs / projectTasks / projectMemberIds`。点行或「查看详情」进 A-14。右上角「新建项目」弹窗：项目名称（必填校验）、挂靠部门、一句话说明、负责人下拉、成员与只读两个 `Tako.rosterPicker`（选部门自动展开成当前企业正常成员，保存时排除负责人、成员优先于只读）。新建项目 P-2005 起，只改内存，列表即时更新。
-- A-14 项目详情（`admin/a-14-project-detail.html`）：`?projectId=` 指定项目，不带取第一个，找不到也回落第一个；顶部概览卡（负责人、项目成员、文档、任务）+ `Tako.tabs` 三个标签：成员与角色（负责人 / 成员 / 只读三组）、文档（表格：类型、最近编辑、写锁、Agent 写入块，点行或「打开」进 A-15 文档页）、任务（表格：运行位置、状态、模型，点行进 A-17；工具栏「发起云端任务」带 `?projectId=...&new=1` 跳 A-16 并自动打开弹窗）。页头有「文档列表」「发起云端任务」入口。
-- A-15 文档列表（`admin/a-15-documents.html`）：在线文档（11 份）与 Office 文件（7 份）分两张卡、各一个 `Tako.table`；在线文档展示所属项目、最近编辑、更新时间、写锁（Agent 写入中 / 成员编辑中 / 未锁定）、Agent 写入块数；Office 文件展示类型、只存不编辑。点行进文档页。
+- A-13 项目（`admin/a-13-projects.html`）：`Etude.table` 列表，列为名称（含说明与挂靠部门）、负责人、成员数（总数 + 成员/只读拆分）、文档数、最近任务（最新任务的标题 + 状态 + 时间 + 运行位置）；数据全部用 `MOCK.projects` 与 `MOCK.help.projectDocs / projectTasks / projectMemberIds`。点行或「查看详情」进 A-14。右上角「新建项目」弹窗：项目名称（必填校验）、挂靠部门、一句话说明、负责人下拉、成员与只读两个 `Etude.rosterPicker`（选部门自动展开成当前企业正常成员，保存时排除负责人、成员优先于只读）。新建项目 P-2005 起，只改内存，列表即时更新。
+- A-14 项目详情（`admin/a-14-project-detail.html`）：`?projectId=` 指定项目，不带取第一个，找不到也回落第一个；顶部概览卡（负责人、项目成员、文档、任务）+ `Etude.tabs` 三个标签：成员与角色（负责人 / 成员 / 只读三组）、文档（表格：类型、最近编辑、写锁、Agent 写入块，点行或「打开」进 A-15 文档页）、任务（表格：运行位置、状态、模型，点行进 A-17；工具栏「发起云端任务」带 `?projectId=...&new=1` 跳 A-16 并自动打开弹窗）。页头有「文档列表」「发起云端任务」入口。
+- A-15 文档列表（`admin/a-15-documents.html`）：在线文档（11 份）与 Office 文件（7 份）分两张卡、各一个 `Etude.table`；在线文档展示所属项目、最近编辑、更新时间、写锁（Agent 写入中 / 成员编辑中 / 未锁定）、Agent 写入块数；Office 文件展示类型、只存不编辑。点行进文档页。
 - A-15 文档页（`admin/a-15-document.html`）：`?docId=` 指定，不带默认 DOC-3001（Agent 正在写入）；与列表共用 `data-page="A-15"`，面包屑显示「企业控制台 / 项目 / 文档」，文档名在页头标题。在线文档：左侧编辑区（示意正文，Agent 写入的块高亮并标「Agent 写入」，按 `agentBlocks` 显示 1~3 块示例 + 总块数）、右侧写锁状态 / 正在编辑的人 / Agent 写入的块三张卡；未锁定时「开始编辑」→ 内存里置 `lockedBy='member'`、`updatedBy` 为当前登录成员、`updatedAt` 为 `2026-12-23 10:20`，正文变 `contenteditable` 可改，可「保存（演示）」「结束编辑」释放写锁；Agent 写入中时编辑按钮禁用。Office 文件展示文件占位预览和「只存不编辑」说明，不渲染编辑区、无写锁；「下载（演示）」只弹 toast。
-- A-16 任务（`admin/a-16-tasks.html`）：4 张统计卡（全部任务 / 运行中含启动中 / 失败 / 待确认，均按当前数据算）+ `Tako.table`（搜索标题，筛选运行位置本机/云端、状态启动中/运行中/完成/失败/待确认），列为任务标题（含编号与项目）、发起人、运行位置、模型、状态、创建时间与时长；点行或「查看详情」进 A-17。`?projectId=` 时只显示该项目任务并出现提示条与「查看全部任务」；`?new=1` 自动打开弹窗。「发起云端任务」弹窗：标题必填、所属项目、发起人、启用中的模型，运行位置固定云端；保存后生成 T-4011 起的云任务（启动中、1 条 start 事件、空工具/模型调用）并置顶，统计卡与表格即时更新（第 1 页显示 10 行、共 11 条有分页）。
+- A-16 任务（`admin/a-16-tasks.html`）：4 张统计卡（全部任务 / 运行中含启动中 / 失败 / 待确认，均按当前数据算）+ `Etude.table`（搜索标题，筛选运行位置本机/云端、状态启动中/运行中/完成/失败/待确认），列为任务标题（含编号与项目）、发起人、运行位置、模型、状态、创建时间与时长；点行或「查看详情」进 A-17。`?projectId=` 时只显示该项目任务并出现提示条与「查看全部任务」；`?new=1` 自动打开弹窗。「发起云端任务」弹窗：标题必填、所属项目、发起人、启用中的模型，运行位置固定云端；保存后生成 T-4011 起的云任务（启动中、1 条 start 事件、空工具/模型调用）并置顶，统计卡与表格即时更新（第 1 页显示 10 行、共 11 条有分页）。
 - A-17 任务详情（`admin/a-17-task-detail.html`）：`?taskId=` 指定，不带默认 T-4005（云端、启动中，用于演示流转）；找不到时顶部有说明条并回落 T-4005。内容：概览 kv、四步状态时间线（已发起 / 启动 / 运行中 / 结束，按状态着色）、会话事件流（时间、类型标签、文案，按 start/plan/tool/model/write/end 配色，结束节点跟随任务结果变红/黄/绿）、工具调用表、每次模型调用的用量（4 个汇总盒 + 逐次明细表 + 合计行）；失败态红色提示条写明 `failureReason` 与「由员工重新发起」，待确认态黄色提示条 + 「关联的待确认事项」卡并可跳 A-18。页内演示按钮：启动中 →「演示：进入运行中」（状态置运行中、追加 2 条事件 / 1 次 doc.read 工具调用 / 1 次 6,400+1,200 的模型调用），运行中 →「演示：执行失败」（置失败、写失败原因、结束时间与结束事件、追加结束事件），失败 →「演示：由员工重新发起」（重置为启动中并清空演示追加的调用）；只改页内 `MOCK` 内存，刷新恢复。
-- A-18 待确认事项（`admin/a-18-confirmations.html`）：3 张统计卡（全部 / 待确认 / 已确认）+ `Tako.table`（操作 + 编号 + 产生时间、所属云端任务、待确认员工、依据策略、状态、操作），点行进对应任务详情；待确认行有「确认」按钮，点后 `Tako.confirm` 二次确认（标题、`detail`、依据策略与员工），确认后 `status='已确认'`，统计卡和表格即时更新、按钮变为「已确认」；只改内存。
-- 页间用 `Tako.go` 串起流程 6 的前半段：A-13 新建/查看 → A-14 打开文档/任务 → A-15 文档页 → A-16 发起云端任务 → A-17 演示启动中→运行中→失败。新建项目/新建任务跨页不保留（按负责人口径），A-17 对不存在的 `taskId` 会说明并回落 T-4005。
+- A-18 待确认事项（`admin/a-18-confirmations.html`）：3 张统计卡（全部 / 待确认 / 已确认）+ `Etude.table`（操作 + 编号 + 产生时间、所属云端任务、待确认员工、依据策略、状态、操作），点行进对应任务详情；待确认行有「确认」按钮，点后 `Etude.confirm` 二次确认（标题、`detail`、依据策略与员工），确认后 `status='已确认'`，统计卡和表格即时更新、按钮变为「已确认」；只改内存。
+- 页间用 `Etude.go` 串起流程 6 的前半段：A-13 新建/查看 → A-14 打开文档/任务 → A-15 文档页 → A-16 发起云端任务 → A-17 演示启动中→运行中→失败。新建项目/新建任务跨页不保留（按负责人口径），A-17 对不存在的 `taskId` 会说明并回落 T-4005。
 
 **自测**
 
-- 无界面 Chrome 截图（`--user-data-dir=/tmp/tako-chrome-project`，1280×1800）逐张看过：A-13 默认 + `?identity=member`；A-14 默认 + member；A-15 文档列表默认 + member；A-15 文档页默认 DOC-3001 + member + DOC-3003 Office 最终版；A-16 默认 + member；A-17 默认（T-4005 启动中）+ `?taskId=T-4007` 失败态 + member；A-18 默认 + member。均无横向滚动条（`scrollWidth = 1280`）、无错位；数字核对：项目 4 条（文档 4/5/4/5 共 18、成员 4/4/3/4、最近任务与状态）、文档在线 11 + Office 7 = 18、任务 10 条（启动中 1 / 运行中 3 / 完成 2 / 失败 2 / 待确认 2）、T-4007 用量 51,500 / 7,300 / 58,800、T-4008 关联待确认事项正确。
+- 无界面 Chrome 截图（`--user-data-dir=/tmp/etude-chrome-project`，1280×1800）逐张看过：A-13 默认 + `?identity=member`；A-14 默认 + member；A-15 文档列表默认 + member；A-15 文档页默认 DOC-3001 + member + DOC-3003 Office 最终版；A-16 默认 + member；A-17 默认（T-4005 启动中）+ `?taskId=T-4007` 失败态 + member；A-18 默认 + member。均无横向滚动条（`scrollWidth = 1280`）、无错位；数字核对：项目 4 条（文档 4/5/4/5 共 18、成员 4/4/3/4、最近任务与状态）、文档在线 11 + Office 7 = 18、任务 10 条（启动中 1 / 运行中 3 / 完成 2 / 失败 2 / 待确认 2）、T-4007 用量 51,500 / 7,300 / 58,800、T-4008 关联待确认事项正确。
 - CDP 脚本驱动真实点击自测（脚本在 /tmp，未进项目）76 项全过：A-13 空名校验拦住、新建项目 P-2005 负责人 M-1005 / 成员展开 D-1001 且排除负责人 / 只读 M-1006、表格变 5 行；A-14 三个标签行数 4 人 / 4 文档 / 3 任务、无参默认 P-2001、点文档行进 DOC-3001；A-15 列表 11 + 7 行、点行进文档页；文档页 DOC-3002 开始编辑→写锁为 member / 正文可编辑 / 保存可用→结束编辑释放写锁，DOC-3003 无编辑区；A-16 筛选云端+失败 = 1 行（T-4007）、空标题被拦、发起后 T-4011 云端启动中置顶且共 11 条、`?projectId=P-2001` 只显 3 条、`?projectId=P-2003&new=1` 自动开弹窗并预选；A-17 T-4005 启动中→运行中（工具 1/模型 1、用量 7,600、时间线第 3 步进行中）→失败（原因 + 由员工重新发起、末端红点、4 条事件、用量仍 7,600）→重新发起回到启动中且清空；T-4004、T-4008、T-4001 的失败/待确认/完成态与合计 41,300 正确；`?taskId=T-4011` 有说明条回落 T-4005；A-18 确认弹窗取消不变、确认后 C-1301 已确认、统计 2/1/1、C-1302 仍可确认。另用脚本扫了 17 个页面/参数组合（含 member、无效 projectId/docId/taskId、deputy）：`Runtime.exceptionThrown` 与 `console.error` 为空，`scrollWidth` 均 1280。
 - 额外看过的中间态截图：A-13 新建弹窗（两个名单选择器完整显示）、A-16 发起弹窗、A-14 文档/任务标签、A-15 DOC-3002 编辑中、A-17 运行中 / 演示失败 / 待确认 T-4008、A-18 确认弹窗与确认后、A-16 新建后分页。
 - 修过的问题：A-15 文档页写锁状态卡删掉了重复且配色不对的 badge（状态已由页头标签展示）；Office 文件的「正在编辑的人」页脚从不恰当的「可编辑」改为说明 Office 不支持在线编辑；A-13 清掉未用样式和变量。
@@ -532,7 +532,7 @@ if (!Tako.hasRole('owner', 'deputy')) {
 
 **追加：H5（手机）适配与上线（2026-12-23 晚，用户要求）**
 
-- 做了什么：为了让用户能在手机上体验，按用户要求改了三处公共文件并上线，详见上面「待决」里 `（项目与任务提）用户 2026-12-23 提出「改造为 H5 在手机体验」` 那条。`assets/app.css` 末尾追加移动端断点；`assets/layout.js` 加汉堡按钮 + 遮罩 + 根目录识别改造；`assets/app.js` 的 `Tako.go` 改用 `window.TakoLayout.rootPrefix()`；自己这 7 个页面各补了一小段 `@media`（A-13 名单列表高度、A-14 角色组头部换行、A-15 文档页单列、A-16 范围提示换行、A-17 时间线竖排与事件流单列）。
+- 做了什么：为了让用户能在手机上体验，按用户要求改了三处公共文件并上线，详见上面「待决」里 `（项目与任务提）用户 2026-12-23 提出「改造为 H5 在手机体验」` 那条。`assets/app.css` 末尾追加移动端断点；`assets/layout.js` 加汉堡按钮 + 遮罩 + 根目录识别改造；`assets/app.js` 的 `Etude.go` 改用 `window.EtudeLayout.rootPrefix()`；自己这 7 个页面各补了一小段 `@media`（A-13 名单列表高度、A-14 角色组头部换行、A-15 文档页单列、A-16 范围提示换行、A-17 时间线竖排与事件流单列）。
 - 自测：① 根路径部署 vs 子路径部署各跑一遍跳转（本地 http.server 模拟），根路径本来就通（我上一轮说“根路径会 404”是错的，实测浏览器会把多出的 `../` 夹在根上），子路径原来会跳错、改造后两种都正确；② 手机 390×844 逐页 10 个页面：`scrollWidth = 390`（无横向溢出）、无 JS 报错、汉堡能开合导航、点遮罩能关、表格在卡片内横向滚动（实测表格宽 680px、容器 364px）；③ 桌面 1280 回归：15 个页面（含其他代理的 A-02/A-05/A-08/A-10/A-19/A-20、me/、platform/）scrollWidth ≤ 1280、无 JS 报错，截图看过 A-13、A-19 与改造前一致；④ 线上地址实测：入口跳登录页、点菜单到成员页、点行进项目详情、手机任务页抽屉正常。
 - 留下的问题：见「待决」里那条的三个待定点（移动端断点是否算正式范围、表格在手机上是横滑还是一行一卡、线上地址是否长期保留）。另外手机端表格是「卡片内横向滚动」，行内操作按钮在屏幕外，需要横滑才能点到，评审如果觉得别扭，再决定要不要做卡片式表格。
 
@@ -542,16 +542,16 @@ if (!Tako.hasRole('owner', 'deputy')) {
 
 **做了什么**
 
-- A-19 用量（`admin/a-19-usage.html`）：概览四张统计卡（近 30 天调用 5,461 次 / 近 30 天令牌 1686.6 万（16,866,408）/ 今日调用 300 次（较昨日 -2%，与首页同口径）/ 部门额度余额 1.08 亿）；全企业 30 天趋势图（`Tako.trendChart`，调用次数 / 令牌数可切换，把 `byMember` 逐日相加，与首页同口径）；「与模型网关的对账」卡（网关回传 / 成员 / 部门 / 模型四个口径令牌并列、差异 0、已对平）；三个维度标签页（`?tab=dept|model` 深链）：按成员 12 人（`Tako.table`，部门筛选、姓名搜索、`Tako.sparkline` 走势、今日用量、每日令牌额度与剩余；点行或「明细」开成员用量抽屉：30 天令牌趋势 + 按模型分布，取 `usage.detail`）、按部门 3 个（用量占比、走势、月度额度 / 已用 / 余额 / 使用率条、可「调整额度」弹窗改 `MOCK.quotas` 内存并即时重算概览卡）、按模型 6 个（占比、走势、单价、注明不单独设额度、计入部门额度）。每个维度上方写明合计并与其余维度对齐。**数字全部直接取 `MOCK.usage.byMember / byDepartment / byModel / today / yesterday / detail`，没有另算第二套口径。**
-- A-09 知识库（`admin/a-09-knowledge.html`）：列表（名称、文档数、检索参数两行：切片 / 召回 + 相似度阈值、可见范围 badge + 名单摘要、更新时间）、按名称搜索；新建 / 编辑弹窗（名称必填、切片大小 100~2000、Top K 1~20、阈值 0~1 校验；可见范围用 `Tako.policyCard` 四选一 + 内嵌 `Tako.rosterPicker` 选到部门和成员，名单策略必须至少选一项）；点行开详情抽屉（参数、可见范围 chips、检索参数说明，可直达编辑）；删除二次确认。
-- A-10 技能与专家（`admin/a-10-skills.html`）：标签页「技能（6）/ 专家（3）」（`?tab=expert` 深链），每张表列出名称、说明、下发策略（badge + 名单摘要）、更新时间；「配置下发」弹窗用 `Tako.policyCard` + `rosterPicker` 配 `delivery.mode` 与名单（all/whitelist/blacklist/none，名单策略必须至少选一项），弹窗和详情抽屉里写明「黑名单优先」规则；点行开详情抽屉（可直达配置下发）。
+- A-19 用量（`admin/a-19-usage.html`）：概览四张统计卡（近 30 天调用 5,461 次 / 近 30 天令牌 1686.6 万（16,866,408）/ 今日调用 300 次（较昨日 -2%，与首页同口径）/ 部门额度余额 1.08 亿）；全企业 30 天趋势图（`Etude.trendChart`，调用次数 / 令牌数可切换，把 `byMember` 逐日相加，与首页同口径）；「与模型网关的对账」卡（网关回传 / 成员 / 部门 / 模型四个口径令牌并列、差异 0、已对平）；三个维度标签页（`?tab=dept|model` 深链）：按成员 12 人（`Etude.table`，部门筛选、姓名搜索、`Etude.sparkline` 走势、今日用量、每日令牌额度与剩余；点行或「明细」开成员用量抽屉：30 天令牌趋势 + 按模型分布，取 `usage.detail`）、按部门 3 个（用量占比、走势、月度额度 / 已用 / 余额 / 使用率条、可「调整额度」弹窗改 `MOCK.quotas` 内存并即时重算概览卡）、按模型 6 个（占比、走势、单价、注明不单独设额度、计入部门额度）。每个维度上方写明合计并与其余维度对齐。**数字全部直接取 `MOCK.usage.byMember / byDepartment / byModel / today / yesterday / detail`，没有另算第二套口径。**
+- A-09 知识库（`admin/a-09-knowledge.html`）：列表（名称、文档数、检索参数两行：切片 / 召回 + 相似度阈值、可见范围 badge + 名单摘要、更新时间）、按名称搜索；新建 / 编辑弹窗（名称必填、切片大小 100~2000、Top K 1~20、阈值 0~1 校验；可见范围用 `Etude.policyCard` 四选一 + 内嵌 `Etude.rosterPicker` 选到部门和成员，名单策略必须至少选一项）；点行开详情抽屉（参数、可见范围 chips、检索参数说明，可直达编辑）；删除二次确认。
+- A-10 技能与专家（`admin/a-10-skills.html`）：标签页「技能（6）/ 专家（3）」（`?tab=expert` 深链），每张表列出名称、说明、下发策略（badge + 名单摘要）、更新时间；「配置下发」弹窗用 `Etude.policyCard` + `rosterPicker` 配 `delivery.mode` 与名单（all/whitelist/blacklist/none，名单策略必须至少选一项），弹窗和详情抽屉里写明「黑名单优先」规则；点行开详情抽屉（可直达配置下发）。
 - M-01 我的项目（`me/m-01-my-projects.html`）：按会话 userId 过滤（林知远 M-1004 → 2 个项目：官网改版负责人、客户数据看板成员，只读 0）；3 张统计卡 + 表格（我的角色 badge、负责人、挂靠部门、文档 / 任务数、状态、建立时间；按角色筛选 + 搜索）；点行 / 查看开只读抽屉（项目信息、文档列表、任务列表并标「我发起」）。
 - M-02 我的任务（`me/m-02-my-tasks.html`）：林知远发起的 2 个任务（T-4008 云端待确认、T-4001 本机完成）；统计卡（我发起的 / 已完成 / 待确认）+ 表格（状态、运行位置筛选 + 搜索）；详情抽屉：待确认提示（取 `MOCK.confirmations` 的动作 / 依据策略 / 说明）、基本信息、会话事件流时间线、工具调用与模型调用明细。
 - M-03 我的用量（`me/m-03-my-usage.html`）：林知远（M-1004）近 30 天 742 次 / 2,280,239 令牌（228.0 万），今日 40 次 14.4 万令牌；四张统计卡（含每日令牌剩余 285.6 万）、30 天趋势图（调用 / 令牌切换）、按模型分布表（从 `MOCK.usage.detail['M-1004']` 取，6 个模型逐项与合计 742 / 2,280,239 对得上，与 A-19 成员维度「林知远」行一致）、「我的额度与限流」卡（`MOCK.rateLimits`：每日 3,000,000 令牌、每分钟 10 次、今日使用率 4.8%）。
 - M-04 个人中心（`me/m-04-profile.html`）：身份信息（头像、企业 / 部门 / 角色、12 项 kv：姓名、成员编号、登录账号、来源、邮箱、手机号、所属企业、部门、企业角色、成员状态、加入时间、最近登录）+ 登录信息（账号密码 / 企业微信 / 飞书三行，启用状态取 `MOCK.loginMethods`，绑定来源取 `member.source`，未启用的方式按钮置灰）；可操作：改手机号、换绑邮箱（校验后只改 `member` 内存字段并重画）、修改密码（当前 / 新 / 确认校验，新密码至少 8 位、不能与原密码相同、两次一致）、企业微信「重新授权」弹演示提示。
 - 权限守卫：A-19 / A-09 / A-10 用 `owner` + `deputy`；`me/` 四页只放行 `member`（无权限卡传了自定义文案，原因见「待决」）。只在 `prototype/` 内写这 7 个文件，公共文件、mock、别人的页面都没动；没写业务数据到 localStorage；样式全部写在各页自己的 `<style>` 里。
 
-**自测**（Chrome 无界面截图 1280 宽，`--user-data-dir=/tmp/tako-chrome-usage`；弹窗 / 抽屉 / 保存用 /tmp 副本注入点击脚本触发，脚本没进项目）
+**自测**（Chrome 无界面截图 1280 宽，`--user-data-dir=/tmp/etude-chrome-usage`；弹窗 / 抽屉 / 保存用 /tmp 副本注入点击脚本触发，脚本没进项目）
 
 - 截图并逐张看过：A-19 owner 整页（成员维度 12 行 + 「共 12 条」）、`?tab=dept`、`?tab=model`、成员明细抽屉（林知远）、调整额度弹窗、member 打开（无权限）；A-09 owner 列表、编辑弹窗（策略卡片 + 名单选择器回显研发部 / 苏婉青）、详情抽屉、member 无权限；A-10 技能 / 专家两个标签、配置下发弹窗（SK-8005 名单外可用回显吴倩文）、专家详情抽屉、member 无权限；M-01 member 列表 + 项目抽屉、owner 无权限；M-02 member 列表 + 待确认任务抽屉、owner 无权限；M-03 member 整页、owner 无权限；M-04 member 整页 + 修改密码弹窗 + 换绑邮箱弹窗、owner 无权限。
 - 保存流程在 /tmp 副本里实际点过并回读结果：A-19 研发部额度 6000 万 → 8000 万，行内余额变 7117.1 万 / 使用率 11.0%，概览卡变 1.28 亿 / 总额 1.45 亿 / 11.6%；A-10 SK-8001 改成「仅名单内可用 + 研发部」，行内摘要与更新时间 2026-12-23 同步；A-09 空名保存被拦（提示「知识库名称不能为空」），填名后新增 KB-7003（0 篇 / 切片 512 / 召回 5 / 阈值 ≥ 0.6 / 允许所有成员）；M-04 手机号填 `abc` 被拦（提示「手机号格式不对」），填 `139-0000-0001` 保存后页面重画显示新号码。
@@ -564,8 +564,8 @@ if (!Tako.hasRole('owner', 'deputy')) {
 - A-19 对账数据 mock 没有字段（网关回传复用同一份用量汇总，卡上注明演示数据）。
 - A-19 模型维度没有单独额度（mock 只有部门额度和成员限流），模型表只展示单价并注明计入部门额度。
 - M-02 待确认只读展示（普通成员没有 A-18 待确认事项页），确认入口 / 角色待定。
-- `Tako.noPermission()` 默认文案不适用于 `me/` 页，页面内传了自定义文案。
-- 未覆盖：角色切到 `deputy` 只按与 owner 同一分支的代码路径检查，未单独截图；`platform` 身份直接打开 `admin/` 这三页会走无权限分支，未截图；A-19 成员表搜索 / 部门筛选、A-10 名单为空时的拦截提示只按代码路径检查，没在无界面里逐项点；`Tako.drawer` / `Tako.modal` 点遮罩关闭与 ESC 关闭沿用公共组件行为，未单独复测。
+- `Etude.noPermission()` 默认文案不适用于 `me/` 页，页面内传了自定义文案。
+- 未覆盖：角色切到 `deputy` 只按与 owner 同一分支的代码路径检查，未单独截图；`platform` 身份直接打开 `admin/` 这三页会走无权限分支，未截图；A-19 成员表搜索 / 部门筛选、A-10 名单为空时的拦截提示只按代码路径检查，没在无界面里逐项点；`Etude.drawer` / `Etude.modal` 点遮罩关闭与 ESC 关闭沿用公共组件行为，未单独复测。
 
 ### 负责人
 
@@ -605,7 +605,7 @@ if (!Tako.hasRole('owner', 'deputy')) {
 
 **留给第 6 阶段的事**
 
-- 公共组件两处要改（都在 `assets/app.js`）：`Tako.drawer` 点遮罩关闭会误关抽屉内部按钮触发的抽屉；`Tako.restrictOwner` 对 `<button>` 设 disabled 导致提示弹不出来。
+- 公共组件两处要改（都在 `assets/app.js`）：`Etude.drawer` 点遮罩关闭会误关抽屉内部按钮触发的抽屉；`Etude.restrictOwner` 对 `<button>` 设 disabled 导致提示弹不出来。
 - 跨页联动（流程 1 开通企业 → 企业列表、流程 6 发起任务 → 用量数字）需要定机制和口径。
 - 表格行高、`min-width:1280px` 在有纵向滚动条时多 8px、M-03 令牌格式、M-04 链接换行、A-17 时间线缺时间、任务本机 / 云端口径。
 - 其余见「待决」里各代理提的条目。
@@ -614,15 +614,15 @@ if (!Tako.hasRole('owner', 'deputy')) {
 
 **改了什么**
 
-- `assets/app.js`：`Tako.drawer` 只有点在遮罩本身才关闭（原来抽屉内部按钮的点击会冒泡到遮罩，点任何按钮抽屉都关）；`Tako.restrictOwner` 不再对 `<button>` 设 `disabled`，改 `aria-disabled`，非主管理员点了能弹提示。
+- `assets/app.js`：`Etude.drawer` 只有点在遮罩本身才关闭（原来抽屉内部按钮的点击会冒泡到遮罩，点任何按钮抽屉都关）；`Etude.restrictOwner` 不再对 `<button>` 设 `disabled`，改 `aria-disabled`，非主管理员点了能弹提示。
 - `assets/app.css`：`body` 最小宽度 1280px 改 1240px（1280 宽的窗口有纵向滚动条时不再多出 8px 横向滚动）；`table.tbl td` 内边距 11px 改 8px。
 - `admin/a-02-members.html`：行内操作列固定 132px 宽、两行排布；姓名列 18% 改 16%，账号列 12% 改 10%。行高从约 95 像素降到 59 到 63 像素，一屏能看 10 行。
-- `me/m-03-my-usage.html`：额度与限流三项改用 `Tako.fmtTokens`，和 A-19 口径一致。
+- `me/m-03-my-usage.html`：额度与限流三项改用 `Etude.fmtTokens`，和 A-19 口径一致。
 - `me/m-04-profile.html`：手机号的「更换」和邮箱的「换绑」都放到值的下一行。
 
 **怎么验的**
 
-- 三个临时脚本放在 `/tmp`，不进项目：`tako-lead-verify.mjs` 用 CDP 驱动无界面 Chrome 点真实控件，`tako-lead-audit.mjs` 遍历 31 个页面查横向溢出和 JS 报错，`tako-lead-eval.mjs` 打开单页执行表达式。
+- 三个临时脚本放在 `/tmp`，不进项目：`etude-lead-verify.mjs` 用 CDP 驱动无界面 Chrome 点真实控件，`etude-lead-audit.mjs` 遍历 31 个页面查横向溢出和 JS 报错，`etude-lead-eval.mjs` 打开单页执行表达式。
 - 交互 7 项全过：副管理员点组件页的 `<button>` 弹「只有主管理员能任命」；成员页点行内「详情」开抽屉、点抽屉里的「停用」抽屉不关、确认弹窗照常弹出、点遮罩能关；A-06 副管理员点任命仍弹提示。无 JS 异常。
 - 审计：31 个页面在 1280×800 下都没有横向溢出，没有报错。
 - 成员页表格没有被裁切（表格宽 1002 = 容器宽 1002）。
@@ -638,7 +638,7 @@ if (!Tako.hasRole('owner', 'deputy')) {
 **改了什么**
 
 - `assets/layout.js`：面包屑每一级可点（平台后台 / 企业控制台 / 分组 / 当前页），不在菜单里的页面（A-04 成员详情）也有正确的面包屑；新增「相关页面」条，每页底部列出邻接页面，按当前身份过滤；`a-15-document.html` 用 `data-crumb-extra` 显示「文档页」。
-- `assets/app.js`：新增 `Tako.demo`（sessionStorage 存本次浏览新增的企业、主管理员、项目、任务、模型调用用量），加载时并回 `MOCK`；业务数据本身仍不落盘。
+- `assets/app.js`：新增 `Etude.demo`（sessionStorage 存本次浏览新增的企业、主管理员、项目、任务、模型调用用量），加载时并回 `MOCK`；业务数据本身仍不落盘。
 - `assets/app.css`：面包屑链接和「相关页面」条的样式。
 - `platform/p-02-new-enterprise.html`：开通的企业和主管理员进演示数据。
 - `admin/a-13-projects.html`：新建项目进演示数据。
@@ -648,8 +648,8 @@ if (!Tako.hasRole('owner', 'deputy')) {
 
 **怎么验的**
 
-- `/tmp/tako-lead-flows.mjs`（CDP 驱动真实点击）21 项全过：面包屑层级可点、相关页面能跳走；流程 1 完整走通（开通企业 → 企业列表出现第 4 家 → 登录页出现新账号 → 用新账号登录 → 首页显示新企业）；新企业账号下 7 个页面无报错；流程 6 走通（新建项目 → 发起云端任务 → 用量页今日调用 300 变 301）。
-- `/tmp/tako-lead-audit.mjs`：31 个页面在 1280×800 下无横向溢出、无 JS 报错。
+- `/tmp/etude-lead-flows.mjs`（CDP 驱动真实点击）21 项全过：面包屑层级可点、相关页面能跳走；流程 1 完整走通（开通企业 → 企业列表出现第 4 家 → 登录页出现新账号 → 用新账号登录 → 首页显示新企业）；新企业账号下 7 个页面无报错；流程 6 走通（新建项目 → 发起云端任务 → 用量页今日调用 300 变 301）。
+- `/tmp/etude-lead-audit.mjs`：31 个页面在 1280×800 下无横向溢出、无 JS 报错。
 - 顺带修了一个测试脚本自己的误报：脚本用 'weiziqian' 当新账号，撞上 mock 里蓝港数科主管理员魏子谦的账号，平台正确拦下了重复账号（不是缺陷）。
 
 2026-12-23，八条流程验收 + 部署。
@@ -667,7 +667,7 @@ if (!Tako.hasRole('owner', 'deputy')) {
 | 7 停用成员两步 | 通过：确认后「停用中」+ Key 停用中，「完成停用」后「已停用」+ Key 已停用 |
 | 8 日志筛选与导出 | 通过：按类型 50 → 10 条，再按成员 10 → 4 条，导出给出文件名 |
 
-测试脚本：`/tmp/tako-lead-flows.mjs`（流程 1、6、连通性，21 项）、`/tmp/tako-lead-flows2.mjs`（流程 2、3、4、5、7、8，19 项）、`/tmp/tako-lead-audit.mjs`（31 页横向溢出与报错审计）、`/tmp/tako-lead-verify.mjs`（公共组件交互回归）、`/tmp/tako-live-check.mjs`（线上站点检查）。都放在 `/tmp`，不进项目。
+测试脚本：`/tmp/etude-lead-flows.mjs`（流程 1、6、连通性，21 项）、`/tmp/etude-lead-flows2.mjs`（流程 2、3、4、5、7、8，19 项）、`/tmp/etude-lead-audit.mjs`（31 页横向溢出与报错审计）、`/tmp/etude-lead-verify.mjs`（公共组件交互回归）、`/tmp/etude-live-check.mjs`（线上站点检查）。都放在 `/tmp`，不进项目。
 
 **部署**
 
@@ -734,7 +734,7 @@ if (!Tako.hasRole('owner', 'deputy')) {
 
 **自测**
 
-- `/tmp/tako-gw-check.mjs`：CDP 真实点击 + 回读，28 项全 PASS。覆盖：A-08 企业额度数字、4 行项目额度、项目额度与成员上限合法保存（P-2001 → 300 万 / 成员上限合计 210 万）、成员上限合计超项目额度被拦、项目额度过大被企业总额度拦住、部门额度受企业总额度约束、林知远三项额度/限流保存（1200 万 / 12 次/分钟 / 350 万）；A-19 企业额度余额 1.83 亿、对账卡网关名/记录/待补偿 1 条、按项目标签 4 行、项目行抽屉含成员上限、`?tab=project` 深链；P-03 企业额度卡与模型网关卡数字、虚 Key 10/1/1、待补偿吴倩文、上限低于已分配被拦、上限改 1.80 亿并刷新、立即对账刷新时间与 toast；三页 1280 宽无横向溢出。
+- `/tmp/etude-gw-check.mjs`：CDP 真实点击 + 回读，28 项全 PASS。覆盖：A-08 企业额度数字、4 行项目额度、项目额度与成员上限合法保存（P-2001 → 300 万 / 成员上限合计 210 万）、成员上限合计超项目额度被拦、项目额度过大被企业总额度拦住、部门额度受企业总额度约束、林知远三项额度/限流保存（1200 万 / 12 次/分钟 / 350 万）；A-19 企业额度余额 1.83 亿、对账卡网关名/记录/待补偿 1 条、按项目标签 4 行、项目行抽屉含成员上限、`?tab=project` 深链；P-03 企业额度卡与模型网关卡数字、虚 Key 10/1/1、待补偿吴倩文、上限低于已分配被拦、上限改 1.80 亿并刷新、立即对账刷新时间与 toast；三页 1280 宽无横向溢出。
 - 截图看过 A-08（3200 高整页）、A-19（3600 高）、P-03（3200 高）：排版正常、无折行错位。
 - A-16 任务页统计卡按数组实时计算，改 T-4002 后自动显示「本机 4 · 云端 6」（未改任何页面代码）。
 - 已同步并原地更新公网站点 `https://0cn1o2xjn5lyj.space.mcode.cn`（节点 ID `477037521035675`，未新建站点）；线上核对 A-08 / A-19 / P-03 / mock.js / overview.html 均含新内容，HANDOFF 仍返回 404。`overview.html` 三行页面要点同步补了企业/项目额度与网关状态。
@@ -744,7 +744,7 @@ if (!Tako.hasRole('owner', 'deputy')) {
 **新增文件**
 
 - `docs/04-数据交互图.md`（正文 + 图 + 17 条交互表 + 21 个组件表 + 5 条读图要点）、`docs/04-数据交互图.svg`、`docs/04-数据交互图.png`、`docs/04-数据交互图.html`（图 + 三张表，单文件自包含，SVG 内联）。
-- 生成脚本在 `/tmp/tako-impl/build-diagram.js`（SVG / MD / HTML 同一份数据源，改坐标或文案重跑即可）。
+- 生成脚本在 `/tmp/etude-impl/build-diagram.js`（SVG / MD / HTML 同一份数据源，改坐标或文案重跑即可）。
 
 **图的画法**
 
@@ -768,15 +768,15 @@ if (!Tako.hasRole('owner', 'deputy')) {
 **改了什么**
 
 - 方案 `docs/01-总体方案.md`：§4 规则表删掉「Office 文件只存不编辑」，改为「文档一律在线，类型不决定能不能编辑」；§18 不做清单把「Office 文件的在线编辑」换成「文档类型超出编辑器支持范围时的扩展处理」。注意 §4 开头本来就说「需要多人共同编辑的内容，全部是在线文档，不是文件」——原来的 office 规则与本节自相矛盾，这次是把它删干净。
-- 实施文档 `docs/03-实施文档/README.md`（源分片 `/tmp/tako-impl/sec-*.md` 同步改了）：`document.kind` 字段删除；`officeType` 改名 `docType`，取值 `docx` / `xlsx` / `pptx` / `rich`，**只用于展示**；A-15 列表从「在线文档 + Office 文件两张表」合并为一张「文档（N 份）」表（新增「类型」列），列表接口去掉 `kind` 查询参数，`counts` 只剩 `total`；项目统计卡去掉 `onlineDocCount` / `officeDocCount`，只留 `docCount`；写锁相关的「Office 文件不受理」「Office 文件没有 Agent 写入块」「42201 Office 文件不接受 Agent 写入」全部删除；**FEAT-A-15-8（Office 文件：只存不编辑）整块删除**，A-15 功能点数 8 → 7（§12 总表同步改）。客户端与云端写块的 40001 说明里 `kind` 指的是**块类型**（h2 / p / ul），保留不动。
-- 原型：`data/mock.js` 文档数据去 `kind`、`officeType` → `docType`；`assets/app.js` 新增公共助手 `Tako.DOC_TYPE_LABEL` 与 `Tako.docTypeBadge(doc)`；`admin/a-15-documents.html` 两张表合一 + 新增「类型」列（列宽合计必须 = 100%，否则「打开」按钮会折行）；`admin/a-15-document.html` 删掉 office 分支（文件预览卡、下载按钮、只存不编辑文案、对应 CSS），所有文档都走在线编辑区；`admin/a-14-project-detail.html` 文档计数改「全部为在线文档」、类型列改徽标；`me/m-01-my-projects.html` 文档副标题改类型文案；`overview.html` 的 A-15 说明同步。
+- 实施文档 `docs/03-实施文档/README.md`（源分片 `/tmp/etude-impl/sec-*.md` 同步改了）：`document.kind` 字段删除；`officeType` 改名 `docType`，取值 `docx` / `xlsx` / `pptx` / `rich`，**只用于展示**；A-15 列表从「在线文档 + Office 文件两张表」合并为一张「文档（N 份）」表（新增「类型」列），列表接口去掉 `kind` 查询参数，`counts` 只剩 `total`；项目统计卡去掉 `onlineDocCount` / `officeDocCount`，只留 `docCount`；写锁相关的「Office 文件不受理」「Office 文件没有 Agent 写入块」「42201 Office 文件不接受 Agent 写入」全部删除；**FEAT-A-15-8（Office 文件：只存不编辑）整块删除**，A-15 功能点数 8 → 7（§12 总表同步改）。客户端与云端写块的 40001 说明里 `kind` 指的是**块类型**（h2 / p / ul），保留不动。
+- 原型：`data/mock.js` 文档数据去 `kind`、`officeType` → `docType`；`assets/app.js` 新增公共助手 `Etude.DOC_TYPE_LABEL` 与 `Etude.docTypeBadge(doc)`；`admin/a-15-documents.html` 两张表合一 + 新增「类型」列（列宽合计必须 = 100%，否则「打开」按钮会折行）；`admin/a-15-document.html` 删掉 office 分支（文件预览卡、下载按钮、只存不编辑文案、对应 CSS），所有文档都走在线编辑区；`admin/a-14-project-detail.html` 文档计数改「全部为在线文档」、类型列改徽标；`me/m-01-my-projects.html` 文档副标题改类型文案；`overview.html` 的 A-15 说明同步。
 
 **留了一个洞，已记进 §14.2 的 Q11**：功能开关「导出文档」（F-1107，描述就是「把在线文档导出为 Office 文件」，默认对所有成员禁用）现在没有页面规格也没有后端接口——要么补一个受该开关控制的导出入口，要么把这个开关从清单里去掉。
 
 **自测**
 
-- `/tmp/tako-lead-audit.mjs` 全页面审计：横向溢出与 JS 报错 **0 个问题页**（28 页全过）。
-- `/tmp/tako-gw-check.mjs`：**PASS 28 / FAIL 0**（网关额度与对账那套没被这次改动碰到）。
+- `/tmp/etude-lead-audit.mjs` 全页面审计：横向溢出与 JS 报错 **0 个问题页**（28 页全过）。
+- `/tmp/etude-gw-check.mjs`：**PASS 28 / FAIL 0**（网关额度与对账那套没被这次改动碰到）。
 - CDP 回读 A-15 列表页：18 行、一张表、表头「文档标题 / 类型 / 所属项目 / 最近编辑 / 更新时间 / 写锁 / Agent 写入块 / 操作」、类型徽标显示「在线文档 / XLSX / DOCX」、页面文案「文档一律是在线文档」、全文无「Office」字样；`scrollWidth == clientWidth`（1272 = 1272，无横向溢出）。
 - CDP 回读文档详情页 DOC-3001 / DOC-3003 / DOC-3017：三种类型都渲染「编辑区」四张卡（编辑区 / 写锁状态 / 正在编辑的人 / Agent 写入的块），无「只存不编辑」、无「下载文件」。
 - 截图看过 A-15 列表页（1280 宽）与 A-15 文档页（DOC-3003）：排版正常，「打开」按钮不再折行。
@@ -793,12 +793,12 @@ if (!Tako.hasRole('owner', 'deputy')) {
 - **实施文档 `docs/03-实施文档/README.md`**：整节删掉 **FEAT-A-09 知识库**（6 个功能点，含 `POST .../knowledge-bases/{id}/search`）；**FEAT-CLOUD-5 检索知识库**整块删除（`POST /api/cloud/tasks/{taskId}/knowledge-search`），FEAT-CLOUD 编号顺移 6/7/8 → 5/6/7；FEAT-CLOUD-1 任务上下文不再下发 `knowledgeBases`；工具名清单去掉 `kb.search`；§11.1 实体表、§12 总表、§13 验收 A4 同步；§14.1 新增 **D19（知识库能力整体下线）**、**D20（在线文档的权限由谁判）**，D4 可见范围改成只管模型；§14.2 的 Q3 失效删除，Q4–Q11 顺移成 Q3–Q10（正文里的交叉引用一并改）。**功能点合计从 150 改成 143**（原来的 150 与各章 FEAT 块数对不上，这次逐一核对过：表与块数现在都是 143）。
 - **实施文档新增 FEAT-A-15-8 协作通道的鉴权与权限判定**：权限判定放在在线文档服务侧（Hocuspocus 的 `onAuthenticate` 钩子），判定所需的身份与项目角色由文档服务**回调网站的 IAM** 实时取得——网站不内置用户目录，两边不做数据同步，成员停用和角色调整立刻生效。新增内部接口 `POST /api/internal/doc-permissions`（服务间凭据 + 员工令牌 + documentId → `canRead` / `canWrite` / `role`），只读项目成员被置为只读连接；判定结果按「员工 + 文档」缓存 30 秒但**每次连接强制刷新**；网站不可达按拒绝连接处理。§1.2 令牌表、§3 资源表、§4 服务边界与依赖方向图同步补了这一条。
 - **原型**：`admin/a-09-knowledge.html` 整页删除；`assets/layout.js` 去掉导航项与相关页面链接；`overview.html` 去掉 A-09 行、覆盖说明与页数（29 → 28 页，企业控制台 21 → 20 页）；`data/mock.js` 删掉 `knowledgeBases` 数组与导出、两条 `kb.search` 工具调用（换成真实的 `doc.read`），任务 T-4006 标题从「检索知识库并整理检索质量报告」改成「检索项目文档并整理检索质量报告」；`_components.html` 的名单选择器说明去「知识库可见范围」。**项目名「知识库梳理」（P-2004）、文档名「知识库目录结构」（DOC-3014）属于业务文案，保留不动。**
-- **数据交互图**（`docs/04-数据交互图.*`，脚本 `/tmp/tako-impl/build-diagram.js`）：「知识库 · 技能 · 专家」拆成「技能 · 专家」；⑬ 描述去「知识检索」；交互清单新增 **⑲ 在线文档服务 → 网站 · IAM 模块：权限判定回调**（`POST /api/internal/doc-permissions`）；组件清单同步；读图要点新增一条讲 ⑲ 的分工。为给 ⑲ 腾出画箭头的空间，网站列第 2–6 行整体下移 25px，说明框同步下移。交互从 18 条变 19 条。
+- **数据交互图**（`docs/04-数据交互图.*`，脚本 `/tmp/etude-impl/build-diagram.js`）：「知识库 · 技能 · 专家」拆成「技能 · 专家」；⑬ 描述去「知识检索」；交互清单新增 **⑲ 在线文档服务 → 网站 · IAM 模块：权限判定回调**（`POST /api/internal/doc-permissions`）；组件清单同步；读图要点新增一条讲 ⑲ 的分工。为给 ⑲ 腾出画箭头的空间，网站列第 2–6 行整体下移 25px，说明框同步下移。交互从 18 条变 19 条。
 
 **自测**
 
-- `/tmp/tako-lead-audit.mjs`：31 页全过，**有问题的页面 0**。
-- `/tmp/tako-gw-check.mjs`：**PASS 28 / FAIL 0**。
+- `/tmp/etude-lead-audit.mjs`：31 页全过，**有问题的页面 0**。
+- `/tmp/etude-gw-check.mjs`：**PASS 28 / FAIL 0**。
 - `grep -rn "知识库\|knowledge\|KB-70\|kb.search" prototype/ --exclude=HANDOFF.md`：只剩业务文案（P-2004 项目名、DOC-3014 文档名、T-4006 / T-4007 任务标题、日志条目）。
 
 ## 2026-12-23 晚：云端执行整体下线，第一版只做本机任务（用户拍板）
@@ -839,7 +839,7 @@ if (!Tako.hasRole('owner', 'deputy')) {
 - `data/mock.js`：所有任务 `runtime` 改 `local`；sessionEvents 里「云端进程启动」改本机口径；`confirmations` 数组与导出整个删掉；原本状态是「待确认」的任务（云端专属）改成合理状态。
 - `overview.html`：删 A-18 行、改 A-16 说明、页数 28 → 27。
 
-**数据交互图**（`docs/04-数据交互图.*`，脚本 `/tmp/tako-impl/build-diagram.js`）
+**数据交互图**（`docs/04-数据交互图.*`，脚本 `/tmp/etude-impl/build-diagram.js`）
 
 - 删「云端执行进程」方框与它连出的两条交互（原 ⑫ 任务下发、⑬ 云端事件回传）；左列的「员工浏览器」「平台运营浏览器」上移补位。
 - **交互重新连续编号 ①–⑰**（原 ⑭→⑫、⑮→⑬、⑯→⑭、⑰→⑮、⑱→⑯、⑲→⑰）；⑬ = 网站写 PostgreSQL、⑭ = sa-token 会话、⑯ = 写锁与文档块、⑰ = 权限判定回调 IAM。读图要点里的编号引用同步改。
@@ -847,13 +847,13 @@ if (!Tako.hasRole('owner', 'deputy')) {
 
 **收尾补记（同轮）**
 
-- 删掉两处走不到的死功能：`assets/app.js` 里的 `Tako.demo.addTask` / `Tako.demo.addUsage`（唯一调用点是已删的「发起云端任务」弹窗）；`admin/a-16-tasks.html` 的 `?projectId=` 项目范围筛选与顶部提示条（唯一入口是 A-14 的「发起云端任务」按钮，现已删）。实施文档 FEAT-A-16-1 的页面描述与请求字段同步去掉 `projectId`。
+- 删掉两处走不到的死功能：`assets/app.js` 里的 `Etude.demo.addTask` / `Etude.demo.addUsage`（唯一调用点是已删的「发起云端任务」弹窗）；`admin/a-16-tasks.html` 的 `?projectId=` 项目范围筛选与顶部提示条（唯一入口是 A-14 的「发起云端任务」按钮，现已删）。实施文档 FEAT-A-16-1 的页面描述与请求字段同步去掉 `projectId`。
 - `app/assets/app.js` 的 `STATUS_TONE` 里仍保留 `'待确认': 'warning'`——第一版没有这个任务状态了，但第二版云端执行会用到，映射表留着无害；`_components.html` 的状态标签示例里已删掉「待确认」。
 - T-4008 / T-4009 原本都是「待确认」状态（各挂一条 confirmation），改成「完成」，事件流保留「任务在客户端挂起 → 员工确认 → 继续执行」的语义并补了对应的 `fs.delete` / `mail.send` 工具调用。
 
 **发布与验收**
 
-- 原型全页面审计 `/tmp/tako-lead-audit.mjs`：**29 页全过，有问题的页面 0**（A-18 删除后页面数从 30 降到 29；`/tmp/tako-gw-check.mjs` 只测 A-08 / A-19 / P-03，28 项断言与页面数无关，**PASS 28 / FAIL 0** 不用改期望值）。
+- 原型全页面审计 `/tmp/etude-lead-audit.mjs`：**29 页全过，有问题的页面 0**（A-18 删除后页面数从 30 降到 29；`/tmp/etude-gw-check.mjs` 只测 A-08 / A-19 / P-03，28 项断言与页面数无关，**PASS 28 / FAIL 0** 不用改期望值）。
 - CDP 回读：A-16 列头「任务标题 / 发起人 / 模型 / 状态 / 创建时间 / 操作」、10 行、无「运行位置」与项目范围提示条；A-17 无云端/运行位置/待确认字样；A-14 / M-02 / A-12 / overview 同样干净；overview 显示 27 页。
 - 已原地更新公网站点 `https://0cn1o2xjn5lyj.space.mcode.cn`（节点 ID `477037521035675`）。线上核对：`admin/a-18-confirmations.html` 与 `admin/a-09-knowledge.html` 均 404；app.js / layout.js / mock.js / overview / a-16 / a-17 / m-02 / a-12 全站「云端」字样为 0；overview 27 页；`data-flow.html` 含「权限判定回调 IAM」「技能 · 专家」且无「云端执行进程」。
 
@@ -892,13 +892,13 @@ if (!Tako.hasRole('owner', 'deputy')) {
 
 **E. 顺手修的旧瑕疵**
 
-- 数据交互图：交互清单标题写「18 条」实为 17 行 → 改 17；组件清单里「回调网站 IAM（⑲）」的 ⑲ 在上一轮重编号后已不存在 → 改 ⑰；计量与对账那行「四维度汇总 / 按人·项目·部门·企业」→ 改「三维度汇总 / 按人·部门·企业」。四件套（md/svg/png/html）由 `/tmp/tako-impl/build-diagram.js` 重新生成一致。
+- 数据交互图：交互清单标题写「18 条」实为 17 行 → 改 17；组件清单里「回调网站 IAM（⑲）」的 ⑲ 在上一轮重编号后已不存在 → 改 ⑰；计量与对账那行「四维度汇总 / 按人·项目·部门·企业」→ 改「三维度汇总 / 按人·部门·企业」。四件套（md/svg/png/html）由 `/tmp/etude-impl/build-diagram.js` 重新生成一致。
 - 实施文档 §13 的 A8 行「四维度差异为 0」→ 「三维度差异为 0（成员、部门、企业）」。
-- `/tmp/tako-gw-check.mjs` 已过期：删掉 12 项项目额度断言，「已分配 1.31 亿 / 未分配 6900 万」改「1.25 亿 / 7500 万」，`?tab=project` 深链改普通页溢出检查。**PASS 16 / FAIL 0**。
+- `/tmp/etude-gw-check.mjs` 已过期：删掉 12 项项目额度断言，「已分配 1.31 亿 / 未分配 6900 万」改「1.25 亿 / 7500 万」，`?tab=project` 深链改普通页溢出检查。**PASS 16 / FAIL 0**。
 
 **发布与验收**
 
-- 原型全页面审计 `/tmp/tako-lead-audit.mjs`：**有问题的页面 0**；`/tmp/tako-gw-check.mjs`：**PASS 16 / FAIL 0**。
+- 原型全页面审计 `/tmp/etude-lead-audit.mjs`：**有问题的页面 0**；`/tmp/etude-gw-check.mjs`：**PASS 16 / FAIL 0**。
 - 实施文档 03 功能点核对：FEAT 块 **127** 个（唯一编号 127），与 §12 表内「合计功能点 127 个」一致。
 - 已原地更新公网站点 `https://0cn1o2xjn5lyj.space.mcode.cn`（节点 ID `477037521035675`）。线上核对：a-08 / a-19 / p-03 / mock.js / app.js 的「项目额度 / 项目内成员 / projectQuota」字样为 0；A-08 显示「已分配（部门）」；overview 27 页；`data-flow.html` 含「三维度汇总」「⑰」；`a-18-confirmations.html` 与 `a-09-knowledge.html` 仍 404。
 
@@ -932,7 +932,7 @@ if (!Tako.hasRole('owner', 'deputy')) {
 **数据交互图（四件套重生成）**
 
 - 交互 ⑪ 去掉 `POST /api/client/tasks/{taskId}/usage`，描述改「会话事件（…；model 事件带本次调用的令牌数）」，SVG 箭头标签改「会话事件（含令牌数）」，读图要点 ⑪/⑯ 改写。编号与条数（①–⑰ / 17 条）不变。
-- 四件套（md/svg/png/html）由 `/tmp/tako-impl/build-diagram.js` 重新生成一致。
+- 四件套（md/svg/png/html）由 `/tmp/etude-impl/build-diagram.js` 重新生成一致。
 
 **原型的改动**
 
@@ -941,7 +941,7 @@ if (!Tako.hasRole('owner', 'deputy')) {
 
 **发布与验收**
 
-- 原型全页面审计 `/tmp/tako-lead-audit.mjs`：**有问题的页面 0**；`/tmp/tako-gw-check.mjs`：**PASS 16 / FAIL 0**。
+- 原型全页面审计 `/tmp/etude-lead-audit.mjs`：**有问题的页面 0**；`/tmp/etude-gw-check.mjs`：**PASS 16 / FAIL 0**。
 - 功能点核对：FEAT 块 **126**（唯一 126）= §12 表内求和 126 = 文中声明 126；逐页声明与实际块数一致。
 - 已原地更新公网站点 `https://0cn1o2xjn5lyj.space.mcode.cn`（节点 ID `477037521035675`）。线上核对：a-17 含「额度以模型网关为准」；`data-flow.html` 的「tasks/{taskId}/usage」为 0、含「会话事件（含令牌数）」；a-08 / a-19 / p-03 / overview 的「项目额度」为 0。
 
@@ -953,13 +953,13 @@ if (!Tako.hasRole('owner', 'deputy')) {
 
 **背景**：第 7 轮立了 D24（计量以网关为唯一事实来源），但 §8.5 仍写「单日令牌上限由网站侧执行、客户端自查」——这两条互相打架。本轮把 §8.5 的前提重新实测了一遍。
 
-**实测（原生 Bifrost + 假上游，数据落 /tmp/tako-impl/bifrost-npx）**
+**实测（原生 Bifrost + 假上游，数据落 /tmp/etude-impl/bifrost-npx）**
 
 1. **`token_reset_duration` 支持 `1d`**：建虚拟 Key 时给 `rate_limit={"token_max_limit":100,"token_reset_duration":"1d"}`，网关直接接受不报错；第 2 次请求 429，消息 `token limit exceeded (1801/100, resets every 1d)`。`1M` 早前也实测过（`resets every 1M`）。
 2. **三层各自独立、各有各的窗口与计数器**。建「企业 1M/1000000 + 部门 1M/100 + 成员 1d/100000」三层，一次 1801 令牌的请求后，`GET /api/governance/rate-limits` 里三条记录分别是 1801 / 1801 / 1801，**窗口长度互不影响**。
 3. **先检查后计数**：第 1 次请求时部门计数器还是 0 → 放行（并把 1801 计进去）；第 2 次请求时部门计数器 1801 > 100 → 429 `rate limit violated for team probe-team-monthly: [token limit exceeded (1801/100, resets every 1M)]`。把部门上限提到 100000 后请求恢复 200，说明部门 1M 与成员 1d 是两条独立记录、各自计数、互不消耗。
 4. `calendar_aligned` 字段在企业/部门/虚拟 Key 三处都有，语义是「把重置对齐到日历边界」；字段能被接受并保存，但**重置点不对外暴露**，本轮没观察到实际重置时刻，只能确认开关生效入口存在。
-5. OpenAPI（`/tmp/tako-impl/bifrost-openapi.json`，企业版规格）里美元预算的 `reset_duration` 枚举是 `["1h","1d","1w","1M","1Q","1Y"]`；令牌窗口侧的 `token_reset_duration` 是自由字符串（`CreateRateLimitRequest` 里无 enum），实测 `1d`、`1M` 均生效。
+5. OpenAPI（`/tmp/etude-impl/bifrost-openapi.json`，企业版规格）里美元预算的 `reset_duration` 枚举是 `["1h","1d","1w","1M","1Q","1Y"]`；令牌窗口侧的 `token_reset_duration` 是自由字符串（`CreateRateLimitRequest` 里无 enum），实测 `1d`、`1M` 均生效。
 
 **结论：§8.5 的前提「网关每实体只有一个令牌窗口，无法同时挂月和日」只对*同一实体*成立，而我们有三层**
 
@@ -986,7 +986,7 @@ if (!Tako.hasRole('owner', 'deputy')) {
   - `admin/a-19-usage.html`「每日令牌额度」→「月度令牌额度」，剩余改按「月度上限 − 30 天令牌」算，抽屉同步。
   - `me/m-03-my-usage.html`「每日令牌剩余/额度」→「本月令牌剩余/额度」，进度条改按本月用量率。
   - 全站 `dailyTokens` / 「单日」 / 「每日令牌」字样为 0（只余注释里「每日系列」这种无关说法）。
-- 验收：`/tmp/tako-lead-audit.mjs` **有问题的页面 0**；`/tmp/tako-gw-check.mjs` **PASS 16 / FAIL 0**（脚本同步更新：删掉「单日 350 万」断言，改成断言该行**不含**「单日」）；mock 数值核对 12 名成员月度剩余全部为正。
+- 验收：`/tmp/etude-lead-audit.mjs` **有问题的页面 0**；`/tmp/etude-gw-check.mjs` **PASS 16 / FAIL 0**（脚本同步更新：删掉「单日 350 万」断言，改成断言该行**不含**「单日」）；mock 数值核对 12 名成员月度剩余全部为正。
 - 已原地更新公网站点 `https://0cn1o2xjn5lyj.space.mcode.cn`（节点 ID `477037521035675`）。
 
 **探针环境**
@@ -994,8 +994,8 @@ if (!Tako.hasRole('owner', 'deputy')) {
 - 原生 Bifrost 实例已停（本轮自己起的 28081）；假上游 python 仍在 :18123。
 - 复现命令：
   ```bash
-  BIFROST_SETUP_TOKEN=probe-token-123 ~/Library/Caches/bifrost/v2.9.2/bin/bifrost-http-0 -port 28081 -app-dir /tmp/tako-impl/bifrost-npx &
-  curl -s --noproxy '*' -X POST http://127.0.0.1:28081/api/session/setup -H 'X-Bifrost-Setup-Token: probe-token-123' -c /tmp/tako-impl/bf-npx.cookies
+  BIFROST_SETUP_TOKEN=probe-token-123 ~/Library/Caches/bifrost/v2.9.2/bin/bifrost-http-0 -port 28081 -app-dir /tmp/etude-impl/bifrost-npx &
+  curl -s --noproxy '*' -X POST http://127.0.0.1:28081/api/session/setup -H 'X-Bifrost-Setup-Token: probe-token-123' -c /tmp/etude-impl/bf-npx.cookies
   ```
 - 坑：虚拟 Key 要 `allow_all_providers: true`（或 provider_configs 里 `allow_all_keys: true`），否则报 `no keys found for provider`；provider key 的 `weight` 要 ≥1。
 
@@ -1011,7 +1011,7 @@ if (!Tako.hasRole('owner', 'deputy')) {
 - **阶段进度**：补第 7、8 两个阶段（规格收口、额度口径三连），阶段 6 标注「页面口径已收口，流程走查还没做」。
 - **页面状态**：A-18 待确认事项改成「取消」（裁定 D22，线上 404 是对的，别去补页）；新增「已取消的编号」小节，列 A-09 知识库、A-18 待确认、A-03 添加成员（是弹窗不是页面）、FEAT-CLOUD-*。
 - **约定**：原来写「`docs/` 下的三个文档不改」已过期——改成「做页面的代理不碰 `docs/`，`docs/` 由负责人按用户拍板改，改前先在对话里给判断和改法、用户点头再动」。
-- **决定**：补 5 条最近拍板（网关不换、部署不用容器、项目额度不做、客户端不上报 token、单日上限不做），每条都带依据；跨页状态那条改成实际口径（业务数据不落盘，演示数据在 `sessionStorage` 的 `Tako.demo`）。
+- **决定**：补 5 条最近拍板（网关不换、部署不用容器、项目额度不做、客户端不上报 token、单日上限不做），每条都带依据；跨页状态那条改成实际口径（业务数据不落盘，演示数据在 `sessionStorage` 的 `Etude.demo`）。
 - **待决**：顶部加「当前待拍板」表（实施文档 §14.2 剩 Q3/Q5/Q6/Q7/Q8/Q9/Q10，每条附建议）；下面把已经过期的遗留条目逐条标注——「我的四页是占位页」「跨页联动机制待加」「本机/云端 5:5 口径」「M-02 待确认入口」「A-19 成员维度额度口径」等。
 
 **没动的东西**：原型 27 页、`docs/01`–`docs/04`、线上站点都没动，也没重新发布（HANDOFF 不进发布目录）。
@@ -1056,7 +1056,7 @@ if (!Tako.hasRole('owner', 'deputy')) {
 
 **上一轮（第 10 轮）顺手修的**：`FEAT-A19-12 导出用量` 的校验行写着「第一版不新增后端导出接口…前端生成 CSV」，与 D7「服务端生成 `POST /api/tenants/{tenantId}/usage/export`」直接冲突——已改写成 D7 口径（服务端生成、UTF-8 BOM、≤10 万条）。
 
-**验收**：原型审计「有问题的页面 0」；`/tmp/tako-gw-check.mjs` **PASS 16 / FAIL 0**；功能点 **125**（FEAT 块 = 唯一 = 声明）。已原地更新公网站点（节点 `477037521035675`），线上核对：a-20 的「导出」0 处、a-19 的「导出用量」1 处、a-20 HTTP 200。
+**验收**：原型审计「有问题的页面 0」；`/tmp/etude-gw-check.mjs` **PASS 16 / FAIL 0**；功能点 **125**（FEAT 块 = 唯一 = 声明）。已原地更新公网站点（节点 `477037521035675`），线上核对：a-20 的「导出」0 处、a-19 的「导出用量」1 处、a-20 HTTP 200。
 
 ## 第 12 轮（2026-12-24）：Q11 全部一起下线——第一版服务端不管任务（裁定 D28）
 
@@ -1069,15 +1069,15 @@ if (!Tako.hasRole('owner', 'deputy')) {
   - 权限矩阵 / §2.4 / §3 接口总表 / §4 数据来源 / §6 通用约定与接口总表 / §11 实体表与状态机 / §12 总表 / §13 验收：删任务与会话事件相关行；§6 接口总表删 `GET /api/client/tasks/{taskId}`、`POST /api/client/tasks/{taskId}/events`（CLIENT 7 → 5）；A-01 首页删「运行中的任务」与 `runningTaskCount`；A-13 删「有未结束任务的项目不允许删除」；A-14 删 `taskCount` / `runningTaskCount` / 任务标签；M-01 抽屉删任务段与 `initiatedByMe`；A1/A8 验收行改写。
   - **新增 D28**；D24 改「不存任何任务级令牌明细」；D21 标注「已被 D28 取代」；D22 改「任务状态机随任务一并下线」；D23 项目协作容器改为「文档、成员」；§10 删「本机任务兜底」行；§13 开头删 D21 引用；§14.2 删 Q11。
 - **方案 01**：§7「对话数据」整章改写为「第一版对话数据只在员工电脑本地」（表格四条：网站不存任务行 / 没有任务接口 / 任务级用量不存 / 对话数据在客户端本地；第二版云端执行时才回到三层存储）；§8 删「任务」；§10 工具改「读写在线文档、领放文档写锁」；§14 DSH 约束改「不经网站上送」；§15.1 写入范围删「任务」；§16 A8 改「客户端不上报令牌数」；§17 第 1 步删 Java SDK 驱动；§18 新增「网站侧的任务视图与任务接口」后续版本条目。
-- **数据交互图**（17 条交互 → **16 条**，编号 ⑫–⑰ 顺移为 ⑪–⑯）：删 ⑪「会话事件」交互、网站内「任务服务」组件、`session_event` 存储块与「session_event 是唯一事实来源」读图要点；读图要点换成「任务与对话数据只在客户端本地」；③ bootstrap 清单删「任务」并改 `GET /api/client/bootstrap`；⑫ PostgreSQL 说明改「不存任务行与 session_event」。已重跑 `/tmp/tako-impl/build-diagram.js` 并重渲 PNG 四件套。
+- **数据交互图**（17 条交互 → **16 条**，编号 ⑫–⑰ 顺移为 ⑪–⑯）：删 ⑪「会话事件」交互、网站内「任务服务」组件、`session_event` 存储块与「session_event 是唯一事实来源」读图要点；读图要点换成「任务与对话数据只在客户端本地」；③ bootstrap 清单删「任务」并改 `GET /api/client/bootstrap`；⑫ PostgreSQL 说明改「不存任务行与 session_event」。已重跑 `/tmp/etude-impl/build-diagram.js` 并重渲 PNG 四件套。
 - **原型**（27 页 → **24 页**：删 `admin/a-16-tasks.html`、`admin/a-17-task-detail.html`、`me/m-02-my-tasks.html`）：
   - `assets/layout.js`：删「任务」菜单组、`M-02` 菜单项及 `RELATED` 里的任务相关条目（A-01/A-13/A-14/A-15/M-01/M-03/M-04 等）；`A-15` 相关页面改「项目 / 文档」。
-  - `assets/app.js`：删 `Tako.demo` 并回 `MOCK.tasks` 的段落；注释改「新建项目 → 项目列表」。
+  - `assets/app.js`：删 `Etude.demo` 并回 `MOCK.tasks` 的段落；注释改「新建项目 → 项目列表」。
   - `data/mock.js`：删 `tasks` 数组、`events/tools/calls` 辅助、`MOCK.tasks` 导出、`help.projectTasks`、`help.task` 及头部字段注释。
   - `admin/a-01-home.html`：删「运行中的任务」kv 与 `tasksRunning` 计算、指引文案删「发起任务」；`admin/a-13-projects.html`：删「最近任务」列与 `latestTask`、文案删「发起任务」、列宽重排；`admin/a-14-project-detail.html`：删任务标签、任务 kv 与 `renderTasks`/`openTask`、角色说明删「发起任务」；`me/m-01-my-projects.html`：删任务列、抽屉任务段、文案改「三页 / 17 页 / 24 页」；`overview.html`：页数 27 → 24、清单删 A-16/A-17/M-02、组计数 19 → 17 / 4 → 3；`login.html` 注释四页 → 三页；成员停用提示（a-02 / a-04 / `_components`）改「无法再调用模型」。
 - **待拍板清单**：删 Q11，剩 5 条（Q3 / Q5 / Q6 / Q8 / Q9）。
 
-**验收**：`/tmp/tako-lead-audit.mjs`「有问题的页面 0」（页表同步删三页）；`/tmp/tako-gw-check.mjs` **PASS 16 / FAIL 0**；功能点 **114**（FEAT 块 = 唯一 = 声明）。已原地更新公网站点（节点 `477037521035675`），线上核对：a-16 / a-17 / m-02 均 **404**；overview「24 页」1 处、a-16 0 处；layout 无 tasks 菜单；a-01/a-13/a-14/m-01 无任务残留；`data-flow.html` 无 `tasks/{taskId}/events`。
+**验收**：`/tmp/etude-lead-audit.mjs`「有问题的页面 0」（页表同步删三页）；`/tmp/etude-gw-check.mjs` **PASS 16 / FAIL 0**；功能点 **114**（FEAT 块 = 唯一 = 声明）。已原地更新公网站点（节点 `477037521035675`），线上核对：a-16 / a-17 / m-02 均 **404**；overview「24 页」1 处、a-16 0 处；layout 无 tasks 菜单；a-01/a-13/a-14/m-01 无任务残留；`data-flow.html` 无 `tasks/{taskId}/events`。
 
 ## 第 13 轮（2026-12-24）：待拍板 5 条按用户答案落实（D29–D33）
 
@@ -1097,7 +1097,7 @@ if (!Tako.hasRole('owner', 'deputy')) {
 - **Q9 → D33（验收编号统一）**：03 所有「验收」列的 R1–R6 改写成补充说明（不再出现 R 编号）；删 §13.2「原型侧验收编号（R 编号）」整节；§14.2 清空并写明「没有待拍板项」；§14.3 补记 Q5/Q6/Q8/Q9 的收口去向。
 - **待拍板清单**：5 条全答完，全部落成 D29–D33；临时文件 `待拍板.md` 按它自己的说明「回答完就删」已移入废纸篓（2026-12-24 00:49）。
 
-**验收**：`/tmp/tako-lead-audit.mjs`「有问题的页面 0」；`/tmp/tako-q3-check.mjs`（新写的入口交互脚本）**PASS 15 / FAIL 0**（A-13 编辑/删除、A-14 编辑成员、A-19 导出提示、P-03 编辑信息，均无 JS 报错）；功能点 **115**（FEAT 块 = 唯一 = 声明）；§12 P-03 = 8。
+**验收**：`/tmp/etude-lead-audit.mjs`「有问题的页面 0」；`/tmp/etude-q3-check.mjs`（新写的入口交互脚本）**PASS 15 / FAIL 0**（A-13 编辑/删除、A-14 编辑成员、A-19 导出提示、P-03 编辑信息，均无 JS 报错）；功能点 **115**（FEAT 块 = 唯一 = 声明）；§12 P-03 = 8。
 
 ## 第 14 轮（2026-12-24）：客户端 Agent 写文档退到第二版（裁定 D34）
 
@@ -1111,11 +1111,11 @@ if (!Tako.hasRole('owner', 'deputy')) {
   - §5.7 硬规则 3、FEAT-A-15-2 校验、FEAT-A-15-5 请求与失败提示、FEAT-A-15-6 失败与补偿、§11.1 `lockedBy`、§11.2 写锁状态机、§13 A3：改成「第一版写锁只由网页端成员领放（FEAT-A-15-5 / 6），`agent` 只是第二版预留枚举」；§12 CLIENT 行 5 → 2，合计 115 → 112。
   - §14.1：D8 / D9 / D22 改写，**新增 D34**；§14.3 补记。
 - **方案 01**：§4 两条规则（Agent 按块修改 / 同一文档同一时间只有一个写者）标第二版；§10 工具段改成「第一版 Agent 不读写线上项目里的在线文档，也不领放文档写锁」；§18 写块条目改成「读取不做、写块也退到第二版」。
-- **数据交互图**（16 条 → **15 条**，原 ⑮ 删除、原 ⑯ 顺移 ⑮）：去掉「桌面客户端 → 在线文档服务：写锁 + 文档块」交互与箭头；组件清单 / 读图要点里 `⑯`、`⑰` 旧编号一并改成 ⑮；已重跑 `/tmp/tako-impl/build-diagram.js` 并重渲 PNG 四件套（备份 `build-diagram.js.bak-d34`）。
+- **数据交互图**（16 条 → **15 条**，原 ⑮ 删除、原 ⑯ 顺移 ⑮）：去掉「桌面客户端 → 在线文档服务：写锁 + 文档块」交互与箭头；组件清单 / 读图要点里 `⑯`、`⑰` 旧编号一并改成 ⑮；已重跑 `/tmp/etude-impl/build-diagram.js` 并重渲 PNG 四件套（备份 `build-diagram.js.bak-d34`）。
 - **原型不动**：A-14 / A-15 的「Agent 写入中」徽标按用户「可以接受」保留（`mock.js` 的 `lockedBy: 'agent'` 就是枚举占位）。
 - **HANDOFF**：头部 115 → 112、D1–D33 → D1–D34；口径基线加「客户端 Agent 写文档」一行。
 
-**验收**：FEAT 块 = 唯一 = 声明 = §12 表内合计 = **112**；`#### FEAT-CLIENT-*` 只剩 1、2；§12 CLIENT = 2 个接口；数据交互图 15 行、无 `/api/client/documents`、无 ⑯/⑰ 残留；`/tmp/tako-lead-audit.mjs`「有问题的页面 0」、`/tmp/tako-gw-check.mjs` PASS 16 / FAIL 0。已 `./deploy.sh` 并原地更新公网站点（节点 `477037521035675`），线上 `data-flow.html` 核对：15 行、无 `/api/client/documents`、无 ⑯/⑰、有 D34。
+**验收**：FEAT 块 = 唯一 = 声明 = §12 表内合计 = **112**；`#### FEAT-CLIENT-*` 只剩 1、2；§12 CLIENT = 2 个接口；数据交互图 15 行、无 `/api/client/documents`、无 ⑯/⑰ 残留；`/tmp/etude-lead-audit.mjs`「有问题的页面 0」、`/tmp/etude-gw-check.mjs` PASS 16 / FAIL 0。已 `./deploy.sh` 并原地更新公网站点（节点 `477037521035675`），线上 `data-flow.html` 核对：15 行、无 `/api/client/documents`、无 ⑯/⑰、有 D34。
 
 ## 第 15 轮（2026-12-24）：按方案栈开始搭——竖切一「最小 IAM + 在线文档」代码落地
 
@@ -1123,7 +1123,7 @@ if (!Tako.hasRole('owner', 'deputy')) {
 
 **新增代码目录**（此前仓库只有 `docs/`、`prototype/`、`deploy.sh`；本轮不改原型、不改 01–04 文档、未发布公网）：
 
-- `db/init.sql`：7 张最小表（`tenant` / `member` / `project` / `project_member` / `document` / `doc_lock` / `doc_content`）+ 种子（E-1001 星云智造、E-1002 云帆科技；M-1001 陈立 owner、M-1002 沈静 deputy、M-1004 林知远、M-1005 苏婉青、M-1006 韩思成、M-1007 吴倩文已停用、M-2001 周明远；P-2001 官网改版 / P-2002 移动端改版 / P-2003 品牌升级；DOC-3001–3005；密码统一 `tako1234`）。
+- `db/init.sql`：7 张最小表（`tenant` / `member` / `project` / `project_member` / `document` / `doc_lock` / `doc_content`）+ 种子（E-1001 星云智造、E-1002 云帆科技；M-1001 陈立 owner、M-1002 沈静 deputy、M-1004 林知远、M-1005 苏婉青、M-1006 韩思成、M-1007 吴倩文已停用、M-2001 周明远；P-2001 官网改版 / P-2002 移动端改版 / P-2003 品牌升级；DOC-3001–3005；密码统一 `etude1234`）。
 - `server/`（Spring Boot 3.5.16 + sa-token 1.46.0，端口 8090，PostgreSQL 55432）：登录 / 退出、我的项目、项目文档、写锁（同人幂等 201、他人持锁 40901、只读 40302）、`POST /api/internal/doc-permissions`（服务间凭据 `X-Service-Credential`）、健康检查；错误体 `{error:{code,message,details}}`。
 - `doc-service/`（Node + Hocuspocus 4.11 + `@hocuspocus/extension-database` + pg，WS 1235 / health 1236）：`onAuthenticate` 回调网站 `doc-permissions`，只读角色 `connectionConfig.readOnly=true`；正文存 `doc_content`；`scripts/seed-docs.mjs` 给 5 份种子文档写初始 Yjs 正文。
 - `web/`（Vue 3 + vue-router + Vite 8 + Tiptap 3 + `@hocuspocus/provider` + yjs，端口 5174，`/api` 代理 8090）：登录（演示账号点击填入）、我的项目、项目文档、文档协作页（写锁按钮、3 秒轮询锁状态、只读提示、双标签页说明）；会话存 `sessionStorage` 以便同浏览器双标签页登录不同账号。
@@ -1131,8 +1131,8 @@ if (!Tako.hasRole('owner', 'deputy')) {
 
 **实测结论**：
 - 接口曲线（curl）全过：未登录 401、登录、我的项目统计（2/1/1/0）、项目详情、文档详情、领锁 / 幂等 / 冲突 / 放锁、`doc-permissions` 三种角色。
-- 协作核心脚本 `/tmp/tako-collab-test/test.mjs`（yjs + @hocuspocus/provider）：**PASS 9 / FAIL 0**——并发插入合并一致、只读成员写入被挡、断线重连正文仍在、无 token 被拒、跨企业成员被拒（注意该脚本会往 DOC-3001 写 `probe` 文本，跑完需清理并重跑种子）。
-- 浏览器端到端 `/tmp/tako-e2e.mjs`（headless Chrome 四标签页）：**PASS 28 / FAIL 0**——登录 / 项目 / 文档页、写锁互斥、实时同步、只读拦截、写锁交接、刷新持久化、只读成员、错误密码、退出登录、无控制台报错。
+- 协作核心脚本 `/tmp/etude-collab-test/test.mjs`（yjs + @hocuspocus/provider）：**PASS 9 / FAIL 0**——并发插入合并一致、只读成员写入被挡、断线重连正文仍在、无 token 被拒、跨企业成员被拒（注意该脚本会往 DOC-3001 写 `probe` 文本，跑完需清理并重跑种子）。
+- 浏览器端到端 `/tmp/etude-e2e.mjs`（headless Chrome 四标签页）：**PASS 28 / FAIL 0**——登录 / 项目 / 文档页、写锁互斥、实时同步、只读拦截、写锁交接、刷新持久化、只读成员、错误密码、退出登录、无控制台报错。
 - 前端 `npm run typecheck` 与 `npm run build` 通过。
 
 **踩坑记录**：
@@ -1149,8 +1149,8 @@ if (!Tako.hasRole('owner', 'deputy')) {
 **入库 git**（此前仓库不是 git 仓库）：`git init -b main`，新增 `.gitignore`（`node_modules/`、`server/target/`、`web/dist/`、`.deploy-site/`、`docs/reference/` 约 588MB 外部参考资料、`.DS_Store` 等）。基线提交 `32da0f5`「竖切一：最小 IAM + 在线文档」。本轮的 Markdown 功能另起一个提交。
 
 **体验修补（用户反馈）**：
-- 用户直接打开 `http://127.0.0.1:8090/` 得到 `{"error":{"code":"50000","message":"服务内部错误"}}`：网站是纯接口服务没有页面，`NoResourceFoundException` 落进了兜底 `Exception` 分支返回 500。修：`GlobalExceptionHandler` 单独处理 `NoResourceFoundException` → `404` + `40401 接口不存在`；新增 `HomeController` 把 `/` 302 到 `tako.frontend-url`（默认 `http://127.0.0.1:5174`），`application.yml` 加 `tako.frontend-url`。已重新打包、重启、验证（`/` 302、`/favicon.ico` 404 `40401`、`/api/health` 200、登录冒烟正常）。
-- 登录页预填默认账号：`LoginView.vue` 的 `account` / `password` 默认 `lin.zhiyuan` / `tako1234`，打开直接点「登 录」即可；演示账号列表仍可点选切换。
+- 用户直接打开 `http://127.0.0.1:8090/` 得到 `{"error":{"code":"50000","message":"服务内部错误"}}`：网站是纯接口服务没有页面，`NoResourceFoundException` 落进了兜底 `Exception` 分支返回 500。修：`GlobalExceptionHandler` 单独处理 `NoResourceFoundException` → `404` + `40401 接口不存在`；新增 `HomeController` 把 `/` 302 到 `etude.frontend-url`（默认 `http://127.0.0.1:5174`），`application.yml` 加 `etude.frontend-url`。已重新打包、重启、验证（`/` 302、`/favicon.ico` 404 `40401`、`/api/health` 200、登录冒烟正常）。
+- 登录页预填默认账号：`LoginView.vue` 的 `account` / `password` 默认 `lin.zhiyuan` / `etude1234`，打开直接点「登 录」即可；演示账号列表仍可点选切换。
 
 **Markdown 源码协同 + 模式切换**：
 - 依赖（`web/package.json`，精确版本）：`codemirror`、`@codemirror/state`、`@codemirror/view`、`@codemirror/commands`、`@codemirror/language`、`@codemirror/lang-markdown`、`@codemirror/autocomplete`、`@codemirror/search`、`y-codemirror.next 0.3.6`、`markdown-it 15.2.1`、`turndown 7.2.5`、`@tiptap/y-tiptap 3.3.3`；dev 加 `@types/markdown-it`、`@types/turndown`。
@@ -1159,7 +1159,7 @@ if (!Tako.hasRole('owner', 'deputy')) {
 - `web/src/views/DocView.vue`：状态栏（`.editor-bar`）右侧加「富文本 / Markdown 源码」分段切换（只有持锁人可用，非持锁人禁用）；Markdown 模式用 CodeMirror 6 + `yCollab(mdText, provider.awareness, { undoManager })` 绑定 `Y.Text('markdown')`，左侧源码、右侧 `markdown-it` 实时预览（监听 `Y.Text` 变化）；可编辑性用 Compartment（`EditorView.editable` / `EditorState.readOnly`）随写锁切换；隐藏的 Tiptap 编辑器用 `v-show` 保留（提供 schema 与同步）；侧栏加「编辑模式」一行；提示与验证步骤补 Markdown 说明。样式在 `web/src/style.css`（`.mode-switch`、`.md-editor`、`.md-pane`、`.md-preview` 等）。
 - **切换转换**：富文本 → Markdown：`editor.getHTML()` → turndown → 覆盖 `Y.Text('markdown')`；Markdown → 富文本：`markdown-it` 渲染 HTML → 造一个 `div` 塞进去 → `PMDOMParser.fromSchema(editor.schema).parse(div)` → `prosemirrorToYXmlFragment(pmDoc, ydoc.getXmlFragment('default'))` 写回。模式切换写入用独立 origin `CONVERT_ORIGIN`，避免被 Markdown 编辑器撤销栈回退。
 - **踩坑（真问题）**：一开始把「替换 `Y.XmlFragment`」和「`meta.set('mode','rich')`」放在同一个 `ydoc.transact` 里，结果刚写进去的新正文马上又变回旧的。原因：事务清理阶段先跑 meta 观察者，观察者同步调 `editor.setEditable(...)` 触发富文本绑定回写，此时富文本绑定还没把 Yjs 变化画到 ProseMirror，于是拿**旧的编辑器内容** `updateYFragment` 把新正文盖回去了。修法两处：① 替换 `Y.XmlFragment` 与改 `meta.mode` 拆成两个事务；② `meta.observe` 回调里用 `queueMicrotask` 延后到本次 Yjs 所有观察者（含富文本绑定）跑完再切视图。
-- **验收**：`npm run typecheck`、`npm run build` 通过；Markdown 端到端 `/tmp/tako-md-e2e.mjs`（headless Chrome 双标签页）**PASS 20 / FAIL 0**（富文本→源码、预览、第二标签页自动跟随且只读、源码实时同步、只读拦截、原始 HTML 转义不执行 onerror、写锁交接后 B 改源码、切回富文本含新标题/列表且 A 自动跟随、刷新持久化、无控制台报错）；原富文本端到端 `/tmp/tako-e2e.mjs` 回归 **PASS 28 / FAIL 0**；Markdown 并发测试 `/tmp/tako-collab-test/md-test.mjs`（两可写客户端并发写同一 `Y.Text`）**PASS 5 / FAIL 0**（收敛一致、两段都在、只读成员重连读到完整源码）。
+- **验收**：`npm run typecheck`、`npm run build` 通过；Markdown 端到端 `/tmp/etude-md-e2e.mjs`（headless Chrome 双标签页）**PASS 20 / FAIL 0**（富文本→源码、预览、第二标签页自动跟随且只读、源码实时同步、只读拦截、原始 HTML 转义不执行 onerror、写锁交接后 B 改源码、切回富文本含新标题/列表且 A 自动跟随、刷新持久化、无控制台报错）；原富文本端到端 `/tmp/etude-e2e.mjs` 回归 **PASS 28 / FAIL 0**；Markdown 并发测试 `/tmp/etude-collab-test/md-test.mjs`（两可写客户端并发写同一 `Y.Text`）**PASS 5 / FAIL 0**（收敛一致、两段都在、只读成员重连读到完整源码）。
 - 收尾：DOC-3001 清回种子正文并重启文档服务；README 补「富文本 ⇄ Markdown 源码」小节、验收与边界说明（双模式两字段互相覆盖、仅支持 StarterKit 用到的格式、模式由持锁人切换）。
 
 ## 第 17 轮（2026-12-24）：富文本编辑器加工具栏
@@ -1171,7 +1171,7 @@ if (!Tako.hasRole('owner', 'deputy')) {
 - 链接用 `window.prompt` 取地址，只接受 `http://`、`https://`、`mailto:`，否则在 `actionError` 横幅提示、不建链接；留空取消链接。
 - `web/src/style.css`：`.rich-toolbar`、`.tb-group`、`.tb-sep`、`.tb-btn`（含 `.active` / `:disabled` / `.tb-glyph`）样式。
 
-**验收**：`npm run typecheck`、`npm run build` 通过；富文本工具栏端到端 `/tmp/tako-toolbar-e2e.mjs`（headless Chrome）**PASS 21 / FAIL 0**：工具栏显示（18 个按钮）、未领锁禁用 / 领锁可用、加粗产生 `<strong>` 且按钮高亮、再点取消加粗、H2 生成二级标题、无序列表回车造两项并空项退回、斜体/下划线/删除线、非法 `javascript:` 链接被拦 + 合法 https 链接生成 `<a>`、代码块、清除格式 + 引用、分隔线、撤销/重做、切 Markdown 工具隐藏、切回富文本工具栏回来且格式正常、无 JS 异常。另用 headless 截图目视确认排版正常（工具栏在文档卡片顶部，窄宽度自动换行）。
+**验收**：`npm run typecheck`、`npm run build` 通过；富文本工具栏端到端 `/tmp/etude-toolbar-e2e.mjs`（headless Chrome）**PASS 21 / FAIL 0**：工具栏显示（18 个按钮）、未领锁禁用 / 领锁可用、加粗产生 `<strong>` 且按钮高亮、再点取消加粗、H2 生成二级标题、无序列表回车造两项并空项退回、斜体/下划线/删除线、非法 `javascript:` 链接被拦 + 合法 https 链接生成 `<a>`、代码块、清除格式 + 引用、分隔线、撤销/重做、切 Markdown 工具隐藏、切回富文本工具栏回来且格式正常、无 JS 异常。另用 headless 截图目视确认排版正常（工具栏在文档卡片顶部，窄宽度自动换行）。
 - 收尾：DOC-3001 清回种子正文并重启文档服务；README 补工具栏与验收说明。
 
 ## 第 18 轮（2026-12-24）：文档图片——内嵌存储（不另起文件服务）
@@ -1200,9 +1200,9 @@ if (!Tako.hasRole('owner', 'deputy')) {
 **验收**：
 - `npm run typecheck`、`npm run build` 通过；后端 `mvn package` 通过。
 - curl：201 上传 + 公开 GET 200 `image/png` 70 字节 `nosniff` + 字节一致；只读 403 `40302`；跨企业 404 `40402`；SVG 415 `40003`；5.5MB 413 `40002`；缺文件 400 `40004`；未知 ID 404 `40401`；未登录上传 401 `40101`。
-- 浏览器端到端 `/tmp/tako-image-e2e.mjs`（headless Chrome 三标签页）：**PASS 21 / FAIL 0**——「图片」按钮未领锁禁用 / 领锁可用；真实鼠标点击弹出文件选择（`Page.fileChooserOpened` 拦截 + `DOM.setFileInputFiles`）；上传后正文出现 `/api/files/F-…` 图片节点并加载、alt 是原文件名、无错误横幅；读图 200/`image/png`/`nosniff`；第二标签页（苏婉青）不刷新看到图片且按钮禁用；切 Markdown 源码含 `![tako-test.png](/api/files/F-…)`、预览加载、B 自动跟随；切回富文本图片节点还在、B 跟随；刷新后仍在且写锁还在；SVG 与 5.5MB 被前端拦下；只读成员（韩思成）能看到图、按钮禁用、绕过界面调上传接口得 403 `40302`；三标签页无 JS 异常。
-- 回归：`/tmp/tako-toolbar-e2e.mjs` 21/0、`/tmp/tako-md-e2e.mjs` 20/0、`/tmp/tako-e2e.mjs` 28/0。
-- 截图 `/tmp/tako-image.png` 目视：工具栏多出「图片」按钮、图片节点在正文里。
+- 浏览器端到端 `/tmp/etude-image-e2e.mjs`（headless Chrome 三标签页）：**PASS 21 / FAIL 0**——「图片」按钮未领锁禁用 / 领锁可用；真实鼠标点击弹出文件选择（`Page.fileChooserOpened` 拦截 + `DOM.setFileInputFiles`）；上传后正文出现 `/api/files/F-…` 图片节点并加载、alt 是原文件名、无错误横幅；读图 200/`image/png`/`nosniff`；第二标签页（苏婉青）不刷新看到图片且按钮禁用；切 Markdown 源码含 `![etude-test.png](/api/files/F-…)`、预览加载、B 自动跟随；切回富文本图片节点还在、B 跟随；刷新后仍在且写锁还在；SVG 与 5.5MB 被前端拦下；只读成员（韩思成）能看到图、按钮禁用、绕过界面调上传接口得 403 `40302`；三标签页无 JS 异常。
+- 回归：`/tmp/etude-toolbar-e2e.mjs` 21/0、`/tmp/etude-md-e2e.mjs` 20/0、`/tmp/etude-e2e.mjs` 28/0。
+- 截图 `/tmp/etude-image.png` 目视：工具栏多出「图片」按钮、图片节点在正文里。
 - 收尾：DOC-3001 清回种子（1467 字节，Yjs 编码随 clientID 略有差异）、删掉测试上传的 `file_object` 行、`doc_lock` 只剩用户自己在 DOC-3004 的锁；文档服务已重启。README 补「图片（内嵌存储）」小节、接口、错误码、验收与边界。
 
 **踩坑**：
@@ -1224,17 +1224,17 @@ if (!Tako.hasRole('owner', 'deputy')) {
 - 后端不动：`POST/DELETE .../locks` 与 `doc_lock` 表保留（第二版 Agent 写入 / 旧调用），详情接口照旧返回 `lock`，网页端不再用；DOC-3004 上旧的锁行没动（不再影响编辑）。`canWrite` 本来就在详情接口里，doc-service 的 `doc-permissions` 判 `canWrite` 也早已按角色，前端与 WS 层现在一致。
 - 未改 `docs/01–03` 方案 / 实施文档（里面仍写着「同一份文档同一时间只有一个写者」/ FEAT-A-15-5/6 写锁流程）——本轮只落代码与 README / HANDOFF，要不要回写方案等用户定。
 
-**验收**：`npm run typecheck`、`npm run build` 通过；新端到端脚本 `/tmp/tako-multi-e2e.mjs`（headless Chrome 三标签页：林知远=可写负责人、苏婉青=可写成员、韩思成=只读）：**PASS 24 / FAIL 0**——
+**验收**：`npm run typecheck`、`npm run build` 通过；新端到端脚本 `/tmp/etude-multi-e2e.mjs`（headless Chrome 三标签页：林知远=可写负责人、苏婉青=可写成员、韩思成=只读）：**PASS 24 / FAIL 0**——
 - 两个可写账号打开 DOC-3001 即可编辑（contenteditable=true），页面无「开始编辑 / 结束编辑」按钮、徽标「可编辑」、工具栏 19/19 可用、模式切换可用；侧栏在线协作者从 1 人变 2 人（林知远、苏婉青）。
 - 两人同时打字（各自在正文段落里 `Input.insertText`）→ 两边都出现两段文字（Yjs 合并）；B 用工具栏加粗 → A 实时看到 `<strong>B粗体</strong>`。
 - A 点「图片」上传测试 PNG（真实鼠标点击 + `Page.fileChooserOpened`）→ A 插入 `/api/files/F-…` 且加载、B 实时看到。
-- A 切「Markdown 源码」→ B 自动跟随且 `contenteditable=true`（以前只读）；源码含并发文字与 `![tako-test.png](/api/files/F-…)`；B 在源码里打字 A 实时看到；**B 切回「富文本」** → A 自动跟随、B 写的源码进富文本、图片节点还在。
+- A 切「Markdown 源码」→ B 自动跟随且 `contenteditable=true`（以前只读）；源码含并发文字与 `![etude-test.png](/api/files/F-…)`；B 在源码里打字 A 实时看到；**B 切回「富文本」** → A 自动跟随、B 写的源码进富文本、图片节点还在。
 - 再切 Markdown，两人同时改源码 → 两边收敛（两段都在）；A 切回富文本 → B 跟随且两段都在。
 - 只读成员韩思成：徽标「只读」、不可编辑、工具栏与模式切换全禁用、能看到别人修改；绕过界面直接调上传接口 403 `40302`。
 - B 刷新后仍可编辑，两人文字与图片都在；三个标签页无 JS 异常 / console.error。
 
 **踩坑（都是测试脚本的，不是产品缺陷）**：
-- 旧写锁流程的端到端脚本（`/tmp/tako-e2e.mjs` / `md` / `toolbar` / `image`）按「点开始编辑领写锁」写的，现在没有那个按钮，已不适用（保留作历史）。
+- 旧写锁流程的端到端脚本（`/tmp/etude-e2e.mjs` / `md` / `toolbar` / `image`）按「点开始编辑领写锁」写的，现在没有那个按钮，已不适用（保留作历史）。
 - 测试里点正文 y+30 会落进 H1 标题里，导致并发文字插进标题、还把 B 的「【B同时写】」岔开成不连续串；改成点正文第一段 `<p>` 中间。
 - 加粗测试一开始「点工具栏加粗 → 又点编辑器定位 → 打字」，点击编辑器会清掉 toggle 状态 → 改成先定位光标、再点加粗、直接 `Input.insertText`。
 - 正文里有图片后，ProseMirror 会多渲染一个 `<img class="ProseMirror-separator" alt="">`（空段落占位），测试选择器 `querySelector('.tiptap img')` 会选中它（naturalWidth=0）；改成 `img[src^="/api/files/"]`。
@@ -1251,7 +1251,7 @@ if (!Tako.hasRole('owner', 'deputy')) {
 - 只读角色：`canEdit=false` 直接放行（不会上传/插入）；前端类型/5MB 校验与工具栏选文件一致；失败仍写 `actionError` 横幅。
 - 编辑提示文案补一句「也可以直接粘贴截图 / 图片（自动上传并插入）」。
 
-**验收**：`npm run typecheck`、`npm run build` 通过；新脚本 `/tmp/tako-paste-e2e.mjs`（headless Chrome 三标签页）：**PASS 13 / FAIL 0**——
+**验收**：`npm run typecheck`、`npm run build` 通过；新脚本 `/tmp/etude-paste-e2e.mjs`（headless Chrome 三标签页）：**PASS 13 / FAIL 0**——
 - 富文本里在段落中合成 `ClipboardEvent('paste', { clipboardData: DataTransfer+File png })`：事件被 `preventDefault` 接住；上传后正文出现 `/api/files/F-…` 图片节点且 naturalWidth>0，alt 是原文件名；`GET` 该地址 200 `image/png` 70 字节；第二标签页（苏婉青）实时看到。
 - 粘贴普通文字（`text/plain`）：文字照常粘进正文（我们的 handler 返回 false，由 ProseMirror 处理）。
 - 切 Markdown 源码 → 在 `.cm-content` 合成粘贴图片 → 源码出现 `![md-shot.png](/api/files/F-…)`、右侧预览两张图都加载、B 的源码同步；切回富文本两个图片节点都在（alt：md-shot.png / paste-shot.png）。
@@ -1270,14 +1270,14 @@ if (!Tako.hasRole('owner', 'deputy')) {
 - 文档页 `<main class="container container-wide">`；`style.css` 新增 `.container-wide { max-width: min(1760px, 96vw); }`（其它页面 `.container` 仍 1120px）。侧栏仍 280px，编辑卡片在 1920 视口下 1418px。
 - 高度放大：`.doc-editor .tiptap` 从 `min-height: 440px` → `max(480px, 62vh)`；`.md-cm-host` / `.md-preview` 从 `height: 520px` → `clamp(520px, 66vh, 920px)`。
 - Markdown 分栏从等宽 grid 改成 `grid-template-columns: minmax(0, var(--md-split, 50%)) 10px minmax(0, 1fr)`：中间插入 `.md-splitter`（`role=separator`，`cursor: col-resize`，`touch-action: none`，带中缝小竖条 + hover 高亮）；删掉 `.md-pane + .md-pane` 的左边框（改由 separator 两侧边框）。
-- 拖动逻辑（`DocView.vue`）：`mdSplit` ref 初始从 `localStorage['tako_md_split']` 读（20–80 之间有效，否则 50）；`startMdSplit(event)` 在 `pointerdown` 记录 `.md-editor` 的 rect，`window` 上监听 `pointermove` 算百分比（`Math.min(80, Math.max(20, Math.round(pct)))`）、`pointerup` / `pointercancel` 结束时写回 localStorage；拖动中给 `.md-editor` 加 `md-resizing`（`user-select: none; cursor: col-resize`）避免选中文字；每次移动调 `cmView?.requestMeasure()` 让 CodeMirror 重排。双击分隔线 `resetMdSplit` 回到 50%。拖动比例是本地偏好（localStorage），不写进 Yjs 文档。
+- 拖动逻辑（`DocView.vue`）：`mdSplit` ref 初始从 `localStorage['etude_md_split']` 读（20–80 之间有效，否则 50）；`startMdSplit(event)` 在 `pointerdown` 记录 `.md-editor` 的 rect，`window` 上监听 `pointermove` 算百分比（`Math.min(80, Math.max(20, Math.round(pct)))`）、`pointerup` / `pointercancel` 结束时写回 localStorage；拖动中给 `.md-editor` 加 `md-resizing`（`user-select: none; cursor: col-resize`）避免选中文字；每次移动调 `cmView?.requestMeasure()` 让 CodeMirror 重排。双击分隔线 `resetMdSplit` 回到 50%。拖动比例是本地偏好（localStorage），不写进 Yjs 文档。
 
-**验收**：`npm run typecheck`、`npm run build` 通过；新脚本 `/tmp/tako-layout-e2e.mjs`（headless Chrome 1920×1080）：**PASS 17 / FAIL 0**——
+**验收**：`npm run typecheck`、`npm run build` 通过；新脚本 `/tmp/etude-layout-e2e.mjs`（headless Chrome 1920×1080）：**PASS 17 / FAIL 0**——
 - 主容器 1760px（class 含 `container-wide`）、编辑卡片 1418px、侧栏 280px、富文本编辑区高 616px（原 440）。
 - Markdown 初始等宽 ratio 0.5（左 708 / 右 698）、`.md-cm-host` 与 `.md-preview` 高 655px、分隔线宽 10px。
 - CDP 真实鼠标拖动：右拖 240px 左栏 708→949（ratio 0.67）、拖动中无选区、localStorage 写入 67；拖过头夹在 0.80、往左拖过头夹在 0.20；双击恢复 0.50（stored=50）；拖到 0.65 后刷新页面仍是 0.65（Markdown 模式也还在）。
 - 拖动后在 Markdown 源码里输入文字成功、预览仍正常渲染（高 ≥ 600）、切回富文本正常、无 JS 异常 / console.error。
-- 宽屏截图 `/tmp/tako-layout.png` 目视确认：两栏明显变大、中间分隔线可见。
+- 宽屏截图 `/tmp/etude-layout.png` 目视确认：两栏明显变大、中间分隔线可见。
 - 收尾：DOC-3001 清回种子正文、文档服务重启（截图脚本连过一次，Yjs 重编码，内容仍是种子）。README「富文本 ⇄ Markdown」补布局说明、验收补布局条目；HANDOFF 记本轮。
 
 ## 第 22 轮（2026-12-24）：文档与原型按当前代码同步（已完成部分以代码为准）
@@ -1292,7 +1292,7 @@ if (!Tako.hasRole('owner', 'deputy')) {
   - §2.3 错误码新增 `40002`（413 图片超 5MB）、`40003`（415 类型不支持）、`40004`（400 空文件）；§1.3 权限矩阵「项目、文档」行改为成员按角色（负责人 / 成员可编辑、只读只读），成员看不到控制台管理页，在线文档（A-15）按项目角色访问参加的项目；§3 资源总表加 `GET /api/files`（不校验登录）；§4 服务边界把在线文档（元信息、写锁、图片）归网站，正文存储 / 协作合并 / 连接鉴权归文档服务。
   - §5.7 硬规则三条 → 四条（第 3 条「编辑权与写锁」、第 4 条「图片」）；FEAT-A-15-1 响应示例 `lockedBy:null` / `agentBlocks:0`；FEAT-A-15-2 改名「打开文档页（文档元信息与可编辑徽标）」（`myRole` / `canWrite`、`lock` 照旧返回但不据此禁编辑）；FEAT-A-15-3 改名「右栏『协作状态』与在线协作者」（awareness，不再显示写锁持有者）；FEAT-A-15-4 编辑区按 `canWrite`、三字段 `default`/`markdown`/`meta.mode`、只读连接置只读；FEAT-A-15-5 / 6 标「保留接口，网页端不再使用」；FEAT-A-15-7 标「第二版，第一版不实现」；FEAT-A-15-8 补 `X-Service-Credential` 头、`role` 与非成员 40301、每次连接实时判定不缓存；**新增 FEAT-A-15-10 富文本工具栏与 Markdown 源码协同（工具栏 19 个按钮）、FEAT-A-15-11 上传文档图片、FEAT-A-15-12 读取文档图片**。
   - A-15 由 9 → **12** 个功能点、总数 112 → **115**；§11.1 实体表补 `doc_lock` / `doc_content` / `file_object` 三行；§11.2 写锁状态机补「网页端不再领放写锁」；§13 A3 用例改为并发合并 + 只读只读；§7.2 第二版说明与 §14.1 的 D8 / D9 / D34 改口径、**新增 D35「网页端编辑权与写锁」**、§14.3 补记。
-- **`docs/04-数据交互图`（经 `/tmp/tako-impl/build-diagram.js` 重生成 `.svg/.md/.html`，Chrome 重渲 `.png`，四件套一致）**：PostgreSQL 说明改「图片 · 写锁 · 额度 · 日志」；④ 接口补 `POST .../images` 与 `GET /api/files/{fileId}`；⑪ 数据改「协同编辑（可写成员不互斥；在线协作者 awareness）」；⑫ 业务表加正文、图片对象；⑮ 接口说明改「实时判定，不缓存」；组件清单同步；交互仍 15 条、组件 18 个。
+- **`docs/04-数据交互图`（经 `/tmp/etude-impl/build-diagram.js` 重生成 `.svg/.md/.html`，Chrome 重渲 `.png`，四件套一致）**：PostgreSQL 说明改「图片 · 写锁 · 额度 · 日志」；④ 接口补 `POST .../images` 与 `GET /api/files/{fileId}`；⑪ 数据改「协同编辑（可写成员不互斥；在线协作者 awareness）」；⑫ 业务表加正文、图片对象；⑮ 接口说明改「实时判定，不缓存」；组件清单同步；交互仍 15 条、组件 18 个。
 - **原型**：
   - `admin/a-15-document.html` **整页重写为已实现版**：权限为企业 owner / deputy（管理员）或项目成员（负责人 / 成员可写、只读只读、非成员无权限、平台身份不进）；页头返回项目 / 全部文档、标题 + 类型徽标 + 可编辑 / 只读徽标、编号 · 所属项目 · 我的角色 · 最近编辑；协作通道状态栏 + 「富文本 / Markdown 源码」分段切换；富文本 **19 个按钮**工具栏 + 隐藏 file input + `contenteditable` 编辑区；Markdown 模式左源码 `<textarea>` + 中间可拖分隔线（20%–80%，双击恢复 50%）+ 右实时预览；工具栏「图片」与富文本 / Markdown 源码粘贴读本机图片（PNG / JPEG / GIF / WebP ≤ 5MB，data URL 即时预览、不上传）；右栏「协作状态」（编辑模式 / 协作通道 / 我的角色 / 我的权限 / 在线 N 人 + 名字圆点 / 可编辑 N 人 · 只读 N 人）+「怎么验证多人编辑」5 步。**去掉**写锁按钮、写锁状态卡、「正在编辑的人」卡、Agent 写入块卡、「保存（演示）」与导出按钮。
   - `admin/a-15-documents.html`、`admin/a-14-project-detail.html`：页头 / 卡片副标题文案改为「可写成员可多人同时协作编辑，不领放写锁（写锁接口保留给第二版 Agent 写入和旧调用）」；列表列仍保留（对应代码 `ProjectDocsView` 与接口的 `lockedBy` / `agentBlocks`）。
@@ -1303,10 +1303,10 @@ if (!Tako.hasRole('owner', 'deputy')) {
 **验收**
 
 - 功能点计数：FEAT 块 **115** = 唯一 **115** = 文中声明 **115** = §12 表内求和 **115**。
-- `/tmp/tako-lead-audit.mjs`：**有问题的页面 0**（含 `a-15-document.html`，1280 宽无横向溢出、无 JS 报错）。
-- `/tmp/tako-gw-check.mjs`：**PASS 16 / FAIL 0**。
-- 新脚本 `/tmp/tako-a15-doc-check.mjs`（headless Chrome，CDP 真实点击 / 拖动 / 合成粘贴事件）：**PASS 31 / FAIL 0**——页头徽标可编辑、工具栏 19 按钮、无开始 / 结束编辑与保存按钮、无写锁 / 正在编辑的人 / Agent 块卡片、可写横幅、在线协作者 2 人、1280 无溢出；工具栏加粗产生 `<b>`；切 Markdown 工具栏隐藏、源码含 `## 一、背景与目标`、预览 2 个 h2、无溢出；拖分隔线比例变大且夹在 80%、双击恢复 50%；Markdown 源码粘贴 PNG 插入 `![md-shot.png](data:image/png…)` 且预览加载、切回富文本图片节点仍在；富文本粘贴 PNG 插入节点；只读成员（韩思成 M-1006）徽标只读、`contenteditable=false`、19 按钮全禁用、模式切换禁用、横幅 / 权限只读、无溢出；平台身份无权限；全程无 JS 异常 / console.error。
-- 截图目视（`/tmp/tako-a15-doc.png`、`/tmp/tako-a15-doc-md.png`、`/tmp/tako-a15-doc-ro.png`、`/tmp/tako-a15-docs.png`、`/tmp/tako-a14-docs.png`）：富文本 / Markdown 分栏 / 只读三态、列表与 A-14 文档标签排版正常。
+- `/tmp/etude-lead-audit.mjs`：**有问题的页面 0**（含 `a-15-document.html`，1280 宽无横向溢出、无 JS 报错）。
+- `/tmp/etude-gw-check.mjs`：**PASS 16 / FAIL 0**。
+- 新脚本 `/tmp/etude-a15-doc-check.mjs`（headless Chrome，CDP 真实点击 / 拖动 / 合成粘贴事件）：**PASS 31 / FAIL 0**——页头徽标可编辑、工具栏 19 按钮、无开始 / 结束编辑与保存按钮、无写锁 / 正在编辑的人 / Agent 块卡片、可写横幅、在线协作者 2 人、1280 无溢出；工具栏加粗产生 `<b>`；切 Markdown 工具栏隐藏、源码含 `## 一、背景与目标`、预览 2 个 h2、无溢出；拖分隔线比例变大且夹在 80%、双击恢复 50%；Markdown 源码粘贴 PNG 插入 `![md-shot.png](data:image/png…)` 且预览加载、切回富文本图片节点仍在；富文本粘贴 PNG 插入节点；只读成员（韩思成 M-1006）徽标只读、`contenteditable=false`、19 按钮全禁用、模式切换禁用、横幅 / 权限只读、无溢出；平台身份无权限；全程无 JS 异常 / console.error。
+- 截图目视（`/tmp/etude-a15-doc.png`、`/tmp/etude-a15-doc-md.png`、`/tmp/etude-a15-doc-ro.png`、`/tmp/etude-a15-docs.png`、`/tmp/etude-a14-docs.png`）：富文本 / Markdown 分栏 / 只读三态、列表与 A-14 文档标签排版正常。
 
 **未做 / 遗留**
 
@@ -1331,10 +1331,10 @@ if (!Tako.hasRole('owner', 'deputy')) {
 
 **验证**
 - 功能点计数：FEAT 块 **120** = 唯一 **120** = 声明 **120** = §12 表求和 **120**；A-08 块数 **12**。
-- `/tmp/tako-lead-audit.mjs`：**有问题的页面 0**（首轮曾抓到 A-08 尾部多一个 `)` 的 SyntaxError，已修复合并事件委托后复跑通过）。
-- 新脚本 `/tmp/tako-a08-keys-check.mjs`（headless Chrome CDP）：**PASS 29 / FAIL 0**——本企业 3 把掩码展示、E-1002 密钥不出现；空表单校验拦截；新增 Gemini 受限模型后模型列表只多出白名单内那个、关闭弹窗后内存与整个 DOM 无 `value` 明文属性与明文串；编辑不换 Key 保留掩码、换 Key 更新掩码且无明文残留；停用/启用联动模型列表增减；可见范围空名单拦截与选 D-1001 生效；删除二次确认与模型恢复；切 localStorage 会话到 E-1002 只看到自己的 Key 与 `deepseek-chat`；member 无权限；P-03 按企业过滤无溢出；全程无 JS 异常/console.error。
-- `/tmp/tako-gw-check.mjs`：**PASS 15 / FAIL 1**。唯一 FAIL 为脚本第 108 行写死了旧假厂商名 `深言智能 && 长空科技 && 海芯 AI`（原型已按真实厂商改名，属旧脚本预期过期）；其余 15 项（含 A-08 额度/限流原交互、A-19「1.83 亿」概览、P-03 映射/对账/无溢出）全部 PASS。
-- 截图目视：`/tmp/tako-a08-keys.png`（A-08 密钥卡与模型卡）、`/tmp/tako-a08-key-modal.png`（添加密钥弹窗），排版与对齐正常。
+- `/tmp/etude-lead-audit.mjs`：**有问题的页面 0**（首轮曾抓到 A-08 尾部多一个 `)` 的 SyntaxError，已修复合并事件委托后复跑通过）。
+- 新脚本 `/tmp/etude-a08-keys-check.mjs`（headless Chrome CDP）：**PASS 29 / FAIL 0**——本企业 3 把掩码展示、E-1002 密钥不出现；空表单校验拦截；新增 Gemini 受限模型后模型列表只多出白名单内那个、关闭弹窗后内存与整个 DOM 无 `value` 明文属性与明文串；编辑不换 Key 保留掩码、换 Key 更新掩码且无明文残留；停用/启用联动模型列表增减；可见范围空名单拦截与选 D-1001 生效；删除二次确认与模型恢复；切 localStorage 会话到 E-1002 只看到自己的 Key 与 `deepseek-chat`；member 无权限；P-03 按企业过滤无溢出；全程无 JS 异常/console.error。
+- `/tmp/etude-gw-check.mjs`：**PASS 15 / FAIL 1**。唯一 FAIL 为脚本第 108 行写死了旧假厂商名 `深言智能 && 长空科技 && 海芯 AI`（原型已按真实厂商改名，属旧脚本预期过期）；其余 15 项（含 A-08 额度/限流原交互、A-19「1.83 亿」概览、P-03 映射/对账/无溢出）全部 PASS。
+- 截图目视：`/tmp/etude-a08-keys.png`（A-08 密钥卡与模型卡）、`/tmp/etude-a08-key-modal.png`（添加密钥弹窗），排版与对齐正常。
 - 已跑 `./deploy.sh` 同步本地 `.deploy-site/`（不入 git）。**未提交 git、未发布公网站点**；后端 `server/` 与前端 `web/` 未改动。
 
 **下一步（待用户确认原型后）**

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"sync"
 
-	"tako-j/mock-mall/internal/jsonfile"
+	"etude/mock-mall/internal/jsonfile"
 )
 
 type Store struct {

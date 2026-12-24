@@ -8,8 +8,8 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	mallv1 "tako-j/mock-mall/gen/mall/v1"
-	"tako-j/mock-mall/internal/grpcx"
+	mallv1 "etude/mock-mall/gen/mall/v1"
+	"etude/mock-mall/internal/grpcx"
 )
 
 type grpcServer struct {

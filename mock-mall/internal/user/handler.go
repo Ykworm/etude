@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"tako-j/mock-mall/internal/httpx"
+	"etude/mock-mall/internal/httpx"
 )
 
 func NewHandler(store *Store) http.Handler {

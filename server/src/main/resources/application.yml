@@ -3,15 +3,15 @@ server:
 
 spring:
   application:
-    name: tako-server
+    name: etude-server
   # 本地开发凭据从仓库根目录 .env 读（`.env` 不入库，模板见根目录 `.env.example`）。
   # 支持在 server/ 或仓库根目录下启动；文件是 properties 格式（KEY=value），不是 bash export 语法。
   config:
     import: optional:file:./.env[.properties],optional:file:../.env[.properties]
   datasource:
-    url: jdbc:postgresql://127.0.0.1:55432/tako
-    username: tako
-    password: tako
+    url: jdbc:postgresql://127.0.0.1:55432/etude
+    username: etude
+    password: etude
     hikari:
       maximum-pool-size: 5
   jackson:
@@ -24,7 +24,7 @@ spring:
 
 mybatis-plus:
   mapper-locations: classpath*:/mapper/**/*.xml
-  type-aliases-package: com.tako.server.entity
+  type-aliases-package: com.etude.server.entity
   configuration:
     map-underscore-to-camel-case: true
     log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
@@ -47,19 +47,26 @@ sa-token:
   is-print: false
   is-log: false
 
-tako:
+etude:
   # 浏览器直接打开网站根路径（http://127.0.0.1:8090/）时跳到前端开发服务器
   frontend-url: http://127.0.0.1:5174
+  # 火山引擎 APMPlus（OpenTelemetry OTLP/gRPC）：AppKey 为空时整体 noop，本地开发无需填写
+  apm:
+    app-key: ${ETUDE_APMPLUS_APP_KEY:}
+    endpoint: ${ETUDE_APMPLUS_ENDPOINT:apmplus-cn-beijing.volces.com:4317}
+    service-name: ${ETUDE_APM_SERVICE_NAME:etude-server}
+    sample-ratio: ${ETUDE_APM_SAMPLE_RATIO:1.0}
+    capture-content: ${OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT:NO_CONTENT}
   internal:
     # 在线文档服务 ↔ 网站 的服务间凭据（只存在服务端；仅开发用）
-    service-credential: tako-internal-dev-7f3a9c2e
+    service-credential: etude-internal-dev-7f3a9c2e
   # 模型网关（Bifrost）管理接口：凭据只存在服务端，不下发客户端、不写日志
   gateway:
-    base-url: ${TAKO_GATEWAY_URL:http://127.0.0.1:8080}
-    public-url: ${TAKO_GATEWAY_PUBLIC_URL:}
-    api-key: ${TAKO_GATEWAY_API_KEY:}
-    setup-token: ${TAKO_GATEWAY_SETUP_TOKEN:}
-    admin-user: ${TAKO_GATEWAY_ADMIN_USER:}
-    admin-password: ${TAKO_GATEWAY_ADMIN_PASSWORD:}
+    base-url: ${ETUDE_GATEWAY_URL:http://127.0.0.1:8080}
+    public-url: ${ETUDE_GATEWAY_PUBLIC_URL:}
+    api-key: ${ETUDE_GATEWAY_API_KEY:}
+    setup-token: ${ETUDE_GATEWAY_SETUP_TOKEN:}
+    admin-user: ${ETUDE_GATEWAY_ADMIN_USER:}
+    admin-password: ${ETUDE_GATEWAY_ADMIN_PASSWORD:}
     connect-timeout-ms: 2000
     read-timeout-ms: 5000

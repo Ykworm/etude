@@ -1,10 +1,10 @@
 /* =============================================================
-   Tako-j 原型 · 布局与菜单
+   Etude 原型 · 布局与菜单
    -------------------------------------------------------------
    职责：
-   1. 会话管理：localStorage 'tako.session'，字段 role / userId / enterpriseId / name。
+   1. 会话管理：localStorage 'etude.session'，字段 role / userId / enterpriseId / name。
       没有会话时默认身份是 owner（主管理员）。
-   2. 菜单只定义在这一处（window.TAKO_MENU）：分组 → 页面，
+   2. 菜单只定义在这一处（window.ETUDE_MENU）：分组 → 页面，
       每个页面带编号 code、标题 title、文件路径 file、可见身份 roles。
    3. 画出左侧导航、顶栏、面包屑，并高亮当前页（按 body[data-page] 查编号）。
    4. 身份切换：下拉里四种身份随时切，切换后按新身份重画菜单并刷新页面。
@@ -20,7 +20,7 @@
   /* ---------------- 菜单定义（只维护这一处） ----------------
      分组 roles：该组哪些身份可见；页面 item 也可单独写 roles 覆盖。 */
   var OWNER_DEPUTY = ['owner', 'deputy'];
-  window.TAKO_MENU = [
+  window.ETUDE_MENU = [
     { key: 'platform', label: '平台后台', roles: ['platform'], items: [
       { code: 'P-01', title: '企业列表', file: 'platform/p-01-enterprises.html' },
       { code: 'P-02', title: '开通企业', file: 'platform/p-02-new-enterprise.html' },
@@ -65,10 +65,10 @@
 
   /* 身份的展示名（顶栏切换器、面包屑用） */
   var ROLE_LABELS = { platform: '平台运营', owner: '主管理员', deputy: '副管理员', member: '普通成员' };
-  window.TAKO_ROLES = ROLE_LABELS;
+  window.ETUDE_ROLES = ROLE_LABELS;
 
   /* ---------------- 会话 ---------------- */
-  var SESSION_KEY = 'tako.session';
+  var SESSION_KEY = 'etude.session';
 
   function getSession() {
     try {
@@ -87,15 +87,15 @@
     localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   }
 
-  window.TakoSession = {
+  window.EtudeSession = {
     get: getSession,
     set: setSession,
     clear: function () { localStorage.removeItem(SESSION_KEY); },
     roleLabel: function () { return ROLE_LABELS[getSession().role] || getSession().role; }
   };
 
-  // 供 app.js 的 Tako.go 复用同一套「原型根目录」识别
-  window.TakoLayout = { rootPrefix: rootPrefix };
+  // 供 app.js 的 Etude.go 复用同一套「原型根目录」识别
+  window.EtudeLayout = { rootPrefix: rootPrefix };
 
   /* ---------------- 工具 ---------------- */
   function esc(s) {
@@ -140,7 +140,7 @@
 
   // 在菜单里按编号找页面，返回 { item, group }
   function findPage(code) {
-    var groups = window.TAKO_MENU;
+    var groups = window.ETUDE_MENU;
     for (var i = 0; i < groups.length; i++) {
       var g = groups[i];
       for (var j = 0; j < g.items.length; j++) {
@@ -151,7 +151,7 @@
   }
 
   function visibleGroups(role) {
-    return window.TAKO_MENU.filter(function (g) {
+    return window.ETUDE_MENU.filter(function (g) {
       if (g.roles && g.roles.indexOf(role) === -1) return false;
       var items = g.items.filter(function (it) { return !it.roles || it.roles.indexOf(role) !== -1; });
       return items.length > 0;
@@ -184,7 +184,7 @@
       html += '</div></div>';
     });
     html += '</nav>';
-    html += '<div class="nav-foot">Tako-j 原型 v0.1<br>数据为演示假数据，操作不保存</div>';
+    html += '<div class="nav-foot">Etude 原型 v0.1<br>数据为演示假数据，操作不保存</div>';
     container.innerHTML = html;
 
     // 分组折叠
@@ -218,7 +218,7 @@
 
     var html = '';
     html += '<button class="nav-toggle" id="nav-toggle" aria-label="菜单" title="菜单">' + ICONS.menu + '</button>';
-    html += '<div class="brand"><div class="brand-mark">T</div><div><div class="brand-name">Tako-j</div></div><div class="brand-sub">' + (session.role === 'platform' ? '平台后台' : '企业控制台') + '</div></div>';
+    html += '<div class="brand"><div class="brand-mark">T</div><div><div class="brand-name">Etude</div></div><div class="brand-sub">' + (session.role === 'platform' ? '平台后台' : '企业控制台') + '</div></div>';
     html += '<div class="topbar-right">';
     html += '<div class="ent-chip">' + entDot + '<span>' + esc(entName) + '</span></div>';
 
@@ -273,7 +273,7 @@
     });
     udd.addEventListener('click', function (e) {
       if (!e.target.closest('#logout-btn')) return;
-      window.TakoSession.clear();
+      window.EtudeSession.clear();
       location.href = rootPrefix() + 'login.html';
     });
 
@@ -292,7 +292,7 @@
   };
 
   function findGroup(key) {
-    var groups = window.TAKO_MENU;
+    var groups = window.ETUDE_MENU;
     for (var i = 0; i < groups.length; i++) if (groups[i].key === key) return groups[i];
     return null;
   }
@@ -447,12 +447,12 @@
 
     // 切换身份后的提示（?identity=xxx）
     var switched = location.search.match(/[?&]identity=(\w+)/);
-    if (switched && window.Tako && window.Tako.toast) {
-      window.Tako.toast('当前身份：' + (ROLE_LABELS[switched[1]] || switched[1]), 'info');
+    if (switched && window.Etude && window.Etude.toast) {
+      window.Etude.toast('当前身份：' + (ROLE_LABELS[switched[1]] || switched[1]), 'info');
     }
     document.body.setAttribute('data-role', session.role);
     // 通知页面当前会话就绪
-    document.dispatchEvent(new CustomEvent('tako:ready', { detail: { session: session } }));
+    document.dispatchEvent(new CustomEvent('etude:ready', { detail: { session: session } }));
     // 页面渲染完再补「相关页面」，放在内容区外面，页面重画时不会被覆盖
     setTimeout(function () { renderRelated(session); }, 0);
   }

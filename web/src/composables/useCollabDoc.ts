@@ -1,6 +1,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { HocuspocusProvider } from '@hocuspocus/provider'
 import * as Y from 'yjs'
+import { appendTraceparent } from '../trace'
 
 export type EditMode = 'rich' | 'markdown'
 export type OnlineUser = { name: string; color: string }
@@ -33,7 +34,8 @@ export function useCollabDoc(
   const meta = ydoc.getMap<EditMode>('meta')
 
   const provider = new HocuspocusProvider({
-    url: collabUrl,
+    // 保守方案：浏览器只透传 traceparent，doc-service 以它为父上下文串起鉴权与权限回调
+    url: appendTraceparent(collabUrl),
     name: docId,
     document: ydoc,
     token,

@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	"tako-j/mock-mall/internal/clock"
-	"tako-j/mock-mall/internal/jsonfile"
+	"etude/mock-mall/internal/clock"
+	"etude/mock-mall/internal/jsonfile"
 )
 
 const (

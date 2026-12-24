@@ -14,7 +14,7 @@ const route = useRoute()
 const router = useRouter()
 // 演示环境：默认预填林知远（负责人，可编辑）；点下面其他演示账号可一键切换
 const account = ref('lin.zhiyuan')
-const password = ref('tako1234')
+const password = ref('etude1234')
 const error = ref('')
 const submitting = ref(false)
 const authorizing = ref(false)
@@ -51,7 +51,7 @@ function queryString(key: string): string | null {
 
 function fill(acc: string) {
   account.value = acc
-  password.value = 'tako1234'
+  password.value = 'etude1234'
   error.value = ''
 }
 
@@ -116,8 +116,8 @@ function cancelAuthorize() {
       <div class="login-head">
         <div class="brand-mark large">T</div>
         <div>
-          <h1>Tako-j {{ clientAuth ? '客户端登录授权' : '企业控制台' }}</h1>
-          <p v-if="clientAuth">DSH 客户端请求登录你的 tako-j 账号，确认后浏览器会跳回本机客户端</p>
+          <h1>Etude {{ clientAuth ? '客户端登录授权' : '企业控制台' }}</h1>
+          <p v-if="clientAuth">DSH 客户端请求登录你的 etude 账号，确认后浏览器会跳回本机客户端</p>
           <p v-else>员工 AI 工作搭子 · 第一版最小竖切（IAM 最小 + 在线文档）</p>
         </div>
       </div>
@@ -175,7 +175,7 @@ function cancelAuthorize() {
               v-model="password"
               class="input"
               type="password"
-              placeholder="演示密码 tako1234"
+              placeholder="演示密码 etude1234"
               autocomplete="current-password"
             />
           </label>
@@ -187,7 +187,7 @@ function cancelAuthorize() {
 
         <div class="demo-box">
           <div class="demo-title">
-            已预填默认账号，直接点「登 录」即可；要换人点下面的演示账号（密码都是 <code>tako1234</code>）
+            已预填默认账号，直接点「登 录」即可；要换人点下面的演示账号（密码都是 <code>etude1234</code>）
           </div>
           <ul class="demo-list">
             <li v-for="d in demoAccounts" :key="d.account" @click="fill(d.account)">

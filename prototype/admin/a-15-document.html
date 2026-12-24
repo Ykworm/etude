@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>文档 · Tako-j 企业控制台</title>
+<title>文档 · Etude 企业控制台</title>
 <link rel="stylesheet" href="../assets/app.css">
 <style>
   .dc-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
@@ -88,7 +88,7 @@
 <script src="../assets/app.js"></script>
 <script>
 (function () {
-  document.addEventListener('tako:ready', init);
+  document.addEventListener('etude:ready', init);
 
   var doc, project, myRole, canWrite, isAdmin;
   var mode = 'rich';            // 'rich' | 'markdown'
@@ -118,11 +118,11 @@
 
   function init() {
     var mount = document.getElementById('doc-body');
-    var role = Tako.session().role;
+    var role = Etude.session().role;
 
     // 权限：企业 owner / deputy（管理员）或文档所属项目的成员（负责人 / 成员可写、只读只读）
     if (role === 'platform') {
-      mount.innerHTML = Tako.noPermission({
+      mount.innerHTML = Etude.noPermission({
         title: '平台身份不进入企业文档',
         description: '文档页只对企业管理员与项目成员开放。用顶栏的身份切换换回主管理员 / 副管理员 / 普通成员试试。'
       });
@@ -133,16 +133,16 @@
     var id = qs('docId');
     doc = MOCK.help.doc(id) || MOCK.documents[0];
     if (!doc) {
-      mount.innerHTML = Tako.empty({ icon: 'doc', title: '还没有文档', description: '文档从项目详情里打开。' });
+      mount.innerHTML = Etude.empty({ icon: 'doc', title: '还没有文档', description: '文档从项目详情里打开。' });
       return;
     }
     project = MOCK.help.project(doc.projectId);
 
-    var s = Tako.session();
+    var s = Etude.session();
     isAdmin = role === 'owner' || role === 'deputy';
     myRole = isAdmin ? '管理员' : projectRoleOf(project, s.userId);
     if (!isAdmin && !myRole) {
-      mount.innerHTML = Tako.noPermission({
+      mount.innerHTML = Etude.noPermission({
         title: '没有查看权限',
         description: '你不是这份文档所属项目的成员，不能查看这份文档。'
       });
@@ -166,7 +166,7 @@
     var pName = project ? project.name : '未归属项目';
     return [
       '<h2>一、背景与目标</h2>',
-      '<p>这份文档属于项目《' + Tako.esc(pName) + '》，用于沉淀「' + Tako.esc(doc.title) + '」的范围、进度和结论。以下正文是原型示意内容。</p>',
+      '<p>这份文档属于项目《' + Etude.esc(pName) + '》，用于沉淀「' + Etude.esc(doc.title) + '」的范围、进度和结论。以下正文是原型示意内容。</p>',
       '<p>在线文档支持负责人、成员同时打开并一起改；可写成员之间不互斥，改动实时合并，只读成员只能查看。</p>',
       '<h2>二、关键结论</h2>',
       '<p>范围已收敛，排期按周拆分；待确认项单独列出。</p>',
@@ -179,7 +179,7 @@
   function tbBtn(cmd, label, title, state) {
     return '<button type="button" class="tb-btn"' +
       (state ? ' data-state="' + state + '"' : '') +
-      ' data-act="tb" data-tb="1" data-cmd="' + cmd + '" title="' + Tako.esc(title) + '"' +
+      ' data-act="tb" data-tb="1" data-cmd="' + cmd + '" title="' + Etude.esc(title) + '"' +
       (canWrite ? '' : ' disabled') + '>' + label + '</button>';
   }
 
@@ -215,7 +215,7 @@
 
   /* ---------- 在线协作者（演示：当前登录人 + 项目里另一个可写成员） ---------- */
   function onlineUsers() {
-    var s = Tako.session();
+    var s = Etude.session();
     var list = [{ name: s.name || '我', color: '#2f6fb5' }];
     if (!project) return list;
     var others = [];
@@ -238,13 +238,13 @@
     var mount = document.getElementById('doc-body');
     var pName = project ? project.name : '未归属项目';
     var editorName = MOCK.help.memberName(doc.updatedBy);
-    var kindBadge = Tako.docTypeBadge(doc);
-    var permBadge = canWrite ? Tako.badge('可编辑', 'success') : Tako.badge('只读', 'neutral', false);
+    var kindBadge = Etude.docTypeBadge(doc);
+    var permBadge = canWrite ? Etude.badge('可编辑', 'success') : Etude.badge('只读', 'neutral', false);
     var editableCount = project ? 1 + (project.memberIds || []).length : 0;
     var readonlyCount = project ? (project.readonlyIds || []).length : 0;
     var users = onlineUsers();
     var onlineUsersHtml = users.map(function (u) {
-      return '<span class="online-user"><span class="online-dot" style="background:' + u.color + '"></span>' + Tako.esc(u.name) + '</span>';
+      return '<span class="online-user"><span class="online-dot" style="background:' + u.color + '"></span>' + Etude.esc(u.name) + '</span>';
     }).join('');
 
     var editorBody = mode === 'rich'
@@ -254,7 +254,7 @@
       : '<div class="md-editor" id="md-editor" style="--md-split:' + mdSplit + '%">' +
           '<div class="md-pane">' +
             '<div class="md-pane-head"><span>Markdown 源码</span><span class="muted">' + (canWrite ? '可编辑（Y.Text 协同）' : '只读') + '</span></div>' +
-            '<textarea class="md-src" ' + (canWrite ? '' : 'readonly ') + 'spellcheck="false">' + Tako.esc(mdText) + '</textarea>' +
+            '<textarea class="md-src" ' + (canWrite ? '' : 'readonly ') + 'spellcheck="false">' + Etude.esc(mdText) + '</textarea>' +
           '</div>' +
           '<div class="md-splitter" id="md-splitter" role="separator" aria-orientation="vertical" aria-label="拖动调整 Markdown 源码与预览的宽度" title="拖动调整宽度，双击恢复等宽"></div>' +
           '<div class="md-pane">' +
@@ -279,11 +279,11 @@
       '<div class="page-head">' +
         '<div>' +
           '<div class="small" style="margin-bottom:4px;">' +
-            '<button class="link-btn" style="padding-left:0" data-act="back-project">← 返回项目《' + Tako.esc(pName) + '》</button>' +
+            '<button class="link-btn" style="padding-left:0" data-act="back-project">← 返回项目《' + Etude.esc(pName) + '》</button>' +
             '<span class="faint"> / </span><button class="link-btn" data-act="all-docs">全部文档</button>' +
           '</div>' +
-          '<div class="page-title">' + Tako.icon('doc', 18) + ' ' + Tako.esc(doc.title) + ' ' + kindBadge + ' ' + permBadge + '</div>' +
-          '<div class="page-desc">编号 ' + doc.id + ' · 所属项目 ' + Tako.esc(pName) + ' · 我的角色 ' + Tako.esc(myRole) + ' · 最近编辑 ' + Tako.esc(editorName) + ' ' + Tako.esc(doc.updatedAt) + '</div>' +
+          '<div class="page-title">' + Etude.icon('doc', 18) + ' ' + Etude.esc(doc.title) + ' ' + kindBadge + ' ' + permBadge + '</div>' +
+          '<div class="page-desc">编号 ' + doc.id + ' · 所属项目 ' + Etude.esc(pName) + ' · 我的角色 ' + Etude.esc(myRole) + ' · 最近编辑 ' + Etude.esc(editorName) + ' ' + Etude.esc(doc.updatedAt) + '</div>' +
         '</div>' +
       '</div>' +
       '<div class="dc-banner">' + banner + '</div>' +
@@ -301,7 +301,7 @@
             '</div>' +
           '</div>' +
           editorBody +
-          '<p class="dc-hint">' + Tako.esc(hint) + '</p>' +
+          '<p class="dc-hint">' + Etude.esc(hint) + '</p>' +
           '<p class="dc-demo-note">原型演示：正文改动只留在本页内存，刷新后恢复假数据；图片用本机文件即时预览，不上传服务器。</p>' +
         '</div>' +
         '<div class="dc-side">' +
@@ -309,7 +309,7 @@
             '<div class="card-title">协作状态</div>' +
             '<div class="kv-row"><span>编辑模式</span><b>' + (mode === 'markdown' ? 'Markdown 源码' : '富文本') + '</b></div>' +
             '<div class="kv-row"><span>协作通道</span><b>已连接</b></div>' +
-            '<div class="kv-row"><span>我的角色</span><b>' + Tako.esc(myRole) + '</b></div>' +
+            '<div class="kv-row"><span>我的角色</span><b>' + Etude.esc(myRole) + '</b></div>' +
             '<div class="kv-row"><span>我的权限</span><b>' + (canWrite ? '可编辑（多人同时）' : '只读') + '</b></div>' +
             '<p class="side-note">在线 ' + users.length + ' 人：' + onlineUsersHtml + '</p>' +
             '<p class="side-note">可编辑 ' + editableCount + ' 人 · 只读 ' + readonlyCount + ' 人</p>' +
@@ -341,9 +341,9 @@
     if (!btn) return;
     var act = btn.getAttribute('data-act');
     if (act === 'back-project') {
-      Tako.go('admin/a-14-project-detail.html' + (project ? '?projectId=' + encodeURIComponent(project.id) : ''));
+      Etude.go('admin/a-14-project-detail.html' + (project ? '?projectId=' + encodeURIComponent(project.id) : ''));
     } else if (act === 'all-docs') {
-      Tako.go('admin/a-15-documents.html');
+      Etude.go('admin/a-15-documents.html');
     } else if (act === 'mode') {
       switchMode(btn.getAttribute('data-mode'));
     } else if (act === 'tb') {
@@ -397,13 +397,13 @@
       if (area) richHtml = area.innerHTML;
       mdText = htmlToMarkdown(richHtml);
       mode = 'markdown';
-      Tako.toast('已切到 Markdown 源码（在线成员自动跟随，演示）', 'info');
+      Etude.toast('已切到 Markdown 源码（在线成员自动跟随，演示）', 'info');
     } else {
       var ta = document.querySelector('#doc-body .md-src');
       if (ta) mdText = ta.value;
       richHtml = markdownToHtml(mdText);
       mode = 'rich';
-      Tako.toast('已切回富文本（在线成员自动跟随，演示）', 'info');
+      Etude.toast('已切回富文本（在线成员自动跟随，演示）', 'info');
     }
     render();
   }
@@ -450,8 +450,8 @@
     else if (cmd === 'strike') document.execCommand('strikeThrough');
     else if (cmd === 'inline-code') {
       var text = window.getSelection().toString();
-      if (!text) Tako.toast('先选中一段文字再点「行内代码」', 'info');
-      else document.execCommand('insertHTML', false, '<code>' + Tako.esc(text) + '</code>');
+      if (!text) Etude.toast('先选中一段文字再点「行内代码」', 'info');
+      else document.execCommand('insertHTML', false, '<code>' + Etude.esc(text) + '</code>');
     }
     else if (cmd === 'blockquote') document.execCommand('formatBlock', false, '<blockquote>');
     else if (cmd === 'ul') document.execCommand('insertUnorderedList');
@@ -465,7 +465,7 @@
       if (input !== null) {
         var href = input.trim();
         if (!href) document.execCommand('unlink');
-        else if (!/^(https?:\/\/|mailto:)/i.test(href)) Tako.toast('链接地址要以 http://、https:// 或 mailto: 开头', 'warning');
+        else if (!/^(https?:\/\/|mailto:)/i.test(href)) Etude.toast('链接地址要以 http://、https:// 或 mailto: 开头', 'warning');
         else document.execCommand('createLink', false, href);
       }
     }
@@ -512,7 +512,7 @@
   function addImageFile(file) {
     var err = imageFileError(file);
     if (err) {
-      Tako.toast(err, 'warning');
+      Etude.toast(err, 'warning');
       return;
     }
     var reader = new FileReader();

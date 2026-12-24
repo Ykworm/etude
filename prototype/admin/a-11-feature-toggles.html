@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>功能开关 · Tako-j 企业控制台</title>
+<title>功能开关 · Etude 企业控制台</title>
 <link rel="stylesheet" href="../assets/app.css">
 <style>
   .policy-summary { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; padding: 12px 18px; }
@@ -45,7 +45,7 @@
 <script src="../assets/app.js"></script>
 <script>
 (function () {
-  document.addEventListener('tako:ready', init);
+  document.addEventListener('etude:ready', init);
 
   var root, session;
 
@@ -66,12 +66,12 @@
     root = document.getElementById('p11-body');
 
     // 权限守卫：企业控制台管理页只对主管理员、副管理员开放
-    if (!Tako.hasRole('owner', 'deputy')) {
-      root.innerHTML = Tako.noPermission();
+    if (!Etude.hasRole('owner', 'deputy')) {
+      root.innerHTML = Etude.noPermission();
       return;
     }
 
-    session = Tako.session();
+    session = Etude.session();
     render();
   }
 
@@ -84,17 +84,17 @@
     });
 
     var cards = list.map(function (t) {
-      return '<div class="feat-card" data-id="' + Tako.esc(t.id) + '">' +
+      return '<div class="feat-card" data-id="' + Etude.esc(t.id) + '">' +
         '<div class="feat-head">' +
-          '<div><div class="feat-name">' + Tako.esc(t.name) + '</div>' +
-          '<div class="feat-id mono">' + Tako.esc(t.id) + '</div></div>' +
-          Tako.statusTag(t.policy) +
+          '<div><div class="feat-name">' + Etude.esc(t.name) + '</div>' +
+          '<div class="feat-id mono">' + Etude.esc(t.id) + '</div></div>' +
+          Etude.statusTag(t.policy) +
         '</div>' +
-        '<div class="feat-desc">' + Tako.esc(t.description) + '</div>' +
+        '<div class="feat-desc">' + Etude.esc(t.description) + '</div>' +
         '<div class="feat-roster">' + rosterSummary(t) + '</div>' +
         '<div class="feat-foot">' +
-          '<span class="small faint">更新于 ' + Tako.esc(t.updatedAt) + '</span>' +
-          '<button class="btn btn-sm" data-op="config" data-id="' + Tako.esc(t.id) + '">' + Tako.icon('edit', 13) + '配置策略</button>' +
+          '<span class="small faint">更新于 ' + Etude.esc(t.updatedAt) + '</span>' +
+          '<button class="btn btn-sm" data-op="config" data-id="' + Etude.esc(t.id) + '">' + Etude.icon('edit', 13) + '配置策略</button>' +
         '</div>' +
       '</div>';
     }).join('');
@@ -113,7 +113,7 @@
   }
 
   function sumItem(label, count) {
-    return '<span class="sum-item">' + Tako.statusTag(label) + '<span class="sum-count">' + count + '</span></span>';
+    return '<span class="sum-item">' + Etude.statusTag(label) + '<span class="sum-count">' + count + '</span></span>';
   }
 
   function rosterSummary(t) {
@@ -132,10 +132,10 @@
 
     var chips = '';
     r.departments.forEach(function (id) {
-      chips += '<span class="chip dept">' + Tako.icon('folder', 12) + Tako.esc(MOCK.help.deptName(id)) + '</span>';
+      chips += '<span class="chip dept">' + Etude.icon('folder', 12) + Etude.esc(MOCK.help.deptName(id)) + '</span>';
     });
     r.members.forEach(function (id) {
-      chips += '<span class="chip">' + Tako.icon('user', 12) + Tako.esc(MOCK.help.memberName(id)) + '</span>';
+      chips += '<span class="chip">' + Etude.icon('user', 12) + Etude.esc(MOCK.help.memberName(id)) + '</span>';
     });
     return '<div class="feat-roster-label">' + label + '</div><div class="feat-chips">' + chips + '</div>';
   }
@@ -145,14 +145,14 @@
     var members = MOCK.help.entMembers(session.enterpriseId);
     var mount = document.createElement('div');
 
-    var modal = Tako.modal({
+    var modal = Etude.modal({
       title: '修改「' + t.name + '」的策略',
       width: 720,
       content: mount,
       confirmText: '保存策略'
     });
 
-    var pc = Tako.policyCard(mount, {
+    var pc = Etude.policyCard(mount, {
       value: VALUE_BY_POLICY[t.policy] || 'none',
       roster: {
         departments: depts,
@@ -171,7 +171,7 @@
       var roster = null;
       if (value === 'whitelist' || value === 'blacklist') {
         if (!rv.departments.length && !rv.members.length) {
-          Tako.toast('请至少选择一个部门或成员', 'warning');
+          Etude.toast('请至少选择一个部门或成员', 'warning');
           return;
         }
         roster = { departments: rv.departments.slice(), members: rv.members.slice() };
@@ -181,7 +181,7 @@
       t.updatedAt = MOCK.FIXED_TODAY;
       modal.close();
       render();
-      Tako.toast('已保存「' + t.name + '」策略：' + policy, 'success');
+      Etude.toast('已保存「' + t.name + '」策略：' + policy, 'success');
     });
   }
 

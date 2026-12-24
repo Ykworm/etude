@@ -163,7 +163,7 @@ async function logout() {
           </button>
           <RouterLink :to="brandHome" class="brand">
             <span class="brand-mark">T</span>
-            <span class="brand-name">Tako-j</span>
+            <span class="brand-name">Etude</span>
             <span class="brand-sub">企业控制台</span>
           </RouterLink>
         </div>

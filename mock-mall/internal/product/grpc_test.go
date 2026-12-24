@@ -15,7 +15,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/grpc/test/bufconn"
 
-	mallv1 "tako-j/mock-mall/gen/mall/v1"
+	mallv1 "etude/mock-mall/gen/mall/v1"
 )
 
 func startTestGRPC(t *testing.T) (*grpc.ClientConn, mallv1.ProductServiceClient) {

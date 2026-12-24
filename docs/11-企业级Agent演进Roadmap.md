@@ -1,4 +1,4 @@
-# Tako-j 企业级 Agent 演进 Roadmap 与调研备忘
+# Etude 企业级 Agent 演进 Roadmap 与调研备忘
 
 | 项目 | 内容 |
 |---|---|
@@ -19,6 +19,8 @@
 | **Phase 2：安全与可观测底线** | 建立企业 CISO 可接受的架构防线与全链路排查能力 | 1. 凭据隔离 + 出口代理注入样板（对齐 `docs/07`）<br>2. 网关层基础 Guardrail（敏感词/密钥拦截、密级路由示范）<br>3. 客户端短效 Token 轮换与离职实时吊销（Web / DSH / WS）<br>4. 接入**火山引擎 APM**（OTLP 上报 LLM / Tool / SubAgent 全链路 Trace） | 敏感信息可拦截、真密钥不入沙箱、火山引擎 APM 可查看单次 Run 的完整调用瀑布树 |
 | **Phase 3：多 Agent 文档协同与 ROI** | 打造产品核心差异化壁垒 | 1. 多 Agent 作为 Hocuspocus 协作客户端接入 `Y.Doc`<br>2. 人类 + 多个电商专家同时实时编辑同一份在线文档（带光标感知与修订块）<br>3. 基于火山引擎 APM + 网关日志输出部门/专家级用量与成功率统计 | 浏览器同屏看到人与多 Agent 并发写文档不冲突，过程可追溯 |
 | **Phase 4：企业级工程交付（交由未来团队）** | 生产高可用与客户私有化交付 | Redis/PG 替换单机内存状态、定时对账补偿任务、Flyway 迁移、Docker Compose / Helm 私有化部署包、桌面端静默分发与灰度升级 | 当前阶段仅保留存储与扩展接口边界，不提前承担交付成本 |
+
+> 进展（2026-12-24）：Phase 2 第 4 项「火山引擎 APM」已完成 **server / doc-service / web 透传** 接入（`docs/14-火山引擎APM接入.md`）：OTLP/gRPC + `X-ByteAPM-AppKey`、Key 缺失 noop、入口/出站 span、Bifrost `traceparent` 注入、doc-service 权限回调同 trace、web 只透传 context、dev 探针。Agent Worker 的 `invoke_agent` / `chat` / `execute_tool` 埋点与 MCP Gateway 接入待 Phase 1 / 网关侧继续；控制台数据待真实 AppKey 抽验。
 
 ---
 

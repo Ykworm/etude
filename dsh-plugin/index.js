@@ -1,9 +1,9 @@
 /**
- * tako-j DSH 插件 Host 半：
+ * etude DSH 插件 Host 半：
  * - 跑浏览器回环登录（PKCE + state + 一次性授权码）
  * - 令牌存系统钥匙串（macOS 用 /usr/bin/security，不落明文文件）
- * - 登录后拉 bootstrap，把虚拟 Key 写入 DSH 凭据 TAKO_VIRTUAL_KEY，并热注册 tako-j 模型路由
- * - 通过 Cordis RPC 给 Client 半面板提供登录状态 / 登录 / 退出，并暴露 takoAuth 共享服务
+ * - 登录后拉 bootstrap，把虚拟 Key 写入 DSH 凭据 ETUDE_VIRTUAL_KEY，并热注册 etude 模型路由
+ * - 通过 Cordis RPC 给 Client 半面板提供登录状态 / 登录 / 退出，并暴露 etudeAuth 共享服务
  */
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { execFile, spawn } from 'node:child_process'
@@ -13,18 +13,18 @@ import { promisify } from 'node:util'
 
 const execFileAsync = promisify(execFile)
 
-export const name = 'tako-j-plugin'
+export const name = 'etude-plugin'
 
-const RPC_CHANNEL = '/tako-j-auth'
-const KEYCHAIN_SERVICE = 'tako-j-login'
+const RPC_CHANNEL = '/etude-auth'
+const KEYCHAIN_SERVICE = 'etude-login'
 const KEYCHAIN_ACCOUNT_DEVICE = 'device'
 const KEYCHAIN_ACCOUNT_SESSION = 'session'
 const LOGIN_TIMEOUT_MS = 5 * 60 * 1000
 const REFRESH_AHEAD_MS = 30 * 1000
 const DEFAULT_SERVER_URL = 'http://127.0.0.1:8090'
 const DEFAULT_WEB_URL = 'http://127.0.0.1:5174'
-const VIRTUAL_KEY_REF = 'TAKO_VIRTUAL_KEY'
-const PROVIDER_ROUTE = 'tako-j'
+const VIRTUAL_KEY_REF = 'ETUDE_VIRTUAL_KEY'
+const PROVIDER_ROUTE = 'etude'
 const TOKEN_EXPIRED_CODE = '40102'
 
 function base64Url(buffer) {
@@ -109,7 +109,7 @@ async function keychainDelete(account) {
 }
 
 function openExternal(url) {
-  const dump = process.env.TAKO_OPEN_URL_FILE
+  const dump = process.env.ETUDE_OPEN_URL_FILE
   if (dump) {
     try {
       writeFileSync(dump, `${url}\n`)
@@ -135,7 +135,7 @@ function openExternal(url) {
 }
 
 function callbackHtml(ok, message) {
-  const title = ok ? 'tako-j 登录成功' : 'tako-j 登录失败'
+  const title = ok ? 'etude 登录成功' : 'etude 登录失败'
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -232,9 +232,9 @@ async function startCallbackServer(expectedState) {
 function createRuntime(rawConfig) {
   const config = rawConfig && typeof rawConfig === 'object' ? rawConfig : {}
   const serverUrl = String(
-    config.serverUrl || process.env.TAKO_SERVER_URL || DEFAULT_SERVER_URL,
+    config.serverUrl || process.env.ETUDE_SERVER_URL || DEFAULT_SERVER_URL,
   ).replace(/\/+$/, '')
-  const webUrl = String(config.webUrl || process.env.TAKO_WEB_URL || DEFAULT_WEB_URL).replace(
+  const webUrl = String(config.webUrl || process.env.ETUDE_WEB_URL || DEFAULT_WEB_URL).replace(
     /\/+$/,
     '',
   )
@@ -281,7 +281,7 @@ function createRuntime(rawConfig) {
       })
     } catch (error) {
       throw new Error(
-        `连接 tako-j 服务失败（${serverUrl}）：${error instanceof Error ? error.message : String(error)}`,
+        `连接 etude 服务失败（${serverUrl}）：${error instanceof Error ? error.message : String(error)}`,
       )
     }
     return parseResult(res)
@@ -299,7 +299,7 @@ function createRuntime(rawConfig) {
       })
     } catch (error) {
       throw new Error(
-        `连接 tako-j 服务失败（${serverUrl}）：${error instanceof Error ? error.message : String(error)}`,
+        `连接 etude 服务失败（${serverUrl}）：${error instanceof Error ? error.message : String(error)}`,
       )
     }
     return parseResult(res)
@@ -400,9 +400,9 @@ function createRuntime(rawConfig) {
 
   async function fetchBootstrap() {
     const session = await readSession()
-    if (!session) throw new Error('尚未登录 tako-j')
+    if (!session) throw new Error('尚未登录 etude')
     const accessToken = await getAccessToken()
-    if (!accessToken) throw new Error('尚未登录 tako-j')
+    if (!accessToken) throw new Error('尚未登录 etude')
     try {
       return await getJson('/api/client/bootstrap', accessToken, session.deviceId)
     } catch (error) {
@@ -431,7 +431,7 @@ function createRuntime(rawConfig) {
     const gatewayUrl = bootstrap && bootstrap.gatewayUrl ? String(bootstrap.gatewayUrl).replace(/\/+$/, '') : ''
     if (piAiProviders && gatewayUrl && models.length > 0) {
       const profile = {
-        displayName: 'tako-j',
+        displayName: 'etude',
         api: 'openai-completions',
         baseURL: `${gatewayUrl}/v1`,
         apiKeyEnv: VIRTUAL_KEY_REF,
@@ -443,10 +443,10 @@ function createRuntime(rawConfig) {
         providerHandle = piAiProviders.register(PROVIDER_ROUTE, profile)
       }
     }
-    await followDefaultIfAlreadyTako(models)
+    await followDefaultIfAlreadyEtude(models)
   }
 
-  async function followDefaultIfAlreadyTako(models) {
+  async function followDefaultIfAlreadyEtude(models) {
     const current = currentDefaultSelection()
     if (!current || current.provider !== PROVIDER_ROUTE || !agentDefaultModel) return
     const ids = models.map((model) => model.id)
@@ -495,7 +495,7 @@ function createRuntime(rawConfig) {
         await applyWorkspace(bootstrap)
         return workspaceSummary()
       } catch (error) {
-        workspaceError = error instanceof Error ? error.message : '拉取 tako-j 配置失败'
+        workspaceError = error instanceof Error ? error.message : '拉取 etude 配置失败'
         throw error
       }
     })()
@@ -517,7 +517,7 @@ function createRuntime(rawConfig) {
     const models = workspace && Array.isArray(workspace.models) ? workspace.models : []
     const requested = payload && payload.model ? String(payload.model) : ''
     const model = requested || (models[0] && models[0].id) || ''
-    if (!model) throw new Error('还没有可用的 tako-j 模型')
+    if (!model) throw new Error('还没有可用的 etude 模型')
     if (models.length > 0 && !models.some((item) => item.id === model)) {
       throw new Error(`模型不在当前可见列表里：${model}`)
     }
@@ -594,7 +594,7 @@ function createRuntime(rawConfig) {
 
   async function refreshTokens() {
     const session = await readSession()
-    if (!session) throw new Error('尚未登录 tako-j')
+    if (!session) throw new Error('尚未登录 etude')
     const data = await postJson('/api/client/auth/refresh', {
       refreshToken: session.refreshToken,
       deviceId: session.deviceId,
@@ -672,14 +672,14 @@ function createRuntime(rawConfig) {
       if (method === 'setDefaultModel') return { ok: true, value: await setDefaultModel(payload) }
       return {
         ok: false,
-        error: { code: 'tako-j/unknown-method', message: `未知方法：${String(method)}`, details: {} },
+        error: { code: 'etude/unknown-method', message: `未知方法：${String(method)}`, details: {} },
       }
     } catch (error) {
       return {
         ok: false,
         error: {
-          code: 'tako-j/request-failed',
-          message: error instanceof Error ? error.message : 'tako-j 登录请求失败',
+          code: 'etude/request-failed',
+          message: error instanceof Error ? error.message : 'etude 登录请求失败',
           details: {},
         },
       }
@@ -694,7 +694,7 @@ export { createRuntime }
 export function apply(ctx, config) {
   const runtime = createRuntime(config)
   if (typeof ctx.provide === 'function') {
-    ctx.provide('takoAuth', runtime.service)
+    ctx.provide('etudeAuth', runtime.service)
   }
   ctx.inject(['connection', 'webServer'], (scope) => {
     scope.connection.rpc.handle(RPC_CHANNEL, (method, payload) => runtime.handleRpc(method, payload))

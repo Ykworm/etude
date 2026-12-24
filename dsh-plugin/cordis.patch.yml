@@ -1,4 +1,4 @@
-# tako-j 插件：在 DSH profile 里插入自己。后面接了登录逻辑再改这里的 id / 名字。
+# etude 插件：在 DSH profile 里插入自己。后面接了登录逻辑再改这里的 id / 名字。
 - insert:
-    - id: tako-j-plugin
-      name: tako-j-plugin
+    - id: etude-plugin
+      name: etude-plugin

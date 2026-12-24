@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>首页 · Tako-j 企业控制台</title>
+<title>首页 · Etude 企业控制台</title>
 <link rel="stylesheet" href="../assets/app.css">
 </head>
 <body data-page="A-01">
@@ -22,15 +22,15 @@
 <script src="../assets/app.js"></script>
 <script>
 (function () {
-  document.addEventListener('tako:ready', render);
+  document.addEventListener('etude:ready', render);
 
   function render() {
-    var session = Tako.session();
+    var session = Etude.session();
     var root = document.getElementById('home-body');
 
     // 权限演示：普通成员直接打开这一页时给无权限提示
-    if (!Tako.hasRole('owner', 'deputy')) {
-      root.innerHTML = Tako.noPermission();
+    if (!Etude.hasRole('owner', 'deputy')) {
+      root.innerHTML = Etude.noPermission();
       return;
     }
 
@@ -85,11 +85,11 @@
     root.innerHTML = [
       /* 企业信息 */
       '<div class="card">' +
-        '<div class="card-head"><div><div class="card-title">' + Tako.esc(ent.name) + ' ' + Tako.statusTag(ent.status) + '</div>' +
+        '<div class="card-head"><div><div class="card-title">' + Etude.esc(ent.name) + ' ' + Etude.statusTag(ent.status) + '</div>' +
         '<div class="card-sub">企业编号 ' + ent.id + ' · 开通于 ' + ent.createdAt + '</div></div>' +
-        '<button class="btn" data-go="admin/a-21-settings.html">' + Tako.icon('settings', 14) + '企业设置</button></div>' +
+        '<button class="btn" data-go="admin/a-21-settings.html">' + Etude.icon('settings', 14) + '企业设置</button></div>' +
         '<div class="kv-grid">' +
-          '<div><div class="kv-label">主管理员</div><div class="kv-value">' + Tako.esc(ent.ownerName) + '</div></div>' +
+          '<div><div class="kv-label">主管理员</div><div class="kv-value">' + Etude.esc(ent.ownerName) + '</div></div>' +
           '<div><div class="kv-label">部门数</div><div class="kv-value">' + MOCK.help.entDepts(ent.id).length + ' 个</div></div>' +
           '<div><div class="kv-label">进行中的项目</div><div class="kv-value">' + projects.length + ' 个 · 在线文档 ' + docs.length + ' 份</div></div>' +
         '</div>' +
@@ -97,12 +97,12 @@
 
       /* 三个统计卡 */
       '<div class="stat-grid" style="margin-top:16px;">' +
-        Tako.statCard({ label: '成员数', value: String(members.length), unit: '人',
+        Etude.statCard({ label: '成员数', value: String(members.length), unit: '人',
           hint: '正常 ' + normalCount + ' · 停用中 ' + disabledCount + ' <a data-go="admin/a-02-members.html">去管理</a>' }) +
-        Tako.statCard({ label: '项目数', value: String(projects.length), unit: '个',
+        Etude.statCard({ label: '项目数', value: String(projects.length), unit: '个',
           hint: '在线文档 ' + docs.length + ' 份 <a data-go="admin/a-13-projects.html">查看项目</a>' }) +
-        Tako.statCard({ label: '今日模型调用', value: Tako.fmtNumber(todayCalls), unit: '次',
-          hint: deltaTxt + ' · 今日令牌 ' + Tako.fmtTokens(usage.today.tokens) + ' <a data-go="admin/a-19-usage.html">用量详情</a>' }) +
+        Etude.statCard({ label: '今日模型调用', value: Etude.fmtNumber(todayCalls), unit: '次',
+          hint: deltaTxt + ' · 今日令牌 ' + Etude.fmtTokens(usage.today.tokens) + ' <a data-go="admin/a-19-usage.html">用量详情</a>' }) +
       '</div>',
 
       /* 用量趋势 */
@@ -131,9 +131,9 @@
     var labels = usage.dates.map(function (d) { return d.slice(5); });
     function drawChart(key) {
       var vs = key === 'calls' ? series : tokenSeries;
-      document.getElementById('trend-mount').innerHTML = Tako.trendChart(vs, {
+      document.getElementById('trend-mount').innerHTML = Etude.trendChart(vs, {
         width: 1160, height: 220, labels: labels,
-        yFormat: key === 'calls' ? function (v) { return Tako.fmtNumber(v); } : function (v) { return Tako.fmtTokens(v); }
+        yFormat: key === 'calls' ? function (v) { return Etude.fmtNumber(v); } : function (v) { return Etude.fmtTokens(v); }
       });
     }
     drawChart('calls');
@@ -147,7 +147,7 @@
 
     // 指引卡片与按钮跳转
     root.querySelectorAll('[data-go]').forEach(function (a) {
-      a.addEventListener('click', function () { Tako.go(a.getAttribute('data-go')); });
+      a.addEventListener('click', function () { Etude.go(a.getAttribute('data-go')); });
     });
   }
 
@@ -155,8 +155,8 @@
     return '<a class="guide-card" data-go="' + file + '">' +
       '<div class="guide-num">' + num + '</div>' +
       '<div class="guide-title">' + title + '</div>' +
-      '<div class="guide-desc">' + Tako.esc(desc) + '</div>' +
-      '<div class="guide-link">' + linkText + ' ' + Tako.icon('arrow', 12) + '</div>' +
+      '<div class="guide-desc">' + Etude.esc(desc) + '</div>' +
+      '<div class="guide-link">' + linkText + ' ' + Etude.icon('arrow', 12) + '</div>' +
       '</a>';
   }
 })();

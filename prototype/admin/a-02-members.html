@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>成员 · Tako-j 企业控制台</title>
+<title>成员 · Etude 企业控制台</title>
 <link rel="stylesheet" href="../assets/app.css">
 <style>
 /* 成员详情抽屉（A-04）局部样式 */
@@ -46,24 +46,24 @@
 <script src="../assets/app.js"></script>
 <script>
 (function () {
-  document.addEventListener('tako:ready', init);
+  document.addEventListener('etude:ready', init);
 
-  var table;              // Tako.table 句柄
+  var table;              // Etude.table 句柄
   var addedSeq = 1013;    // 新添加成员的编号从 M-1013 起
 
   function init() {
     var root = document.getElementById('page-actions');
 
     // 权限演示：普通成员打开这一页给无权限提示
-    if (!Tako.hasRole('owner', 'deputy')) {
-      document.getElementById('members-table').innerHTML = Tako.noPermission();
+    if (!Etude.hasRole('owner', 'deputy')) {
+      document.getElementById('members-table').innerHTML = Etude.noPermission();
       document.getElementById('page-actions').innerHTML = '';
       return;
     }
 
     var addBtn = document.createElement('button');
     addBtn.className = 'btn btn-primary';
-    addBtn.innerHTML = Tako.icon('plus', 14) + '添加成员';
+    addBtn.innerHTML = Etude.icon('plus', 14) + '添加成员';
     addBtn.addEventListener('click', openAddModal);
     root.appendChild(addBtn);
 
@@ -71,7 +71,7 @@
   }
 
   function entMembers() {
-    return MOCK.help.entMembers(Tako.session().enterpriseId || 'E-1001');
+    return MOCK.help.entMembers(Etude.session().enterpriseId || 'E-1001');
   }
 
   function renderTable() {
@@ -80,7 +80,7 @@
       return { value: d.id, label: d.name + '（' + n + '）' };
     });
     var mount = document.getElementById('members-table');
-    table = Tako.table(mount, {
+    table = Etude.table(mount, {
       data: entMembers(),
       pageSize: 10,
       search: { placeholder: '搜索姓名 / 账号', keys: ['name', 'account'] },
@@ -91,16 +91,16 @@
       ],
       columns: [
         { key: 'name', title: '姓名', width: '16%', render: function (m) {
-          return '<div class="cell-user"><div class="avatar' + (m.status !== '正常' ? ' gray' : '') + '">' + Tako.esc(m.name.charAt(0)) + '</div>' +
-            '<div><div class="cell-main">' + Tako.esc(m.name) + (m.role === 'owner' ? ' <span class="badge primary" style="margin-left:4px">主管理员</span>' : '') + '</div>' +
-            '<div class="cell-sub">' + Tako.esc(m.email) + '</div></div></div>';
+          return '<div class="cell-user"><div class="avatar' + (m.status !== '正常' ? ' gray' : '') + '">' + Etude.esc(m.name.charAt(0)) + '</div>' +
+            '<div><div class="cell-main">' + Etude.esc(m.name) + (m.role === 'owner' ? ' <span class="badge primary" style="margin-left:4px">主管理员</span>' : '') + '</div>' +
+            '<div class="cell-sub">' + Etude.esc(m.email) + '</div></div></div>';
         } },
-        { key: 'account', title: '账号', width: '10%', render: function (m) { return '<span class="mono">' + Tako.esc(m.account) + '</span>'; } },
-        { key: 'deptId', title: '部门', width: '10%', render: function (m) { return Tako.esc(MOCK.help.deptName(m.deptId)); } },
-        { key: 'role', title: '角色', width: '10%', render: function (m) { return Tako.statusTag(m.role === 'owner' ? '主管理员' : m.role === 'deputy' ? '副管理员' : '普通成员'); } },
-        { key: 'vkey', title: '虚拟 Key', width: '12%', render: function (m) { return Tako.statusTag(m.vkey.status); } },
-        { key: 'lastLoginAt', title: '最近登录', width: '12%', render: function (m) { return Tako.relativeTime(m.lastLoginAt); } },
-        { key: 'status', title: '状态', width: '9%', render: function (m) { return Tako.statusTag(m.status); } },
+        { key: 'account', title: '账号', width: '10%', render: function (m) { return '<span class="mono">' + Etude.esc(m.account) + '</span>'; } },
+        { key: 'deptId', title: '部门', width: '10%', render: function (m) { return Etude.esc(MOCK.help.deptName(m.deptId)); } },
+        { key: 'role', title: '角色', width: '10%', render: function (m) { return Etude.statusTag(m.role === 'owner' ? '主管理员' : m.role === 'deputy' ? '副管理员' : '普通成员'); } },
+        { key: 'vkey', title: '虚拟 Key', width: '12%', render: function (m) { return Etude.statusTag(m.vkey.status); } },
+        { key: 'lastLoginAt', title: '最近登录', width: '12%', render: function (m) { return Etude.relativeTime(m.lastLoginAt); } },
+        { key: 'status', title: '状态', width: '9%', render: function (m) { return Etude.statusTag(m.status); } },
         { key: 'ops', title: '操作', align: 'right', render: renderOps }
       ],
       onRowClick: openDetailDrawer
@@ -148,8 +148,8 @@
 
   /* 停用：二次确认 → 停用中（对应方案 15.2：先本地切断，再删虚拟 Key） */
   function onDisable(m) {
-    if (m.role === 'owner') { Tako.toast('主管理员不能停用', 'warning'); return; }
-    Tako.confirm({
+    if (m.role === 'owner') { Etude.toast('主管理员不能停用', 'warning'); return; }
+    Etude.confirm({
       title: '停用成员「' + m.name + '」？',
       message: '停用后该成员立即无法登录，也无法再调用模型。',
       sub: '确认后状态变为「停用中」，删除虚拟 Key 成功后自动变成「已停用」。',
@@ -160,13 +160,13 @@
       m.status = '停用中';
       m.vkey.status = '停用中';
       table.update(entMembers());
-      Tako.toast('已停用，当前状态「停用中」，等虚拟 Key 删除后点「完成停用」', 'success');
+      Etude.toast('已停用，当前状态「停用中」，等虚拟 Key 删除后点「完成停用」', 'success');
     });
   }
 
   /* 完成停用：停用中 → 已停用（虚拟 Key 删除成功） */
   function onFinishDisable(m) {
-    Tako.confirm({
+    Etude.confirm({
       title: '完成停用「' + m.name + '」？',
       message: '这一步会删除他在模型网关里的虚拟 Key，删除成功后状态变为「已停用」。',
       confirmText: '删除 Key 并完成',
@@ -176,7 +176,7 @@
       m.status = '已停用';
       m.vkey.status = '已停用';
       table.update(entMembers());
-      Tako.toast('虚拟 Key 已删除，成员状态「已停用」', 'success');
+      Etude.toast('虚拟 Key 已删除，成员状态「已停用」', 'success');
     });
   }
 
@@ -186,12 +186,12 @@
     m.vkey.status = '已开通';
     m.vkey.rotatedAt = MOCK.FIXED_TODAY;
     table.update(entMembers());
-    Tako.toast('已启用「' + m.name + '」，虚拟 Key 重新开通', 'success');
+    Etude.toast('已启用「' + m.name + '」，虚拟 Key 重新开通', 'success');
   }
 
   /* 轮换虚拟 Key */
   function onRotateKey(m) {
-    Tako.confirm({
+    Etude.confirm({
       title: '轮换「' + m.name + '」的虚拟 Key？',
       message: '旧 Key 立即失效，客户端会在下次登录时拿到新 Key。',
       sub: 'Key 名：' + m.vkey.name,
@@ -201,7 +201,7 @@
       if (!ok) return;
       m.vkey.rotatedAt = MOCK.FIXED_TODAY;
       table.update(entMembers());
-      Tako.toast('虚拟 Key 已轮换', 'success');
+      Etude.toast('虚拟 Key 已轮换', 'success');
     });
   }
 
@@ -210,10 +210,10 @@
     var options = MOCK.departments.map(function (d) {
       return '<option value="' + d.id + '"' + (d.id === m.deptId ? ' selected' : '') + '>' + d.name + '</option>';
     }).join('');
-    var modal = Tako.modal({
+    var modal = Etude.modal({
       title: '调整「' + m.name + '」的部门',
       content:
-        '<div class="form-item"><label class="form-label">当前部门</label><div class="form-static">' + Tako.esc(MOCK.help.deptName(m.deptId)) + '</div></div>' +
+        '<div class="form-item"><label class="form-label">当前部门</label><div class="form-static">' + Etude.esc(MOCK.help.deptName(m.deptId)) + '</div></div>' +
         '<div class="form-item"><label class="form-label">调整为 <span class="req">*</span></label>' +
         '<select class="form-select" id="move-dept-select">' + options + '</select></div>' +
         '<div class="form-hint">调整部门会同步更新他在网关里 Team 层的归属，额度按新部门算。</div>',
@@ -225,7 +225,7 @@
       m.deptId = sel.value;
       modal.close();
       table.update(entMembers());
-      Tako.toast('已调整到 ' + MOCK.help.deptName(m.deptId), 'success');
+      Etude.toast('已调整到 ' + MOCK.help.deptName(m.deptId), 'success');
     });
   }
 
@@ -257,26 +257,26 @@
   }
   function detailBasicHtml(m) {
     return '<div class="desc-list">' +
-      '<div class="desc-label">成员编号</div><div class="desc-value mono">' + Tako.esc(m.id) + '</div>' +
-      '<div class="desc-label">账号</div><div class="desc-value mono">' + Tako.esc(m.account) + '</div>' +
-      '<div class="desc-label">部门</div><div class="desc-value">' + Tako.esc(MOCK.help.deptName(m.deptId)) + '</div>' +
-      '<div class="desc-label">企业角色</div><div class="desc-value">' + Tako.statusTag(roleLabelOf(m.role)) + '</div>' +
-      '<div class="desc-label">邮箱</div><div class="desc-value">' + Tako.esc(m.email || '—') + '</div>' +
-      '<div class="desc-label">手机</div><div class="desc-value">' + Tako.esc(m.phone || '—') + '</div>' +
-      '<div class="desc-label">来源</div><div class="desc-value">' + Tako.esc(sourceLabelOf(m.source)) + '</div>' +
-      '<div class="desc-label">加入时间</div><div class="desc-value">' + Tako.esc(m.createdAt || '—') + '</div>' +
-      '<div class="desc-label">最近登录</div><div class="desc-value"' + (m.lastLoginAt ? ' title="' + Tako.esc(m.lastLoginAt) + '"' : '') + '>' +
-        (m.lastLoginAt ? Tako.esc(Tako.relativeTime(m.lastLoginAt)) : '从未登录') + '</div>' +
+      '<div class="desc-label">成员编号</div><div class="desc-value mono">' + Etude.esc(m.id) + '</div>' +
+      '<div class="desc-label">账号</div><div class="desc-value mono">' + Etude.esc(m.account) + '</div>' +
+      '<div class="desc-label">部门</div><div class="desc-value">' + Etude.esc(MOCK.help.deptName(m.deptId)) + '</div>' +
+      '<div class="desc-label">企业角色</div><div class="desc-value">' + Etude.statusTag(roleLabelOf(m.role)) + '</div>' +
+      '<div class="desc-label">邮箱</div><div class="desc-value">' + Etude.esc(m.email || '—') + '</div>' +
+      '<div class="desc-label">手机</div><div class="desc-value">' + Etude.esc(m.phone || '—') + '</div>' +
+      '<div class="desc-label">来源</div><div class="desc-value">' + Etude.esc(sourceLabelOf(m.source)) + '</div>' +
+      '<div class="desc-label">加入时间</div><div class="desc-value">' + Etude.esc(m.createdAt || '—') + '</div>' +
+      '<div class="desc-label">最近登录</div><div class="desc-value"' + (m.lastLoginAt ? ' title="' + Etude.esc(m.lastLoginAt) + '"' : '') + '>' +
+        (m.lastLoginAt ? Etude.esc(Etude.relativeTime(m.lastLoginAt)) : '从未登录') + '</div>' +
       '</div>';
   }
   function detailVkeyHtml(m) {
     var v = m.vkey || {};
     var html = '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;">' +
-        Tako.statusTag(v.status || '已停用') +
-        '<span class="mono faint">' + Tako.esc(v.name || '—') + '</span>' +
+        Etude.statusTag(v.status || '已停用') +
+        '<span class="mono faint">' + Etude.esc(v.name || '—') + '</span>' +
       '</div>' +
-      '<div class="small faint" style="line-height:1.8;">创建于 ' + Tako.esc(v.createdAt || '—') +
-        ' · 最近轮换 ' + Tako.esc(v.rotatedAt || '未轮换') + ' · 过期 ' + Tako.esc(v.expiresAt || '—') + '</div>';
+      '<div class="small faint" style="line-height:1.8;">创建于 ' + Etude.esc(v.createdAt || '—') +
+        ' · 最近轮换 ' + Etude.esc(v.rotatedAt || '未轮换') + ' · 过期 ' + Etude.esc(v.expiresAt || '—') + '</div>';
     if (m.status === '正常' && v.status === '已停用') {
       html += '<div class="md-tip">成员账号正常，但虚拟 Key 已在模型网关侧停用（通常因长期未登录被回收），客户端暂时无法调用模型。</div>';
     } else if (m.status === '停用中') {
@@ -290,14 +290,14 @@
     var u = detailUsageOf(m);
     var labels = (MOCK.usage.dates || []).map(function (d) { return d.slice(5); });
     var html = '<div class="md-stat-row">' +
-      '<div><div class="md-stat-num">' + Tako.fmtNumber(u.calls) + '<span class="unit">次</span></div><div class="md-stat-cap">模型调用</div></div>' +
-      '<div><div class="md-stat-num">' + Tako.fmtTokens(u.tokens) + '<span class="unit">令牌</span></div><div class="md-stat-cap">总用量</div></div>' +
-      '<div><div class="md-stat-num">' + Tako.fmtNumber(Math.round(u.calls / 30)) + '<span class="unit">次</span></div><div class="md-stat-cap">日均调用</div></div>' +
+      '<div><div class="md-stat-num">' + Etude.fmtNumber(u.calls) + '<span class="unit">次</span></div><div class="md-stat-cap">模型调用</div></div>' +
+      '<div><div class="md-stat-num">' + Etude.fmtTokens(u.tokens) + '<span class="unit">令牌</span></div><div class="md-stat-cap">总用量</div></div>' +
+      '<div><div class="md-stat-num">' + Etude.fmtNumber(Math.round(u.calls / 30)) + '<span class="unit">次</span></div><div class="md-stat-cap">日均调用</div></div>' +
       '</div>';
     if (u.calls > 0) {
-      html += '<div class="chart-box" style="margin-bottom:10px;">' + Tako.trendChart(u.series.map(function (s) { return s.calls; }), {
+      html += '<div class="chart-box" style="margin-bottom:10px;">' + Etude.trendChart(u.series.map(function (s) { return s.calls; }), {
         width: 420, height: 140, labels: labels,
-        yFormat: function (v) { return Tako.fmtNumber(v); }
+        yFormat: function (v) { return Etude.fmtNumber(v); }
       }) + '</div>';
     } else {
       html += '<div class="md-tip" style="margin:10px 0;">近 30 天没有模型调用。' +
@@ -306,9 +306,9 @@
     if (u.byModel.length) {
       html += '<div style="font-size:12px;color:var(--c-text-3);margin:10px 0 4px;">分模型用量</div>' +
         u.byModel.map(function (x) {
-          return '<div class="md-model-row"><span>' + Tako.esc(x.name) + '</span>' +
-            '<span class="faint">' + Tako.fmtNumber(x.calls) + ' 次</span>' +
-            '<span class="mono">' + Tako.fmtTokens(x.tokens) + '</span></div>';
+          return '<div class="md-model-row"><span>' + Etude.esc(x.name) + '</span>' +
+            '<span class="faint">' + Etude.fmtNumber(x.calls) + ' 次</span>' +
+            '<span class="mono">' + Etude.fmtTokens(x.tokens) + '</span></div>';
         }).join('');
     }
     return html;
@@ -318,10 +318,10 @@
     if (!ps.length) return '<div class="small faint">没有参加任何项目</div>';
     return ps.map(function (p) {
       var r = roleInProject(p, m.id);
-      return '<div class="md-proj-row">' + Tako.icon('folder', 14) +
-        '<span>' + Tako.esc(p.name) + '</span>' +
-        '<span class="small faint">' + Tako.esc(MOCK.help.deptName(p.deptId)) + '</span>' +
-        '<span style="margin-left:auto;">' + Tako.badge(r, r === '负责人' ? 'primary' : r === '成员' ? 'info' : 'neutral') + '</span></div>';
+      return '<div class="md-proj-row">' + Etude.icon('folder', 14) +
+        '<span>' + Etude.esc(p.name) + '</span>' +
+        '<span class="small faint">' + Etude.esc(MOCK.help.deptName(p.deptId)) + '</span>' +
+        '<span style="margin-left:auto;">' + Etude.badge(r, r === '负责人' ? 'primary' : r === '成员' ? 'info' : 'neutral') + '</span></div>';
     }).join('');
   }
   function detailActionButtonsHtml(m) {
@@ -336,7 +336,7 @@
       btns.push('<button class="btn btn-primary" data-detail-act="enable">启用</button>');
     }
     if (m.vkey.status !== '已停用') {
-      btns.push('<button class="btn" data-detail-act="rotate">' + Tako.icon('refresh', 14) + '轮换 Key</button>');
+      btns.push('<button class="btn" data-detail-act="rotate">' + Etude.icon('refresh', 14) + '轮换 Key</button>');
     }
     if (m.role !== 'owner') {
       btns.push('<button class="btn" data-detail-act="move">调整部门</button>');
@@ -346,10 +346,10 @@
   }
   function detailHtml(m) {
     return '<div class="md-head" style="margin-bottom:18px;">' +
-        '<div class="avatar' + (m.status !== '正常' ? ' gray' : '') + '">' + Tako.esc(m.name.charAt(0)) + '</div>' +
-        '<div><div class="md-name">' + Tako.esc(m.name) + Tako.statusTag(roleLabelOf(m.role)) + '</div>' +
-        '<div class="small muted">' + Tako.esc(m.email || '—') + '</div></div>' +
-        '<div style="margin-left:auto;">' + Tako.statusTag(m.status) + '</div>' +
+        '<div class="avatar' + (m.status !== '正常' ? ' gray' : '') + '">' + Etude.esc(m.name.charAt(0)) + '</div>' +
+        '<div><div class="md-name">' + Etude.esc(m.name) + Etude.statusTag(roleLabelOf(m.role)) + '</div>' +
+        '<div class="small muted">' + Etude.esc(m.email || '—') + '</div></div>' +
+        '<div style="margin-left:auto;">' + Etude.statusTag(m.status) + '</div>' +
       '</div>' +
       '<div class="md-sec-title">基本信息</div>' +
       '<div class="md-box">' + detailBasicHtml(m) + '</div>' +
@@ -362,8 +362,8 @@
   }
   function runDetailAction(op, m, done) {
     if (op === 'disable') {
-      if (m.role === 'owner') { Tako.toast('主管理员不能停用', 'warning'); return; }
-      Tako.confirm({
+      if (m.role === 'owner') { Etude.toast('主管理员不能停用', 'warning'); return; }
+      Etude.confirm({
         title: '停用成员「' + m.name + '」？',
         message: '停用后该成员立即无法登录，也无法再调用模型。',
         sub: '确认后状态变为「停用中」，删除虚拟 Key 成功后自动变成「已停用」。',
@@ -373,11 +373,11 @@
         if (!ok) return;
         m.status = '停用中';
         m.vkey.status = '停用中';
-        Tako.toast('已停用，当前状态「停用中」，等虚拟 Key 删除后点「完成停用」', 'success');
+        Etude.toast('已停用，当前状态「停用中」，等虚拟 Key 删除后点「完成停用」', 'success');
         done();
       });
     } else if (op === 'finish-disable') {
-      Tako.confirm({
+      Etude.confirm({
         title: '完成停用「' + m.name + '」？',
         message: '这一步会删除他在模型网关里的虚拟 Key，删除成功后状态变为「已停用」。',
         confirmText: '删除 Key 并完成',
@@ -386,17 +386,17 @@
         if (!ok) return;
         m.status = '已停用';
         m.vkey.status = '已停用';
-        Tako.toast('虚拟 Key 已删除，成员状态「已停用」', 'success');
+        Etude.toast('虚拟 Key 已删除，成员状态「已停用」', 'success');
         done();
       });
     } else if (op === 'enable') {
       m.status = '正常';
       m.vkey.status = '已开通';
       m.vkey.rotatedAt = MOCK.FIXED_TODAY;
-      Tako.toast('已启用「' + m.name + '」，虚拟 Key 重新开通', 'success');
+      Etude.toast('已启用「' + m.name + '」，虚拟 Key 重新开通', 'success');
       done();
     } else if (op === 'rotate') {
-      Tako.confirm({
+      Etude.confirm({
         title: '轮换「' + m.name + '」的虚拟 Key？',
         message: '旧 Key 立即失效，客户端会在下次登录时拿到新 Key。',
         sub: 'Key 名：' + m.vkey.name,
@@ -405,19 +405,19 @@
       }).then(function (ok) {
         if (!ok) return;
         m.vkey.rotatedAt = MOCK.FIXED_TODAY;
-        Tako.toast('虚拟 Key 已轮换', 'success');
+        Etude.toast('虚拟 Key 已轮换', 'success');
         done();
       });
     } else if (op === 'move') {
-      var depts = MOCK.help.entDepts(Tako.session().enterpriseId || 'E-1001');
-      if (!depts.length) { Tako.toast('当前企业还没有部门，先去「部门」页新建一个', 'info'); return; }
+      var depts = MOCK.help.entDepts(Etude.session().enterpriseId || 'E-1001');
+      if (!depts.length) { Etude.toast('当前企业还没有部门，先去「部门」页新建一个', 'info'); return; }
       var options = depts.map(function (d) {
-        return '<option value="' + Tako.esc(d.id) + '"' + (d.id === m.deptId ? ' selected' : '') + '>' + Tako.esc(d.name) + '</option>';
+        return '<option value="' + Etude.esc(d.id) + '"' + (d.id === m.deptId ? ' selected' : '') + '>' + Etude.esc(d.name) + '</option>';
       }).join('');
-      var modal = Tako.modal({
+      var modal = Etude.modal({
         title: '调整「' + m.name + '」的部门',
         content:
-          '<div class="form-item"><label class="form-label">当前部门</label><div class="form-static">' + Tako.esc(MOCK.help.deptName(m.deptId)) + '</div></div>' +
+          '<div class="form-item"><label class="form-label">当前部门</label><div class="form-static">' + Etude.esc(MOCK.help.deptName(m.deptId)) + '</div></div>' +
           '<div class="form-item"><label class="form-label">调整为 <span class="req">*</span></label>' +
           '<select class="form-select" id="drawer-move-dept-select">' + options + '</select></div>' +
           '<div class="form-hint">调整部门会同步更新他在网关里 Team 层的归属，额度按新部门算。</div>',
@@ -427,13 +427,13 @@
         var sel = modal.el.querySelector('#drawer-move-dept-select');
         m.deptId = sel.value;
         modal.close();
-        Tako.toast('已调整到 ' + MOCK.help.deptName(m.deptId), 'success');
+        Etude.toast('已调整到 ' + MOCK.help.deptName(m.deptId), 'success');
         done();
       });
     }
   }
   function openDetailDrawer(m) {
-    var drawer = Tako.drawer({
+    var drawer = Etude.drawer({
       title: '成员详情',
       width: 520,
       content: '<div id="drawer-detail-root"></div>',
@@ -444,7 +444,7 @@
           '<button class="btn" data-close>关闭</button>' +
         '</div>'
     });
-    // 局部规避：Tako.drawer 的遮罩监听 click 就关闭，抽屉内部按钮点击会冒泡到遮罩把抽屉关掉
+    // 局部规避：Etude.drawer 的遮罩监听 click 就关闭，抽屉内部按钮点击会冒泡到遮罩把抽屉关掉
     drawer.el.addEventListener('click', function (e) { e.stopPropagation(); });
     function paint() {
       drawer.el.querySelector('#drawer-detail-root').innerHTML = detailHtml(m);
@@ -460,7 +460,7 @@
       });
     }
     drawer.el.querySelector('#drawer-open-page').addEventListener('click', function () {
-      Tako.go('admin/a-04-member-detail.html?memberId=' + encodeURIComponent(m.id));
+      Etude.go('admin/a-04-member-detail.html?memberId=' + encodeURIComponent(m.id));
     });
     paint();
   }
@@ -492,7 +492,7 @@
       '<div style="margin-bottom:14px;">' +
         '<div style="font-weight:600;font-size:13px;margin-bottom:4px;">第一步：下载模板</div>' +
         '<div class="small muted" style="margin-bottom:8px;">按模板里的提示填写成员姓名、账号、部门、邮箱。</div>' +
-        '<button class="btn" id="btn-dl-template">' + Tako.icon('download', 14) + '下载导入模板</button>' +
+        '<button class="btn" id="btn-dl-template">' + Etude.icon('download', 14) + '下载导入模板</button>' +
       '</div>' +
       '<div>' +
         '<div style="font-weight:600;font-size:13px;margin-bottom:4px;">第二步：上传填好的表格</div>' +
@@ -503,12 +503,12 @@
         '<div id="import-result" style="display:none;margin-top:12px;"></div>' +
       '</div>';
 
-    var tabs = Tako.tabs(tabsMount, [
+    var tabs = Etude.tabs(tabsMount, [
       { key: 'manual', label: '手动添加', render: function (el) { el.appendChild(manualEl); } },
       { key: 'import', label: '批量导入', render: function (el) { el.appendChild(importEl); } }
     ]);
 
-    var modal = Tako.modal({
+    var modal = Etude.modal({
       title: '添加成员',
       width: 620,
       content: content,
@@ -518,8 +518,8 @@
     // 手动添加：保存按钮逻辑
     modal.foot.querySelector('[data-ok]').addEventListener('click', function () {
       if (tabs.activeKey === 'manual') {
-        var res = Tako.validateForm(manualEl);
-        if (!res.ok) { Tako.toast(res.errors[0].message, 'warning'); return; }
+        var res = Etude.validateForm(manualEl);
+        if (!res.ok) { Etude.toast(res.errors[0].message, 'warning'); return; }
         var name = manualEl.querySelector('[name="name"]').value.trim();
         var account = manualEl.querySelector('[name="account"]').value.trim();
         var email = manualEl.querySelector('[name="email"]').value.trim();
@@ -541,19 +541,19 @@
         });
         modal.close();
         table.update(entMembers());
-        Tako.toast('已添加「' + name + '」，虚拟 Key 已开通', 'success');
+        Etude.toast('已添加「' + name + '」，虚拟 Key 已开通', 'success');
       } else {
-        Tako.toast('先在「批量导入」里上传表格，或切到「手动添加」', 'info');
+        Etude.toast('先在「批量导入」里上传表格，或切到「手动添加」', 'info');
       }
     });
 
     // 批量导入：模拟导入 2 名成员
     importEl.querySelector('#btn-dl-template').addEventListener('click', function () {
-      Tako.toast('演示环境不真正下载，模板字段：姓名、账号、部门、邮箱', 'info');
+      Etude.toast('演示环境不真正下载，模板字段：姓名、账号、部门、邮箱', 'info');
     });
     importEl.querySelector('#import-drop').addEventListener('click', function () {
       simulateImport(importEl.querySelector('#import-result'), function (names) {
-        Tako.toast('导入完成：新增 ' + names.length + ' 名成员，虚拟 Key 已开通', 'success');
+        Etude.toast('导入完成：新增 ' + names.length + ' 名成员，虚拟 Key 已开通', 'success');
       });
     });
   }
@@ -573,13 +573,13 @@
     resultBox.style.display = 'block';
     resultBox.innerHTML =
       '<div class="card" style="box-shadow:none;background:var(--c-success-bg);border-color:var(--c-success-border);padding:12px;">' +
-        Tako.icon('check', 14) + ' 导入成功：新增 ' + names.length + ' 名成员（' + names.join('、') + '），虚拟 Key 已开通。' +
+        Etude.icon('check', 14) + ' 导入成功：新增 ' + names.length + ' 名成员（' + names.join('、') + '），虚拟 Key 已开通。' +
       '</div>';
     table.update(entMembers());
     done && done(names);
   }
 
-  function sessionEntId() { return Tako.session().enterpriseId || 'E-1001'; }
+  function sessionEntId() { return Etude.session().enterpriseId || 'E-1001'; }
 })();
 </script>
 </body>

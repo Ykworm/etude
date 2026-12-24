@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.tako.server.mapper.ProjectMapper">
+<mapper namespace="com.etude.server.mapper.ProjectMapper">
 
   <sql id="projectForMemberSelect">
     select p.id, p.tenant_id, p.name, coalesce(p.description, '') as description, p.status,
@@ -17,19 +17,19 @@
     join project_member pm on pm.project_id = p.id and pm.member_id = #{memberId}
   </sql>
 
-  <select id="listForMember" resultType="com.tako.server.entity.ProjectMemberRow">
+  <select id="listForMember" resultType="com.etude.server.entity.ProjectMemberRow">
     <include refid="projectForMemberSelect"/>
     where p.tenant_id = #{tenantId}
     order by p.created_at desc
   </select>
 
-  <select id="selectForMember" resultType="com.tako.server.entity.ProjectMemberRow">
+  <select id="selectForMember" resultType="com.etude.server.entity.ProjectMemberRow">
     <include refid="projectForMemberSelect"/>
     where p.id = #{projectId}
       and p.tenant_id = #{tenantId}
   </select>
 
-  <select id="listForMemberInTenant" resultType="com.tako.server.entity.MemberProjectRow">
+  <select id="listForMemberInTenant" resultType="com.etude.server.entity.MemberProjectRow">
     select p.id, p.name, coalesce(p.dept_id, '') as dept_id, coalesce(d.name, '') as dept_name,
            pm.project_role as role
     from project p
@@ -47,7 +47,7 @@
       and dept_id = #{deptId}
   </select>
 
-  <select id="listClientProjects" resultType="com.tako.server.entity.ClientProjectRow">
+  <select id="listClientProjects" resultType="com.etude.server.entity.ClientProjectRow">
     select p.id, p.name, coalesce(p.description, '') as description, p.status,
            coalesce(p.dept_id, '') as dept_id, coalesce(d.name, '') as dept_name,
            pm.project_role as project_role,

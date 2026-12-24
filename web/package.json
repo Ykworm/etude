@@ -1,9 +1,9 @@
 {
-  "name": "tako-web",
+  "name": "etude-web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Tako-j 企业控制台前端（第一版最小竖切）：登录 / 我的项目 / 文档协作",
+  "description": "Etude 企业控制台前端（第一版最小竖切）：登录 / 我的项目 / 文档协作",
   "scripts": {
     "dev": "vite --port 5174 --host 127.0.0.1",
     "build": "vite build",

@@ -25,7 +25,7 @@ const emit = defineEmits<{
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
 const IMAGE_MAX_BYTES = 5 * 1024 * 1024
-const MD_SPLIT_KEY = 'tako_md_split'
+const MD_SPLIT_KEY = 'etude_md_split'
 
 function readMdSplit(): number {
   const raw = Number(window.localStorage.getItem(MD_SPLIT_KEY))

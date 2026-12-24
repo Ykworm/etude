@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.tako.server.mapper.DocumentMapper">
+<mapper namespace="com.etude.server.mapper.DocumentMapper">
 
   <sql id="documentSelect">
     select d.id, d.tenant_id, d.project_id, p.name as project_name, d.title, d.doc_type,
@@ -13,7 +13,7 @@
     left join doc_lock l on l.document_id = d.id
   </sql>
 
-  <select id="listVisible" resultType="com.tako.server.entity.DocumentRow">
+  <select id="listVisible" resultType="com.etude.server.entity.DocumentRow">
     <include refid="documentSelect"/>
     where d.tenant_id = #{tenantId}
     <if test="!admin">
@@ -32,7 +32,7 @@
     order by d.updated_at desc, d.id
   </select>
 
-  <select id="selectDetail" resultType="com.tako.server.entity.DocumentRow">
+  <select id="selectDetail" resultType="com.etude.server.entity.DocumentRow">
     <include refid="documentSelect"/>
     where d.id = #{documentId}
   </select>

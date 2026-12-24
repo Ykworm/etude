@@ -1,8 +1,8 @@
 {
-  "name": "tako-j-plugin",
+  "name": "etude-plugin",
   "version": "0.1.0",
   "private": true,
-  "description": "tako-j DSH 登录插件：浏览器回环授权登录、令牌存系统钥匙串",
+  "description": "etude DSH 登录插件：浏览器回环授权登录、令牌存系统钥匙串",
   "type": "module",
   "main": "index.js",
   "exports": {

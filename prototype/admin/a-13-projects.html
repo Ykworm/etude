@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>项目 · Tako-j 企业控制台</title>
+<title>项目 · Etude 企业控制台</title>
 <link rel="stylesheet" href="../assets/app.css">
 <style>
   .pj-task-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
@@ -33,11 +33,11 @@
 <script src="../assets/app.js"></script>
 <script>
 (function () {
-  document.addEventListener('tako:ready', function () {
+  document.addEventListener('etude:ready', function () {
     // 权限守卫：admin/ 页面只对主管理员和副管理员开放
-    if (!Tako.hasRole('owner', 'deputy')) {
+    if (!Etude.hasRole('owner', 'deputy')) {
       document.getElementById('page-actions').innerHTML = '';
-      document.getElementById('projects-table').innerHTML = Tako.noPermission();
+      document.getElementById('projects-table').innerHTML = Etude.noPermission();
       return;
     }
     init();
@@ -46,7 +46,7 @@
   var table;
   var nextProjectSeq = 2005;
 
-  function sessionEntId() { return Tako.session().enterpriseId || 'E-1001'; }
+  function sessionEntId() { return Etude.session().enterpriseId || 'E-1001'; }
 
   // 能参加项目的成员：当前企业里状态正常的成员（停用中 / 已停用不能选）
   function activeMembers() {
@@ -56,7 +56,7 @@
   function init() {
     var addBtn = document.createElement('button');
     addBtn.className = 'btn btn-primary';
-    addBtn.innerHTML = Tako.icon('plus', 14) + '新建项目';
+    addBtn.innerHTML = Etude.icon('plus', 14) + '新建项目';
     addBtn.addEventListener('click', openCreateModal);
     document.getElementById('page-actions').appendChild(addBtn);
 
@@ -64,19 +64,19 @@
   }
 
   function renderTable() {
-    table = Tako.table(document.getElementById('projects-table'), {
+    table = Etude.table(document.getElementById('projects-table'), {
       data: MOCK.projects,
       pageSize: 10,
       search: { placeholder: '搜索项目名称 / 说明', keys: ['name', 'description'] },
       columns: [
         { key: 'name', title: '项目名称', width: '32%', render: function (p) {
-          return '<div><div class="cell-main">' + Tako.icon('folder', 14) + ' ' + Tako.esc(p.name) + '</div>' +
-            '<div class="cell-sub">' + Tako.esc(p.description || '') + ' · ' + Tako.esc(MOCK.help.deptName(p.deptId)) + '</div></div>';
+          return '<div><div class="cell-main">' + Etude.icon('folder', 14) + ' ' + Etude.esc(p.name) + '</div>' +
+            '<div class="cell-sub">' + Etude.esc(p.description || '') + ' · ' + Etude.esc(MOCK.help.deptName(p.deptId)) + '</div></div>';
         } },
         { key: 'leadId', title: '负责人', width: '12%', render: function (p) {
           var name = MOCK.help.memberName(p.leadId);
-          return '<div class="cell-user"><div class="avatar" style="width:24px;height:24px;font-size:11px;">' + Tako.esc(name.charAt(0)) + '</div>' +
-            '<span>' + Tako.esc(name) + '</span></div>';
+          return '<div class="cell-user"><div class="avatar" style="width:24px;height:24px;font-size:11px;">' + Etude.esc(name.charAt(0)) + '</div>' +
+            '<span>' + Etude.esc(name) + '</span></div>';
         } },
         { key: 'memberIds', title: '成员数', width: '12%', render: function (p) {
           var all = MOCK.help.projectMemberIds(p).length;
@@ -85,7 +85,7 @@
         { key: 'docs', title: '文档数', width: '10%', render: function (p) {
           return '<b>' + MOCK.help.projectDocs(p.id).length + '</b> 份';
         } },
-        { key: 'status', title: '状态', width: '10%', render: function (p) { return Tako.statusTag(p.status); } },
+        { key: 'status', title: '状态', width: '10%', render: function (p) { return Etude.statusTag(p.status); } },
         { key: 'ops', title: '操作', align: 'right', width: '24%', render: function (p) {
           return '<button class="link-btn" data-open="' + p.id + '">查看详情</button>' +
             '<button class="link-btn" data-edit="' + p.id + '">编辑</button>' +
@@ -107,17 +107,17 @@
   }
 
   function openProject(id) {
-    Tako.go('admin/a-14-project-detail.html?projectId=' + encodeURIComponent(id));
+    Etude.go('admin/a-14-project-detail.html?projectId=' + encodeURIComponent(id));
   }
 
   /* ---------- 新建项目弹窗 ---------- */
   function openCreateModal() {
     var members = activeMembers();
     var deptOpts = MOCK.departments.map(function (d) {
-      return '<option value="' + d.id + '">' + Tako.esc(d.name) + '</option>';
+      return '<option value="' + d.id + '">' + Etude.esc(d.name) + '</option>';
     }).join('');
     var leadOpts = members.map(function (m) {
-      return '<option value="' + m.id + '">' + Tako.esc(m.name) + '（' + Tako.esc(MOCK.help.deptName(m.deptId)) + '）</option>';
+      return '<option value="' + m.id + '">' + Etude.esc(m.name) + '（' + Etude.esc(MOCK.help.deptName(m.deptId)) + '）</option>';
     }).join('');
 
     var content = document.createElement('div');
@@ -140,12 +140,12 @@
         '<div class="pj-picker" id="pj-pick-readonly"></div>' +
         '<div class="pj-picker-tip">只读成员只能查看项目文档，不能编辑文档；同时出现在成员和只读里时按成员算。</div></div>';
 
-    var memberPicker = Tako.rosterPicker(content.querySelector('#pj-pick-members'), {
+    var memberPicker = Etude.rosterPicker(content.querySelector('#pj-pick-members'), {
       departments: MOCK.departments,
       members: members,
       value: { departments: [], members: [] }
     });
-    var readonlyPicker = Tako.rosterPicker(content.querySelector('#pj-pick-readonly'), {
+    var readonlyPicker = Etude.rosterPicker(content.querySelector('#pj-pick-readonly'), {
       departments: MOCK.departments,
       members: members,
       value: { departments: [], members: [] }
@@ -162,7 +162,7 @@
       return ids;
     }
 
-    var modal = Tako.modal({
+    var modal = Etude.modal({
       title: '新建项目',
       width: 720,
       content: content,
@@ -170,8 +170,8 @@
     });
 
     modal.foot.querySelector('[data-ok]').addEventListener('click', function () {
-      var res = Tako.validateForm(content);
-      if (!res.ok) { Tako.toast(res.errors[0].message, 'warning'); return; }
+      var res = Etude.validateForm(content);
+      if (!res.ok) { Etude.toast(res.errors[0].message, 'warning'); return; }
       var name = content.querySelector('[name="name"]').value.trim();
       var deptId = content.querySelector('[name="deptId"]').value;
       var desc = content.querySelector('[name="description"]').value.trim();
@@ -194,10 +194,10 @@
       };
       MOCK.projects.push(p);
       // 存进「本次浏览的演示数据」：跳到项目详情、文档页时都还在
-      Tako.demo.addProject(p);
+      Etude.demo.addProject(p);
       modal.close();
       table.update(MOCK.projects);
-      Tako.toast('已新建项目「' + name + '」，负责人 ' + MOCK.help.memberName(leadId), 'success');
+      Etude.toast('已新建项目「' + name + '」，负责人 ' + MOCK.help.memberName(leadId), 'success');
     });
   }
 
@@ -206,7 +206,7 @@
     var p = MOCK.help.project(id);
     if (!p) return;
     var deptOpts = MOCK.departments.map(function (d) {
-      return '<option value="' + d.id + '"' + (d.id === p.deptId ? ' selected' : '') + '>' + Tako.esc(d.name) + '</option>';
+      return '<option value="' + d.id + '"' + (d.id === p.deptId ? ' selected' : '') + '>' + Etude.esc(d.name) + '</option>';
     }).join('');
     var statusOpts = ['进行中', '已归档'].map(function (st) {
       return '<option value="' + st + '"' + (st === p.status ? ' selected' : '') + '>' + st + '</option>';
@@ -214,27 +214,27 @@
     var content = document.createElement('div');
     content.innerHTML =
       '<div class="form-item"><label class="form-label">项目名称 <span class="req">*</span></label>' +
-        '<input class="form-input" name="name" data-required data-label="项目名称" value="' + Tako.esc(p.name) + '"><div class="form-error"></div></div>' +
+        '<input class="form-input" name="name" data-required data-label="项目名称" value="' + Etude.esc(p.name) + '"><div class="form-error"></div></div>' +
       '<div class="form-item"><label class="form-label">挂靠部门</label>' +
         '<select class="form-select" name="deptId">' + deptOpts + '</select></div>' +
       '<div class="form-item"><label class="form-label">一句话说明</label>' +
-        '<input class="form-input" name="description" value="' + Tako.esc(p.description || '') + '" placeholder="选填，显示在项目列表和详情页"><div class="form-error"></div></div>' +
+        '<input class="form-input" name="description" value="' + Etude.esc(p.description || '') + '" placeholder="选填，显示在项目列表和详情页"><div class="form-error"></div></div>' +
       '<div class="form-item" style="margin-bottom:4px;"><label class="form-label">状态</label>' +
         '<select class="form-select" name="status">' + statusOpts + '</select>' +
         '<div class="form-hint">归档后项目仍可查看文档，不再作为进行中的项目。</div></div>';
 
-    var modal = Tako.modal({
+    var modal = Etude.modal({
       title: '编辑项目「' + p.name + '」',
       width: 520,
       content: content,
       confirmText: '保存修改'
     });
     modal.foot.querySelector('[data-ok]').addEventListener('click', function () {
-      var res = Tako.validateForm(content);
-      if (!res.ok) { Tako.toast(res.errors[0].message, 'warning'); return; }
+      var res = Etude.validateForm(content);
+      if (!res.ok) { Etude.toast(res.errors[0].message, 'warning'); return; }
       var name = content.querySelector('[name="name"]').value.trim();
       if (MOCK.projects.some(function (x) { return x.id !== p.id && x.name === name; })) {
-        Tako.toast('已有同名项目「' + name + '」，请换一个名称', 'warning');
+        Etude.toast('已有同名项目「' + name + '」，请换一个名称', 'warning');
         return;
       }
       p.name = name;
@@ -243,7 +243,7 @@
       p.status = content.querySelector('[name="status"]').value;
       modal.close();
       table.update(MOCK.projects);
-      Tako.toast('已保存项目「' + name + '」', 'success');
+      Etude.toast('已保存项目「' + name + '」', 'success');
     });
   }
 
@@ -251,7 +251,7 @@
   function confirmDelete(id) {
     var p = MOCK.help.project(id);
     if (!p) return;
-    Tako.confirm({
+    Etude.confirm({
       title: '删除项目「' + p.name + '」？',
       message: '项目会从列表移除；项目下的文档记录保留但标记为孤儿，需人工确认后再清理（第一版不删在线文档实体）。',
       sub: '演示环境只改内存数据，刷新页面后恢复。',
@@ -262,7 +262,7 @@
       var idx = MOCK.projects.indexOf(p);
       if (idx !== -1) MOCK.projects.splice(idx, 1);
       table.update(MOCK.projects);
-      Tako.toast('已删除项目「' + p.name + '」', 'success');
+      Etude.toast('已删除项目「' + p.name + '」', 'success');
     });
   }
 })();

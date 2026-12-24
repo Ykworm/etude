@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>项目详情 · Tako-j 企业控制台</title>
+<title>项目详情 · Etude 企业控制台</title>
 <link rel="stylesheet" href="../assets/app.css">
 <style>
   .pd-tabs-card { margin-top: 16px; padding: 16px 20px 10px; }
@@ -32,7 +32,7 @@
 <script src="../assets/app.js"></script>
 <script>
 (function () {
-  document.addEventListener('tako:ready', init);
+  document.addEventListener('etude:ready', init);
 
   var project;
 
@@ -45,8 +45,8 @@
     var mount = document.getElementById('pd-body');
 
     // 权限守卫
-    if (!Tako.hasRole('owner', 'deputy')) {
-      mount.innerHTML = Tako.noPermission();
+    if (!Etude.hasRole('owner', 'deputy')) {
+      mount.innerHTML = Etude.noPermission();
       return;
     }
 
@@ -54,13 +54,13 @@
     var pid = qs('projectId');
     project = MOCK.help.project(pid) || MOCK.projects[0];
     if (!project) {
-      mount.innerHTML = Tako.empty({
+      mount.innerHTML = Etude.empty({
         icon: 'folder', title: '还没有项目',
         description: '新建项目后，可以在这里管理成员与角色、文档。',
         actionText: '去新建项目'
       });
       var b = mount.querySelector('[data-empty-action]');
-      if (b) b.addEventListener('click', function () { Tako.go('admin/a-13-projects.html'); });
+      if (b) b.addEventListener('click', function () { Etude.go('admin/a-13-projects.html'); });
       return;
     }
 
@@ -68,8 +68,8 @@
       var btn = e.target.closest('[data-act]');
       if (!btn) return;
       var act = btn.getAttribute('data-act');
-      if (act === 'back') Tako.go('admin/a-13-projects.html');
-      else if (act === 'docs-list') Tako.go('admin/a-15-documents.html');
+      if (act === 'back') Etude.go('admin/a-13-projects.html');
+      else if (act === 'docs-list') Etude.go('admin/a-15-documents.html');
     });
 
     render();
@@ -86,18 +86,18 @@
       '<div class="page-head">' +
         '<div>' +
           '<div class="small" style="margin-bottom:4px;"><button class="link-btn" style="padding-left:0" data-act="back">← 项目列表</button></div>' +
-          '<div class="page-title">' + Tako.icon('folder', 18) + ' ' + Tako.esc(p.name) + ' ' + Tako.statusTag(p.status) + '</div>' +
-          '<div class="page-desc">' + Tako.esc(p.description || '') + ' · 编号 ' + p.id + ' · 挂靠 ' + Tako.esc(MOCK.help.deptName(p.deptId)) + ' · 创建于 ' + Tako.esc(p.createdAt) + '</div>' +
+          '<div class="page-title">' + Etude.icon('folder', 18) + ' ' + Etude.esc(p.name) + ' ' + Etude.statusTag(p.status) + '</div>' +
+          '<div class="page-desc">' + Etude.esc(p.description || '') + ' · 编号 ' + p.id + ' · 挂靠 ' + Etude.esc(MOCK.help.deptName(p.deptId)) + ' · 创建于 ' + Etude.esc(p.createdAt) + '</div>' +
         '</div>' +
         '<div class="page-actions">' +
-          '<button class="btn" data-act="docs-list">' + Tako.icon('doc', 14) + '文档列表</button>' +
+          '<button class="btn" data-act="docs-list">' + Etude.icon('doc', 14) + '文档列表</button>' +
         '</div>' +
       '</div>' +
 
       '<div class="card">' +
         '<div class="kv-grid">' +
-          '<div><div class="kv-label">负责人</div><div class="kv-value">' + Tako.esc(MOCK.help.memberName(p.leadId)) +
-            (lead ? ' <span class="small faint">' + Tako.esc(MOCK.help.deptName(lead.deptId)) + '</span>' : '') + '</div></div>' +
+          '<div><div class="kv-label">负责人</div><div class="kv-value">' + Etude.esc(MOCK.help.memberName(p.leadId)) +
+            (lead ? ' <span class="small faint">' + Etude.esc(MOCK.help.deptName(lead.deptId)) + '</span>' : '') + '</div></div>' +
           '<div><div class="kv-label">项目成员</div><div class="kv-value">' + memberTotal + ' 人 <span class="small faint">成员 ' + p.memberIds.length + ' · 只读 ' + p.readonlyIds.length + '</span></div></div>' +
           '<div><div class="kv-label">文档</div><div class="kv-value">' + docs.length + ' 份 <span class="small faint">全部为在线文档</span></div></div>' +
         '</div>' +
@@ -105,20 +105,20 @@
 
       '<div class="card pd-tabs-card"><div id="pd-tabs"></div></div>';
 
-    Tako.tabs(document.getElementById('pd-tabs'), [
+    Etude.tabs(document.getElementById('pd-tabs'), [
       { key: 'members', label: '成员与角色（' + memberTotal + '）', render: renderMembers },
       { key: 'docs', label: '文档（' + docs.length + '）', render: renderDocs }
     ]);
   }
 
   function openDoc(id) {
-    Tako.go('admin/a-15-document.html?docId=' + encodeURIComponent(id));
+    Etude.go('admin/a-15-document.html?docId=' + encodeURIComponent(id));
   }
 
   function lockBadge(d) {
-    if (d.lockedBy === 'agent') return Tako.badge('Agent 写入中', 'warning');
-    if (d.lockedBy === 'member') return Tako.badge('成员编辑中', 'info');
-    return Tako.badge('未锁定', 'neutral', false);
+    if (d.lockedBy === 'agent') return Etude.badge('Agent 写入中', 'warning');
+    if (d.lockedBy === 'member') return Etude.badge('成员编辑中', 'info');
+    return Etude.badge('未锁定', 'neutral', false);
   }
 
   /* ---------- 标签 1：成员与角色 ---------- */
@@ -130,7 +130,7 @@
       { title: '只读', ids: p.readonlyIds, role: '只读', tone: 'neutral', desc: '只能查看项目文档，不能编辑' }
     ];
     el.innerHTML = '<div style="display:flex; justify-content:flex-end; margin-bottom:10px;">' +
-        '<button class="btn" data-act="edit-members">' + Tako.icon('edit', 14) + '编辑成员与角色</button>' +
+        '<button class="btn" data-act="edit-members">' + Etude.icon('edit', 14) + '编辑成员与角色</button>' +
       '</div>' +
       '<div>' + groups.map(function (g) {
       var rows = g.ids.map(function (id) {
@@ -138,11 +138,11 @@
         var name = MOCK.help.memberName(id);
         var dept = m ? MOCK.help.deptName(m.deptId) : '—';
         return '<div class="pd-member-row">' +
-          '<div class="avatar' + (m && m.status !== '正常' ? ' gray' : '') + '">' + Tako.esc(name.charAt(0)) + '</div>' +
-          '<div class="pd-member-main"><div class="cell-main">' + Tako.esc(name) +
-            (m && m.status !== '正常' ? ' ' + Tako.statusTag(m.status) : '') + '</div>' +
-            '<div class="cell-sub">' + Tako.esc(m ? m.account : '') + ' · ' + Tako.esc(dept) + '</div></div>' +
-          Tako.badge(g.role, g.tone) +
+          '<div class="avatar' + (m && m.status !== '正常' ? ' gray' : '') + '">' + Etude.esc(name.charAt(0)) + '</div>' +
+          '<div class="pd-member-main"><div class="cell-main">' + Etude.esc(name) +
+            (m && m.status !== '正常' ? ' ' + Etude.statusTag(m.status) : '') + '</div>' +
+            '<div class="cell-sub">' + Etude.esc(m ? m.account : '') + ' · ' + Etude.esc(dept) + '</div></div>' +
+          Etude.badge(g.role, g.tone) +
           '</div>';
       }).join('');
       return '<div class="pd-rolegroup">' +
@@ -159,11 +159,11 @@
   /* ---------- 编辑成员与角色 ---------- */
   function openMembersModal() {
     var p = project;
-    var entId = Tako.session().enterpriseId || 'E-1001';
+    var entId = Etude.session().enterpriseId || 'E-1001';
     var members = MOCK.help.entMembers(entId).filter(function (m) { return m.status === '正常'; });
     var leadOpts = members.map(function (m) {
       return '<option value="' + m.id + '"' + (m.id === p.leadId ? ' selected' : '') + '>' +
-        Tako.esc(m.name) + '（' + Tako.esc(MOCK.help.deptName(m.deptId)) + '）</option>';
+        Etude.esc(m.name) + '（' + Etude.esc(MOCK.help.deptName(m.deptId)) + '）</option>';
     }).join('');
     var content = document.createElement('div');
     content.innerHTML =
@@ -176,12 +176,12 @@
         '<div id="pj-edit-readonly"></div>' +
         '<div class="small faint" style="margin-top:4px;">只读成员只能查看项目文档，不能编辑文档；同时出现在成员和只读里时按成员算。</div></div>';
 
-    var memberPicker = Tako.rosterPicker(content.querySelector('#pj-edit-members'), {
+    var memberPicker = Etude.rosterPicker(content.querySelector('#pj-edit-members'), {
       departments: MOCK.departments,
       members: members,
       value: { departments: [], members: (p.memberIds || []).slice() }
     });
-    var readonlyPicker = Tako.rosterPicker(content.querySelector('#pj-edit-readonly'), {
+    var readonlyPicker = Etude.rosterPicker(content.querySelector('#pj-edit-readonly'), {
       departments: MOCK.departments,
       members: members,
       value: { departments: [], members: (p.readonlyIds || []).slice() }
@@ -197,7 +197,7 @@
       return ids;
     }
 
-    var modal = Tako.modal({
+    var modal = Etude.modal({
       title: '编辑「' + p.name + '」的成员与角色',
       width: 720,
       content: content,
@@ -214,7 +214,7 @@
       p.readonlyIds = readonlyIds;
       modal.close();
       render();
-      Tako.toast('已更新「' + p.name + '」的成员与角色', 'success');
+      Etude.toast('已更新「' + p.name + '」的成员与角色', 'success');
     });
   }
 
@@ -223,24 +223,24 @@
     var docs = MOCK.help.projectDocs(project.id);
     var mount = document.createElement('div');
     el.appendChild(mount);
-    Tako.table(mount, {
+    Etude.table(mount, {
       data: docs,
       pageSize: 10,
       search: { placeholder: '搜索文档标题', keys: ['title'] },
       columns: [
         { key: 'title', title: '文档标题', width: '28%', render: function (d) {
-          return '<div class="cell-user">' + Tako.icon('doc', 14) + '<div><div class="cell-main">' + Tako.esc(d.title) + '</div>' +
+          return '<div class="cell-user">' + Etude.icon('doc', 14) + '<div><div class="cell-main">' + Etude.esc(d.title) + '</div>' +
             '<div class="cell-sub">' + d.id + '</div></div></div>';
         } },
-        { key: 'docType', title: '类型', width: '14%', render: function (d) { return Tako.docTypeBadge(d); } },
-        { key: 'updatedBy', title: '最近编辑', width: '12%', render: function (d) { return Tako.esc(MOCK.help.memberName(d.updatedBy)); } },
-        { key: 'updatedAt', title: '更新时间', width: '14%', render: function (d) { return Tako.esc(Tako.relativeTime(d.updatedAt)); } },
+        { key: 'docType', title: '类型', width: '14%', render: function (d) { return Etude.docTypeBadge(d); } },
+        { key: 'updatedBy', title: '最近编辑', width: '12%', render: function (d) { return Etude.esc(MOCK.help.memberName(d.updatedBy)); } },
+        { key: 'updatedAt', title: '更新时间', width: '14%', render: function (d) { return Etude.esc(Etude.relativeTime(d.updatedAt)); } },
         { key: 'lockedBy', title: '写锁', width: '14%', render: lockBadge },
         { key: 'agentBlocks', title: 'Agent 写入', width: '9%', render: function (d) {
           return d.agentBlocks ? '<b>' + d.agentBlocks + '</b> 块' : '<span class="faint">0 块</span>';
         } },
         { key: 'ops', title: '操作', align: 'right', width: '13%', render: function (d) {
-          var can = MOCK.help.toggleAllows('F-1107', Tako.session().userId);
+          var can = MOCK.help.toggleAllows('F-1107', Etude.session().userId);
           return '<button class="link-btn" data-doc="' + d.id + '">打开</button>' +
             (can
               ? '<button class="link-btn" data-export="' + d.id + '">导出</button>'
@@ -257,7 +257,7 @@
         var d = MOCK.documents.filter(function (it) { return it.id === x.getAttribute('data-export'); })[0];
         if (!d) return;
         var ext = d.docType === 'xlsx' ? '.xlsx' : d.docType === 'md' ? '.md' : '.docx';
-        Tako.toast('已导出《' + d.title + '》为' + ext + '（演示环境不生成真实文件）', 'success');
+        Etude.toast('已导出《' + d.title + '》为' + ext + '（演示环境不生成真实文件）', 'success');
       }
     });
   }

@@ -1,6 +1,6 @@
 # MCP 网关与大规模工具治理方案（IBM ContextForge）
 
-> 定位：面向 Tako-j 后续版本（v2 云端执行与企业内网/第三方 MCP 接入），给出基于 **IBM ContextForge（Apache-2.0）** 的微服务接入、Virtual Server 分域治理，以及千级 API 场景下的四层收敛与调度方案。所有示例均以仓库内 `mock-mall/`（3 HTTP REST + 2 gRPC）为具体参照。
+> 定位：面向 Etude 后续版本（v2 云端执行与企业内网/第三方 MCP 接入），给出基于 **IBM ContextForge（Apache-2.0）** 的微服务接入、Virtual Server 分域治理，以及千级 API 场景下的四层收敛与调度方案。所有示例均以仓库内 `mock-mall/`（3 HTTP REST + 2 gRPC）为具体参照。
 
 ## 1. 为什么需要 MCP 网关与四层治理
 
@@ -11,7 +11,7 @@
 ## 2. 总体架构
 
 ```text
-[Tako-j Agent / 专家 / 子 Agent]
+[Etude Agent / 专家 / 子 Agent]
         │  MCP (Streamable HTTP / SSE) + 运行身份 / Run Grant
         ▼
 ┌────────────────────────────────────────────────────────────────────┐

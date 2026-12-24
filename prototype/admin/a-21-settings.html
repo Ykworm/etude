@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>企业设置 · Tako-j 企业控制台</title>
+<title>企业设置 · Etude 企业控制台</title>
 <link rel="stylesheet" href="../assets/app.css">
 <style>
 .ent-banner { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
@@ -39,15 +39,15 @@
 <script src="../assets/app.js"></script>
 <script>
 (function () {
-  document.addEventListener('tako:ready', init);
+  document.addEventListener('etude:ready', init);
 
-  function entId() { return Tako.session().enterpriseId || 'E-1001'; }
+  function entId() { return Etude.session().enterpriseId || 'E-1001'; }
   function ent() { return MOCK.help.ent(entId()) || MOCK.enterprises[0]; }
   function currentMark(e) { return e.mark || String(e.name || 'T').charAt(0); }
 
   function init() {
-    if (!Tako.hasRole('owner', 'deputy')) {
-      document.getElementById('settings-body').innerHTML = Tako.noPermission();
+    if (!Etude.hasRole('owner', 'deputy')) {
+      document.getElementById('settings-body').innerHTML = Etude.noPermission();
       return;
     }
     var e = ent();
@@ -66,13 +66,13 @@
     body.innerHTML =
       '<div class="card" style="margin-bottom:16px;">' +
         '<div class="ent-banner">' +
-          '<div class="ent-logo" id="ent-banner-logo">' + Tako.esc(mark) + '</div>' +
+          '<div class="ent-logo" id="ent-banner-logo">' + Etude.esc(mark) + '</div>' +
           '<div class="ent-banner-main">' +
-            '<div class="ent-banner-name"><span id="ent-banner-name">' + Tako.esc(e.name) + '</span>' + Tako.statusTag(e.status) + '</div>' +
+            '<div class="ent-banner-name"><span id="ent-banner-name">' + Etude.esc(e.name) + '</span>' + Etude.statusTag(e.status) + '</div>' +
             '<div class="ent-banner-meta">' +
-              '<span>企业编号 <span class="mono">' + Tako.esc(e.id) + '</span></span>' +
-              '<span>主管理员 ' + Tako.esc(ownerName) + '</span>' +
-              '<span>开通于 ' + Tako.esc(e.createdAt || '—') + '</span>' +
+              '<span>企业编号 <span class="mono">' + Etude.esc(e.id) + '</span></span>' +
+              '<span>主管理员 ' + Etude.esc(ownerName) + '</span>' +
+              '<span>开通于 ' + Etude.esc(e.createdAt || '—') + '</span>' +
             '</div>' +
           '</div>' +
           '<div class="ent-banner-preview">企业名称与标识由企业自行维护<br>修改后点下方「保存」生效</div>' +
@@ -85,23 +85,23 @@
         '<div class="ent-edit-grid">' +
           '<div>' +
             '<div class="form-item"><label class="form-label">企业名称 <span class="req">*</span></label>' +
-              '<input class="form-input" id="ent-name" name="name" data-required data-label="企业名称" maxlength="80" value="' + Tako.esc(e.name) + '" placeholder="例如：星云智造">' +
+              '<input class="form-input" id="ent-name" name="name" data-required data-label="企业名称" maxlength="80" value="' + Etude.esc(e.name) + '" placeholder="例如：星云智造">' +
               '<div class="form-error"></div>' +
               '<div class="form-hint">最多 80 个字符，会显示在顶栏、登录页等位置</div></div>' +
             '<div class="form-item"><label class="form-label">企业标识 <span class="req">*</span></label>' +
-              '<input class="form-input" id="ent-mark" name="mark" data-required data-label="企业标识" maxlength="4" value="' + Tako.esc(mark) + '" placeholder="例如：星">' +
+              '<input class="form-input" id="ent-mark" name="mark" data-required data-label="企业标识" maxlength="4" value="' + Etude.esc(mark) + '" placeholder="例如：星">' +
               '<div class="form-error"></div>' +
               '<div class="form-hint">1～4 个字符，作为企业头像显示；默认取企业名称首字</div></div>' +
             '<div class="ent-actions">' +
-              '<button class="btn btn-primary" id="btn-save">' + Tako.icon('check', 14) + '保存</button>' +
+              '<button class="btn btn-primary" id="btn-save">' + Etude.icon('check', 14) + '保存</button>' +
               '<button class="btn" id="btn-reset">重置</button>' +
             '</div>' +
           '</div>' +
           '<div class="ent-preview-box">' +
             '<div class="pv-title">生效效果预览</div>' +
             '<div class="ent-preview-row">' +
-              '<div class="ent-logo" id="ent-preview-logo">' + Tako.esc(mark) + '</div>' +
-              '<div><div class="ent-preview-name" id="ent-preview-name">' + Tako.esc(e.name) + '</div>' +
+              '<div class="ent-logo" id="ent-preview-logo">' + Etude.esc(mark) + '</div>' +
+              '<div><div class="ent-preview-name" id="ent-preview-name">' + Etude.esc(e.name) + '</div>' +
               '<div class="ent-preview-sub">企业控制台 · 顶栏企业名</div></div>' +
             '</div>' +
             '<div class="ent-preview-tip">左边输入时这里会实时预览；点「保存」后顶栏的企业名也会一起更新。刷新页面后恢复为初始假数据。</div>' +
@@ -112,13 +112,13 @@
       '<div class="card">' +
         '<div class="card-head"><div><div class="card-title">基础信息（只读）</div>' +
           '<div class="card-sub">以下信息由平台开通企业时写入，企业控制台只能查看</div></div>' +
-          Tako.badge('由平台维护', 'neutral', false) + '</div>' +
+          Etude.badge('由平台维护', 'neutral', false) + '</div>' +
         '<div class="kv-grid">' +
-          '<div><div class="kv-label">企业编号</div><div class="kv-value mono">' + Tako.esc(e.id) + '</div></div>' +
-          '<div><div class="kv-label">主管理员</div><div class="kv-value">' + Tako.esc(ownerName) + '</div></div>' +
-          '<div><div class="kv-label">主管理员账号</div><div class="kv-value mono">' + Tako.esc(e.adminAccount || '—') + '</div></div>' +
-          '<div><div class="kv-label">开通时间</div><div class="kv-value">' + Tako.esc(e.createdAt || '—') + '</div></div>' +
-          '<div><div class="kv-label">企业状态</div><div class="kv-value">' + Tako.statusTag(e.status) + '</div></div>' +
+          '<div><div class="kv-label">企业编号</div><div class="kv-value mono">' + Etude.esc(e.id) + '</div></div>' +
+          '<div><div class="kv-label">主管理员</div><div class="kv-value">' + Etude.esc(ownerName) + '</div></div>' +
+          '<div><div class="kv-label">主管理员账号</div><div class="kv-value mono">' + Etude.esc(e.adminAccount || '—') + '</div></div>' +
+          '<div><div class="kv-label">开通时间</div><div class="kv-value">' + Etude.esc(e.createdAt || '—') + '</div></div>' +
+          '<div><div class="kv-label">企业状态</div><div class="kv-value">' + Etude.statusTag(e.status) + '</div></div>' +
           '<div><div class="kv-label">成员数</div><div class="kv-value">' + memberCount + ' 人</div></div>' +
           '<div><div class="kv-label">部门数</div><div class="kv-value">' + deptCount + ' 个</div></div>' +
           '<div><div class="kv-label">项目数</div><div class="kv-value">' + MOCK.projects.length + ' 个</div></div>' +
@@ -149,24 +149,24 @@
     markInput.addEventListener('input', livePreview);
 
     body.querySelector('#btn-save').addEventListener('click', function () {
-      Tako.clearFormErrors(body);
-      var res = Tako.validateForm(body);
-      if (!res.ok) { Tako.toast(res.errors[0].message, 'warning'); return; }
+      Etude.clearFormErrors(body);
+      var res = Etude.validateForm(body);
+      if (!res.ok) { Etude.toast(res.errors[0].message, 'warning'); return; }
       var newName = nameInput.value.trim();
       var newMark = markInput.value.trim();
-      if (newName.length > 80) { Tako.toast('企业名称最多 80 个字符', 'warning'); return; }
-      if (newMark.length > 4) { Tako.toast('企业标识最多 4 个字符', 'warning'); return; }
+      if (newName.length > 80) { Etude.toast('企业名称最多 80 个字符', 'warning'); return; }
+      if (newMark.length > 4) { Etude.toast('企业标识最多 4 个字符', 'warning'); return; }
       e.name = newName;
       e.mark = newMark;
       // 顶栏企业名同步更新（内存联动，不写公共文件）
       var chipSpans = document.querySelectorAll('.ent-chip span');
       if (chipSpans.length) chipSpans[chipSpans.length - 1].textContent = e.name;
       render();
-      Tako.toast('企业信息已保存：' + e.name + '（标识「' + e.mark + '」）', 'success');
+      Etude.toast('企业信息已保存：' + e.name + '（标识「' + e.mark + '」）', 'success');
     });
 
     body.querySelector('#btn-reset').addEventListener('click', function () {
-      Tako.clearFormErrors(body);
+      Etude.clearFormErrors(body);
       nameInput.value = e.name;
       markInput.value = currentMark(e);
       livePreview();

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>技能与专家 · Tako-j 企业控制台</title>
+<title>技能与专家 · Etude 企业控制台</title>
 <link rel="stylesheet" href="../assets/app.css">
 <style>
   /* A-10 技能与专家页局部样式（只本页用，不放进公共 css） */
@@ -37,7 +37,7 @@
 <script src="../assets/app.js"></script>
 <script>
 (function () {
-  document.addEventListener('tako:ready', init);
+  document.addEventListener('etude:ready', init);
 
   var MODE_LABEL = { all: '允许所有成员', whitelist: '仅名单内可用', blacklist: '名单外可用', none: '禁止所有成员' };
   var tabsHandle = null;
@@ -46,14 +46,14 @@
     var body = document.getElementById('sk-body');
 
     // 权限守卫：只有主管理员和副管理员能看
-    if (!Tako.hasRole('owner', 'deputy')) {
-      body.innerHTML = Tako.noPermission();
+    if (!Etude.hasRole('owner', 'deputy')) {
+      body.innerHTML = Etude.noPermission();
       return;
     }
 
     body.innerHTML =
       '<div class="card">' +
-        '<div class="s-note">' + Tako.icon('info', 14) +
+        '<div class="s-note">' + Etude.icon('info', 14) +
           '<div>技能和专家由企业统一下发。名单可以选部门或成员；<b>黑名单优先</b>：成员只要在禁用名单里，即使所在部门在可用范围内也不可用。改动保存后下发，客户端约 10 分钟生效。</div>' +
         '</div>' +
         '<div class="s-tbl" id="sk-tabs"></div>' +
@@ -61,7 +61,7 @@
 
     // 支持 ?tab=expert 深链（自测和评审直接打开专家标签）
     var tabParam = location.search.match(/[?&]tab=(skill|expert)/);
-    tabsHandle = Tako.tabs(document.getElementById('sk-tabs'), [
+    tabsHandle = Etude.tabs(document.getElementById('sk-tabs'), [
       { key: 'skill', label: '技能（' + MOCK.skills.length + '）', render: function (el) { renderList(el, 'skill'); } },
       { key: 'expert', label: '专家（' + MOCK.experts.length + '）', render: function (el) { renderList(el, 'expert'); } }
     ], { initial: tabParam ? tabParam[1] : 'skill' });
@@ -87,10 +87,10 @@
   function deliveryChips(d) {
     var html = '';
     (d.departments || []).forEach(function (id) {
-      html += '<span class="chip dept">' + Tako.icon('folder', 12) + Tako.esc(MOCK.help.deptName(id)) + '</span>';
+      html += '<span class="chip dept">' + Etude.icon('folder', 12) + Etude.esc(MOCK.help.deptName(id)) + '</span>';
     });
     (d.members || []).forEach(function (id) {
-      html += '<span class="chip">' + Tako.icon('user', 12) + Tako.esc(MOCK.help.memberName(id)) + '</span>';
+      html += '<span class="chip">' + Etude.icon('user', 12) + Etude.esc(MOCK.help.memberName(id)) + '</span>';
     });
     return html || '<span class="small faint">未选任何部门或成员</span>';
   }
@@ -99,23 +99,23 @@
   function renderList(el, kind) {
     el.innerHTML = '<div id="sk-list-' + kind + '"></div>';
     var mount = el.querySelector('#sk-list-' + kind);
-    Tako.table(mount, {
+    Etude.table(mount, {
       data: listOf(kind),
       pageSize: 10,
       search: { placeholder: '搜索' + kindLabel(kind) + '名称', keys: ['name'] },
       columns: [
         { key: 'name', title: kindLabel(kind), width: '18%', render: function (it) {
-          return '<div class="s-name"><div class="s-icon' + (kind === 'expert' ? ' expert' : '') + '">' + Tako.icon(kind === 'expert' ? 'robot' : 'spark', 15) + '</div>' +
-            '<div><div class="cell-main">' + Tako.esc(it.name) + '</div><div class="s-sub mono">' + it.id + '</div></div></div>';
+          return '<div class="s-name"><div class="s-icon' + (kind === 'expert' ? ' expert' : '') + '">' + Etude.icon(kind === 'expert' ? 'robot' : 'spark', 15) + '</div>' +
+            '<div><div class="cell-main">' + Etude.esc(it.name) + '</div><div class="s-sub mono">' + it.id + '</div></div></div>';
         } },
-        { key: 'description', title: '说明', width: '24%', render: function (it) { return '<span class="small muted">' + Tako.esc(it.description) + '</span>'; } },
+        { key: 'description', title: '说明', width: '24%', render: function (it) { return '<span class="small muted">' + Etude.esc(it.description) + '</span>'; } },
         { key: 'delivery', title: '下发策略', width: '32%', render: function (it) {
           var d = it.delivery || { mode: 'none', departments: [], members: [] };
-          return '<div>' + Tako.statusTag(MODE_LABEL[d.mode] || '禁止所有成员') + '</div>' +
-            '<div class="s-sub">' + Tako.esc(deliverySummary(d)) + '</div>';
+          return '<div>' + Etude.statusTag(MODE_LABEL[d.mode] || '禁止所有成员') + '</div>' +
+            '<div class="s-sub">' + Etude.esc(deliverySummary(d)) + '</div>';
         } },
         { key: 'updatedAt', title: '更新时间', width: '12%', render: function (it) {
-          return '<span class="nowrap">' + Tako.esc(it.updatedAt) + '</span>';
+          return '<span class="nowrap">' + Etude.esc(it.updatedAt) + '</span>';
         } },
         { key: '_ops', title: '操作', align: 'right', render: function (it) {
           return '<button class="link-btn" data-op="policy" data-id="' + it.id + '">配置下发</button>';
@@ -143,7 +143,7 @@
   /* ---------- 配置下发策略弹窗（mode + 名单） ---------- */
   function openPolicyModal(item, onSaved) {
     var kind = kindOf(item);
-    var entId = Tako.session().enterpriseId || 'E-1001';
+    var entId = Etude.session().enterpriseId || 'E-1001';
     var depts = MOCK.help.entDepts(entId);
     var members = MOCK.help.entMembers(entId);
     var cur = item.delivery || { mode: 'all', departments: [], members: [] };
@@ -151,9 +151,9 @@
     var content = document.createElement('div');
     content.innerHTML =
       '<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">' +
-        '<div class="s-icon' + (kind === 'expert' ? ' expert' : '') + '">' + Tako.icon(kind === 'expert' ? 'robot' : 'spark', 15) + '</div>' +
-        '<div><div style="font-weight:600;">' + Tako.esc(item.name) + ' <span class="small faint">' + kindLabel(kind) + '</span></div>' +
-        '<div class="s-sub">' + Tako.esc(item.description) + '</div></div>' +
+        '<div class="s-icon' + (kind === 'expert' ? ' expert' : '') + '">' + Etude.icon(kind === 'expert' ? 'robot' : 'spark', 15) + '</div>' +
+        '<div><div style="font-weight:600;">' + Etude.esc(item.name) + ' <span class="small faint">' + kindLabel(kind) + '</span></div>' +
+        '<div class="s-sub">' + Etude.esc(item.description) + '</div></div>' +
       '</div>' +
       '<div class="form-item"><label class="form-label">下发策略</label>' +
         '<div id="sk-policy"></div>' +
@@ -163,7 +163,7 @@
         '选「仅名单内可用」时，只有名单里的部门和成员能看到这个' + kindLabel(kind) + '。' +
       '</div>';
 
-    var pc = Tako.policyCard(content.querySelector('#sk-policy'), {
+    var pc = Etude.policyCard(content.querySelector('#sk-policy'), {
       value: cur.mode || 'all',
       roster: {
         departments: depts,
@@ -172,7 +172,7 @@
       }
     });
 
-    var modal = Tako.modal({
+    var modal = Etude.modal({
       title: '配置「' + item.name + '」的下发策略',
       width: 700,
       content: content,
@@ -184,7 +184,7 @@
       var roster = pc.rosterValue || { departments: [], members: [] };
       var needRoster = mode === 'whitelist' || mode === 'blacklist';
       if (needRoster && !roster.departments.length && !roster.members.length) {
-        Tako.toast('选了名单策略，请至少选择一个部门或成员', 'warning');
+        Etude.toast('选了名单策略，请至少选择一个部门或成员', 'warning');
         return;
       }
       item.delivery = {
@@ -195,7 +195,7 @@
       item.updatedAt = MOCK.FIXED_TODAY;
       modal.close();
       onSaved && onSaved();
-      Tako.toast('「' + item.name + '」的下发策略已保存：' + MODE_LABEL[mode], 'success');
+      Etude.toast('「' + item.name + '」的下发策略已保存：' + MODE_LABEL[mode], 'success');
     });
   }
 
@@ -204,28 +204,28 @@
     var kind = kindOf(item);
     var d = item.delivery || { mode: 'all', departments: [], members: [] };
     var needRoster = d.mode === 'whitelist' || d.mode === 'blacklist';
-    var drawer = Tako.drawer({
+    var drawer = Etude.drawer({
       title: kindLabel(kind) + '详情',
       width: 480,
       content:
         '<div class="s-drawer-head">' +
-          '<div class="s-icon' + (kind === 'expert' ? ' expert' : '') + '" style="width:40px;height:40px;border-radius:10px;">' + Tako.icon(kind === 'expert' ? 'robot' : 'spark', 20) + '</div>' +
-          '<div><div class="s-drawer-name">' + Tako.esc(item.name) + '</div><div class="s-drawer-id">' + item.id + '</div></div>' +
+          '<div class="s-icon' + (kind === 'expert' ? ' expert' : '') + '" style="width:40px;height:40px;border-radius:10px;">' + Etude.icon(kind === 'expert' ? 'robot' : 'spark', 20) + '</div>' +
+          '<div><div class="s-drawer-name">' + Etude.esc(item.name) + '</div><div class="s-drawer-id">' + item.id + '</div></div>' +
         '</div>' +
         '<div class="desc-list" style="margin-bottom:16px;">' +
-          '<div class="desc-label">说明</div><div class="desc-value">' + Tako.esc(item.description) + '</div>' +
-          '<div class="desc-label">更新时间</div><div class="desc-value">' + Tako.esc(item.updatedAt) + '</div>' +
+          '<div class="desc-label">说明</div><div class="desc-value">' + Etude.esc(item.description) + '</div>' +
+          '<div class="desc-label">更新时间</div><div class="desc-value">' + Etude.esc(item.updatedAt) + '</div>' +
         '</div>' +
         '<div class="small muted" style="margin-bottom:6px;">下发策略</div>' +
-        '<div style="margin-bottom:16px;">' + Tako.statusTag(MODE_LABEL[d.mode] || '禁止所有成员') +
+        '<div style="margin-bottom:16px;">' + Etude.statusTag(MODE_LABEL[d.mode] || '禁止所有成员') +
           (needRoster
             ? '<div class="s-chips">' + deliveryChips(d) + '</div>'
-            : '<div class="s-sub">' + Tako.esc(deliverySummary(d)) + '</div>') +
+            : '<div class="s-sub">' + Etude.esc(deliverySummary(d)) + '</div>') +
         '</div>' +
         '<div class="s-rule">' +
           '<b>黑名单优先</b>：选「名单外可用」时，禁用名单里的部门或成员不可用；成员即使所在部门在可用范围内，只要被单独列入禁用名单也不可用。' +
         '</div>',
-      footer: '<button class="btn" data-close>关闭</button><button class="btn btn-primary" id="sk-drawer-edit">' + Tako.icon('edit', 14) + '配置下发</button>'
+      footer: '<button class="btn" data-close>关闭</button><button class="btn btn-primary" id="sk-drawer-edit">' + Etude.icon('edit', 14) + '配置下发</button>'
     });
     drawer.el.querySelector('#sk-drawer-edit').addEventListener('click', function () {
       drawer.close();

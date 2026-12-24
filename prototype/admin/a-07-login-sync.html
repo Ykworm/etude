@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>登录与同步 · Tako-j 企业控制台</title>
+<title>登录与同步 · Etude 企业控制台</title>
 <link rel="stylesheet" href="../assets/app.css">
 <style>
 .lm-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--c-border-2); }
@@ -46,7 +46,7 @@
 <script src="../assets/app.js"></script>
 <script>
 (function () {
-  document.addEventListener('tako:ready', init);
+  document.addEventListener('etude:ready', init);
 
   var logsTable = null;
 
@@ -65,8 +65,8 @@
 
   function init() {
     var body = document.getElementById('login-body');
-    if (!Tako.hasRole('owner', 'deputy')) {
-      body.innerHTML = Tako.noPermission();
+    if (!Etude.hasRole('owner', 'deputy')) {
+      body.innerHTML = Etude.noPermission();
       return;
     }
 
@@ -104,18 +104,18 @@
 
     mount.innerHTML = list.map(function (m) {
       return '<div class="lm-row">' +
-          '<div class="lm-icon">' + Tako.icon(methodIcon(m.id), 18) + '</div>' +
+          '<div class="lm-icon">' + Etude.icon(methodIcon(m.id), 18) + '</div>' +
           '<div class="lm-main">' +
-            '<div class="lm-name">' + Tako.esc(m.name) +
-              (m.enabled ? Tako.badge('已开启', 'success') : Tako.badge('已关闭', 'neutral')) +
+            '<div class="lm-name">' + Etude.esc(m.name) +
+              (m.enabled ? Etude.badge('已开启', 'success') : Etude.badge('已关闭', 'neutral')) +
             '</div>' +
-            '<div class="small muted">' + Tako.esc(m.description || '') + '</div>' +
+            '<div class="small muted">' + Etude.esc(m.description || '') + '</div>' +
             (m.sync ? '<div class="lm-extra">组织架构同步：' +
-              (m.sync.enabled ? '已开启' : '已关闭') + ' · 范围 ' + Tako.esc(m.sync.range) + ' · 频率 ' + Tako.esc(m.sync.cron) +
-              ' · 最近同步 ' + Tako.esc(m.sync.lastSyncAt || '尚未同步') + '</div>' : '') +
+              (m.sync.enabled ? '已开启' : '已关闭') + ' · 范围 ' + Etude.esc(m.sync.range) + ' · 频率 ' + Etude.esc(m.sync.cron) +
+              ' · 最近同步 ' + Etude.esc(m.sync.lastSyncAt || '尚未同步') + '</div>' : '') +
           '</div>' +
-          '<label class="switch" title="开启 / 关闭' + Tako.esc(m.name) + '登录">' +
-            '<input type="checkbox" data-login="' + Tako.esc(m.id) + '"' + (m.enabled ? ' checked' : '') + '>' +
+          '<label class="switch" title="开启 / 关闭' + Etude.esc(m.name) + '登录">' +
+            '<input type="checkbox" data-login="' + Etude.esc(m.id) + '"' + (m.enabled ? ' checked' : '') + '>' +
             '<span class="slider"></span>' +
           '</label>' +
         '</div>';
@@ -129,14 +129,14 @@
           var enabledCount = MOCK.loginMethods.filter(function (x) { return x.enabled; }).length;
           if (enabledCount <= 1) {
             cb.checked = true;
-            Tako.toast('至少保留一种登录方式，不能把最后一种也关掉', 'warning');
+            Etude.toast('至少保留一种登录方式，不能把最后一种也关掉', 'warning');
             return;
           }
           m.enabled = false;
-          Tako.toast('已关闭「' + m.name + '」登录', 'success');
+          Etude.toast('已关闭「' + m.name + '」登录', 'success');
         } else {
           m.enabled = true;
-          Tako.toast('已开启「' + m.name + '」登录', 'success');
+          Etude.toast('已开启「' + m.name + '」登录', 'success');
         }
         renderLoginMethods();
       });
@@ -151,30 +151,30 @@
       var s = m.sync;
       return '<div class="sync-card">' +
           '<div class="sync-card-head">' +
-            '<div class="sync-card-title">' + Tako.icon(methodIcon(m.id), 16) + Tako.esc(m.name) +
-              (s.enabled ? Tako.badge('同步已开启', 'success') : Tako.badge('同步已关闭', 'neutral')) +
+            '<div class="sync-card-title">' + Etude.icon(methodIcon(m.id), 16) + Etude.esc(m.name) +
+              (s.enabled ? Etude.badge('同步已开启', 'success') : Etude.badge('同步已关闭', 'neutral')) +
             '</div>' +
             '<div class="sync-card-ops">' +
-              '<label class="switch" title="开启 / 关闭' + Tako.esc(m.name) + '组织架构同步">' +
-                '<input type="checkbox" data-sync-enable="' + Tako.esc(m.id) + '"' + (s.enabled ? ' checked' : '') + '>' +
+              '<label class="switch" title="开启 / 关闭' + Etude.esc(m.name) + '组织架构同步">' +
+                '<input type="checkbox" data-sync-enable="' + Etude.esc(m.id) + '"' + (s.enabled ? ' checked' : '') + '>' +
                 '<span class="slider"></span>' +
               '</label>' +
             '</div>' +
           '</div>' +
           '<div class="sync-kv">' +
-            '<div class="k">同步范围</div><div>' + Tako.esc(s.range) + '</div>' +
-            '<div class="k">同步频率</div><div>' + Tako.esc(s.cron) + '</div>' +
-            '<div class="k">最近同步</div><div>' + Tako.esc(s.lastSyncAt || '尚未同步') + '</div>' +
-            '<div class="k">登录方式</div><div>' + Tako.esc(m.name) + '登录' + (m.enabled ? '已开启' : '已关闭') + '</div>' +
+            '<div class="k">同步范围</div><div>' + Etude.esc(s.range) + '</div>' +
+            '<div class="k">同步频率</div><div>' + Etude.esc(s.cron) + '</div>' +
+            '<div class="k">最近同步</div><div>' + Etude.esc(s.lastSyncAt || '尚未同步') + '</div>' +
+            '<div class="k">登录方式</div><div>' + Etude.esc(m.name) + '登录' + (m.enabled ? '已开启' : '已关闭') + '</div>' +
           '</div>' +
           '<div class="sync-card-head" style="margin:12px 0 0;">' +
             '<div class="sync-card-ops" style="margin-left:0;">' +
-              '<button class="btn btn-sm" data-sync-config="' + Tako.esc(m.id) + '">' + Tako.icon('settings', 13) + '配置</button>' +
-              '<button class="btn btn-sm btn-primary" data-sync-now="' + Tako.esc(m.id) + '">' + Tako.icon('refresh', 13) + '立即同步</button>' +
+              '<button class="btn btn-sm" data-sync-config="' + Etude.esc(m.id) + '">' + Etude.icon('settings', 13) + '配置</button>' +
+              '<button class="btn btn-sm btn-primary" data-sync-now="' + Etude.esc(m.id) + '">' + Etude.icon('refresh', 13) + '立即同步</button>' +
             '</div>' +
           '</div>' +
           '<div class="sync-card-tip">' + (s.enabled
-            ? '按「' + Tako.esc(s.cron) + '」自动同步；也可以在右侧点「立即同步」手动触发一次。'
+            ? '按「' + Etude.esc(s.cron) + '」自动同步；也可以在右侧点「立即同步」手动触发一次。'
             : '自动同步已关闭，仍可以用「立即同步」手动拉取一次组织架构。') + '</div>' +
         '</div>';
     }).join('');
@@ -185,7 +185,7 @@
         if (!m || !m.sync) return;
         m.sync.enabled = cb.checked;
         renderSyncCards();
-        Tako.toast((m.sync.enabled ? '已开启' : '已关闭') + '「' + m.name + '」的组织架构自动同步', 'success');
+        Etude.toast((m.sync.enabled ? '已开启' : '已关闭') + '「' + m.name + '」的组织架构自动同步', 'success');
       });
     });
     mount.querySelectorAll('[data-sync-config]').forEach(function (btn) {
@@ -206,13 +206,13 @@
     var list = options.slice();
     if (current && list.indexOf(current) === -1) list.unshift(current);
     return list.map(function (o) {
-      return '<option value="' + Tako.esc(o) + '"' + (o === current ? ' selected' : '') + '>' + Tako.esc(o) + '</option>';
+      return '<option value="' + Etude.esc(o) + '"' + (o === current ? ' selected' : '') + '>' + Etude.esc(o) + '</option>';
     }).join('');
   }
 
   function openSyncConfigModal(m) {
     var s = m.sync;
-    var modal = Tako.modal({
+    var modal = Etude.modal({
       title: m.name + ' · 组织架构同步配置',
       width: 520,
       content:
@@ -226,19 +226,19 @@
           '</select></div>' +
         '<div class="form-static">同步开关在卡片右上角。范围只决定拉取哪些部门，部门内成员会一并同步；' +
           '字段映射固定为「成员编号、账号、姓名、部门、邮箱」，不需要在这里配置。</div>' +
-        '<div class="form-hint">最近同步：' + Tako.esc(s.lastSyncAt || '尚未同步') + '。演示环境只改内存数据，刷新后恢复。</div>',
+        '<div class="form-hint">最近同步：' + Etude.esc(s.lastSyncAt || '尚未同步') + '。演示环境只改内存数据，刷新后恢复。</div>',
       confirmText: '保存'
     });
     modal.foot.querySelector('[data-ok]').addEventListener('click', function () {
-      Tako.clearFormErrors(modal.body);
-      var res = Tako.validateForm(modal.body);
-      if (!res.ok) { Tako.toast(res.errors[0].message, 'warning'); return; }
+      Etude.clearFormErrors(modal.body);
+      var res = Etude.validateForm(modal.body);
+      if (!res.ok) { Etude.toast(res.errors[0].message, 'warning'); return; }
       s.range = modal.body.querySelector('[name="range"]').value;
       s.cron = modal.body.querySelector('[name="cron"]').value;
       modal.close();
       renderSyncCards();
       renderLoginMethods();
-      Tako.toast('已保存「' + m.name + '」同步配置：' + s.range + ' · ' + s.cron, 'success');
+      Etude.toast('已保存「' + m.name + '」同步配置：' + s.range + ' · ' + s.cron, 'success');
     });
   }
 
@@ -266,14 +266,14 @@
     if (logsTable) logsTable.update(MOCK.syncLogs);
     var countEl = document.getElementById('sync-count');
     if (countEl) countEl.textContent = MOCK.syncLogs.length + ' 条';
-    Tako.toast('「' + m.name + '」同步完成：新增 0 人，更新 ' + updated + ' 人', 'success');
+    Etude.toast('「' + m.name + '」同步完成：新增 0 人，更新 ' + updated + ' 人', 'success');
   }
 
   /* ---------- 同步记录 ---------- */
   function renderSyncLogs() {
     var countEl = document.getElementById('sync-count');
     if (countEl) countEl.textContent = MOCK.syncLogs.length + ' 条';
-    logsTable = Tako.table(document.getElementById('sync-logs-table'), {
+    logsTable = Etude.table(document.getElementById('sync-logs-table'), {
       data: MOCK.syncLogs,
       pageSize: 10,
       search: { placeholder: '搜索说明 / 编号', keys: ['message', 'id'] },
@@ -289,13 +289,13 @@
         ] }
       ],
       columns: [
-        { key: 'time', title: '时间', width: '15%', render: function (l) { return '<span class="nowrap">' + Tako.esc(l.time) + '</span>'; } },
-        { key: 'source', title: '来源', width: '10%', render: function (l) { return Tako.badge(sourceLabel(l.source), sourceTone(l.source), false); } },
-        { key: 'result', title: '结果', width: '10%', render: function (l) { return Tako.statusTag(l.result); } },
+        { key: 'time', title: '时间', width: '15%', render: function (l) { return '<span class="nowrap">' + Etude.esc(l.time) + '</span>'; } },
+        { key: 'source', title: '来源', width: '10%', render: function (l) { return Etude.badge(sourceLabel(l.source), sourceTone(l.source), false); } },
+        { key: 'result', title: '结果', width: '10%', render: function (l) { return Etude.statusTag(l.result); } },
         { key: 'added', title: '新增', width: '6%', align: 'center', render: function (l) { return String(l.added); } },
         { key: 'updated', title: '更新', width: '6%', align: 'center', render: function (l) { return String(l.updated); } },
         { key: 'disabled', title: '停用', width: '6%', align: 'center', render: function (l) { return String(l.disabled); } },
-        { key: 'message', title: '说明', render: function (l) { return '<span class="small muted">' + Tako.esc(l.message) + '</span>'; } }
+        { key: 'message', title: '说明', render: function (l) { return '<span class="small muted">' + Etude.esc(l.message) + '</span>'; } }
       ]
     });
   }

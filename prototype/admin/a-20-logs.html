@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>日志 · Tako-j 企业控制台</title>
+<title>日志 · Etude 企业控制台</title>
 <link rel="stylesheet" href="../assets/app.css">
 <style>
   .tab-count { font-size: 11px; color: var(--c-text-3); margin-left: 3px; }
@@ -28,7 +28,7 @@
 <script src="../assets/app.js"></script>
 <script>
 (function () {
-  document.addEventListener('tako:ready', init);
+  document.addEventListener('etude:ready', init);
 
   var root, logsTbl;
   var typeFilter = 'all';
@@ -59,8 +59,8 @@
     root = document.getElementById('p20-body');
 
     // 权限守卫：企业控制台管理页只对主管理员、副管理员开放
-    if (!Tako.hasRole('owner', 'deputy')) {
-      root.innerHTML = Tako.noPermission();
+    if (!Etude.hasRole('owner', 'deputy')) {
+      root.innerHTML = Etude.noPermission();
       return;
     }
 
@@ -92,32 +92,32 @@
         '<div id="logs-table"></div>' +
       '</div>';
 
-    logsTbl = Tako.table(document.getElementById('logs-table'), {
+    logsTbl = Etude.table(document.getElementById('logs-table'), {
       data: [],
       pageSize: 10,
       search: { placeholder: '搜索动作 / 对象 / 详情 / IP', keys: ['action', 'target', 'detail', 'ip', 'id'] },
       columns: [
         { key: 'time', title: '时间', width: '18%', render: function (l) {
-          return '<span class="mono" style="white-space:nowrap;">' + Tako.esc(l.time) + '</span>';
+          return '<span class="mono" style="white-space:nowrap;">' + Etude.esc(l.time) + '</span>';
         } },
         { key: 'type', title: '类型', width: '10%', render: function (l) {
           var meta = TYPE_META[l.type] || { label: l.type, tone: 'neutral' };
-          return Tako.badge(meta.label, meta.tone, false);
+          return Etude.badge(meta.label, meta.tone, false);
         } },
         { key: 'actorId', title: '成员', width: '9%', render: function (l) {
-          return Tako.esc(MOCK.help.memberName(l.actorId));
+          return Etude.esc(MOCK.help.memberName(l.actorId));
         } },
         { key: 'action', title: '动作', width: '25%', render: function (l) {
-          return '<div class="log-action">' + Tako.esc(l.action) + '</div>';
+          return '<div class="log-action">' + Etude.esc(l.action) + '</div>';
         } },
         { key: 'target', title: '对象', width: '14%', render: function (l) {
-          return '<span class="cell-sub" style="margin-top:0;">' + Tako.esc(l.target) + '</span>';
+          return '<span class="cell-sub" style="margin-top:0;">' + Etude.esc(l.target) + '</span>';
         } },
         { key: 'result', title: '结果', width: '9%', render: function (l) {
-          return Tako.statusTag(l.result);
+          return Etude.statusTag(l.result);
         } },
         { key: 'ops', title: '操作', align: 'right', width: '11%', render: function (l) {
-          return '<button class="link-btn" data-op="log-detail" data-id="' + Tako.esc(l.id) + '">查看详情</button>';
+          return '<button class="link-btn" data-op="log-detail" data-id="' + Etude.esc(l.id) + '">查看详情</button>';
         } }
       ],
       onRowClick: function (log) { openLogDrawer(log); }
@@ -134,7 +134,7 @@
     return ids.map(function (id) {
       var m = MOCK.help.member(id);
       var label = MOCK.help.memberName(id) + (m ? '（' + m.account + '）' : '');
-      return '<option value="' + Tako.esc(id) + '">' + Tako.esc(label) + '</option>';
+      return '<option value="' + Etude.esc(id) + '">' + Etude.esc(label) + '</option>';
     }).join('');
   }
 
@@ -231,25 +231,25 @@
   function openLogDrawer(log) {
     var meta = TYPE_META[log.type] || { label: log.type, tone: 'neutral' };
     var actor = MOCK.help.member(log.actorId);
-    var actorTxt = Tako.esc(MOCK.help.memberName(log.actorId)) +
-      (actor ? ' <span class="mono faint">（' + Tako.esc(actor.account) + '）</span>' : '');
-    Tako.drawer({
+    var actorTxt = Etude.esc(MOCK.help.memberName(log.actorId)) +
+      (actor ? ' <span class="mono faint">（' + Etude.esc(actor.account) + '）</span>' : '');
+    Etude.drawer({
       title: '日志详情',
       width: 460,
       content:
         '<div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;">' +
-          Tako.badge(meta.label, meta.tone, false) + Tako.statusTag(log.result) +
-          '<span class="mono faint small" style="margin-left:auto;">' + Tako.esc(log.id) + '</span>' +
+          Etude.badge(meta.label, meta.tone, false) + Etude.statusTag(log.result) +
+          '<span class="mono faint small" style="margin-left:auto;">' + Etude.esc(log.id) + '</span>' +
         '</div>' +
         '<div class="desc-list">' +
-          '<div class="desc-label">时间</div><div class="desc-value mono">' + Tako.esc(log.time) + '</div>' +
-          '<div class="desc-label">类型</div><div class="desc-value">' + Tako.esc(meta.label) + '</div>' +
+          '<div class="desc-label">时间</div><div class="desc-value mono">' + Etude.esc(log.time) + '</div>' +
+          '<div class="desc-label">类型</div><div class="desc-value">' + Etude.esc(meta.label) + '</div>' +
           '<div class="desc-label">成员</div><div class="desc-value">' + actorTxt + '</div>' +
-          '<div class="desc-label">动作</div><div class="desc-value">' + Tako.esc(log.action) + '</div>' +
-          '<div class="desc-label">对象</div><div class="desc-value">' + Tako.esc(log.target) + '</div>' +
-          '<div class="desc-label">详情</div><div class="desc-value">' + Tako.esc(log.detail) + '</div>' +
-          '<div class="desc-label">来源 IP</div><div class="desc-value mono">' + Tako.esc(log.ip) + '</div>' +
-          '<div class="desc-label">结果</div><div class="desc-value">' + Tako.statusTag(log.result) + '</div>' +
+          '<div class="desc-label">动作</div><div class="desc-value">' + Etude.esc(log.action) + '</div>' +
+          '<div class="desc-label">对象</div><div class="desc-value">' + Etude.esc(log.target) + '</div>' +
+          '<div class="desc-label">详情</div><div class="desc-value">' + Etude.esc(log.detail) + '</div>' +
+          '<div class="desc-label">来源 IP</div><div class="desc-value mono">' + Etude.esc(log.ip) + '</div>' +
+          '<div class="desc-label">结果</div><div class="desc-value">' + Etude.statusTag(log.result) + '</div>' +
         '</div>',
       footer: '<button class="btn" data-close>关闭</button>'
     });

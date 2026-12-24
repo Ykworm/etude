@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>原型总览 · Tako-j</title>
+<title>原型总览 · Etude</title>
 <link rel="stylesheet" href="assets/app.css">
 <style>
 body { background: var(--c-bg); }
@@ -41,12 +41,12 @@ body { background: var(--c-bg); }
   <div class="ov-head">
     <div class="brand-mark">T</div>
     <div>
-      <div class="ov-title">Tako-j 控制台原型</div>
+      <div class="ov-title">Etude 控制台原型</div>
       <div class="small faint">一页看完：有哪些页、覆盖什么、不覆盖什么</div>
     </div>
   </div>
   <div class="ov-sub">
-    这是 Tako-j <b>网站</b>那一层的可点击原型：企业控制台、平台后台、员工页面，一共 <b>25 页</b>，数据是假数据，操作只改内存，刷新即恢复。
+    这是 Etude <b>网站</b>那一层的可点击原型：企业控制台、平台后台、员工页面，一共 <b>25 页</b>，数据是假数据，操作只改内存，刷新即恢复。
     先选一个身份进去，或者直接点下面任意一页。
   </div>
 
@@ -129,8 +129,8 @@ body { background: var(--c-bg); }
     if (!b) return;
     var role = b.getAttribute('data-role');
     var d = (window.MOCK && MOCK.demoUsers) ? MOCK.demoUsers[role] : null;
-    if (d && window.TakoSession) {
-      TakoSession.set({ role: d.role, userId: d.userId, enterpriseId: d.enterpriseId, name: d.name });
+    if (d && window.EtudeSession) {
+      EtudeSession.set({ role: d.role, userId: d.userId, enterpriseId: d.enterpriseId, name: d.name });
     }
     location.href = b.getAttribute('data-file') + '?identity=' + role;
   });

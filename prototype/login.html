@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>登录 · Tako-j</title>
+<title>登录 · Etude</title>
 <link rel="stylesheet" href="assets/app.css">
 </head>
 <body data-page="L-01" data-crumb="登录">
@@ -14,7 +14,7 @@
       <div style="display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:24px;">
         <div class="brand-mark" style="width:40px;height:40px;font-size:20px;border-radius:10px;">T</div>
         <div>
-          <div style="font-size:20px;font-weight:700;line-height:1.2;">Tako-j</div>
+          <div style="font-size:20px;font-weight:700;line-height:1.2;">Etude</div>
           <div class="small faint">企业 AI 工作搭子</div>
         </div>
       </div>
@@ -96,7 +96,7 @@
 
   function loginAs(role) {
     var p = MOCK.demoUsers[role];
-    TakoSession.set({ role: p.role, userId: p.userId, enterpriseId: p.enterpriseId, name: p.name });
+    EtudeSession.set({ role: p.role, userId: p.userId, enterpriseId: p.enterpriseId, name: p.name });
     var target = role === 'member' ? 'me/m-01-my-projects.html'
       : (role === 'platform' ? 'platform/p-01-enterprises.html' : 'admin/a-01-home.html');
     location.href = target;
@@ -104,8 +104,8 @@
 
   document.getElementById('btn-password-login').addEventListener('click', function () {
     var root = document.getElementById('content');
-    var res = Tako.validateForm(root);
-    if (!res.ok) { Tako.toast(res.errors[0].message, 'warning'); return; }
+    var res = Etude.validateForm(root);
+    if (!res.ok) { Etude.toast(res.errors[0].message, 'warning'); return; }
     // 原型不校验密码：账号密码登录一律进入主管理员
     loginAs('owner');
   });
@@ -123,7 +123,7 @@
   // 本次浏览里刚开通的企业：可以直接用它新建的主管理员账号登录（流程 1 的收尾）
   (function renderDemoAccounts() {
     var box = document.getElementById('demo-accounts');
-    var d = Tako.demo.read();
+    var d = Etude.demo.read();
     var ents = (d.enterprises || []).slice().reverse();
     var members = d.members || [];
     if (!ents.length) { box.innerHTML = ''; return; }
@@ -131,16 +131,16 @@
       var owner = members.filter(function (m) { return m.enterpriseId === e.id && m.role === 'owner'; })[0];
       if (!owner) return '';
       return '<button class="btn btn-block" style="margin-bottom:8px; justify-content:space-between;" data-demo-user="' +
-        Tako.esc(owner.id) + '" data-demo-ent="' + Tako.esc(e.id) + '" data-demo-name="' + Tako.esc(owner.name) + '">' +
-        '<span>用「' + Tako.esc(e.name) + '」的主管理员登录</span>' +
-        '<span class="small faint">' + Tako.esc(owner.name) + ' · ' + Tako.esc(owner.account) + '</span></button>';
+        Etude.esc(owner.id) + '" data-demo-ent="' + Etude.esc(e.id) + '" data-demo-name="' + Etude.esc(owner.name) + '">' +
+        '<span>用「' + Etude.esc(e.name) + '」的主管理员登录</span>' +
+        '<span class="small faint">' + Etude.esc(owner.name) + ' · ' + Etude.esc(owner.account) + '</span></button>';
     }).join('');
     if (!rows) { box.innerHTML = ''; return; }
     box.innerHTML = '<div class="small faint" style="margin-bottom:8px;">本次刚开通的企业（演示）</div>' + rows;
     box.addEventListener('click', function (e) {
       var btn = e.target.closest('[data-demo-user]');
       if (!btn) return;
-      TakoSession.set({
+      EtudeSession.set({
         role: 'owner',
         userId: btn.getAttribute('data-demo-user'),
         enterpriseId: btn.getAttribute('data-demo-ent'),

@@ -1,6 +1,6 @@
-/* Client 半：侧边栏 tako-j 图标 + 登录面板（走 Host 半的 RPC：/tako-j-auth）。 */
+/* Client 半：侧边栏 etude 图标 + 登录面板（走 Host 半的 RPC：/etude-auth）。 */
 window.__ModuleLoader__.load({
-  id: 'tako-j-plugin',
+  id: 'etude-plugin',
   factory: (require) => {
     var module = { exports: {} }
     var exports = module.exports
@@ -8,10 +8,10 @@ window.__ModuleLoader__.load({
     const React = require('react')
     const h = React.createElement
     const { useCallback, useEffect, useRef, useState } = React
-    const PANEL_ID = 'tako-j-login'
-    const RPC_CHANNEL = '/tako-j-auth'
+    const PANEL_ID = 'etude-login'
+    const RPC_CHANNEL = '/etude-auth'
 
-    function TakoIcon({ size }) {
+    function EtudeIcon({ size }) {
       return h(
         'svg',
         {
@@ -65,7 +65,7 @@ window.__ModuleLoader__.load({
             controller.signal,
           )
           if (!result || !result.ok) {
-            throw new Error(result && result.error ? result.error.message : 'tako-j 插件调用失败')
+            throw new Error(result && result.error ? result.error.message : 'etude 插件调用失败')
           }
           return result.value
         } finally {
@@ -73,7 +73,7 @@ window.__ModuleLoader__.load({
         }
       }
 
-      function TakoPanel() {
+      function EtudePanel() {
         const [state, setState] = useState({
           loading: true,
           busy: false,
@@ -184,7 +184,7 @@ window.__ModuleLoader__.load({
         const models = workspace && Array.isArray(workspace.models) ? workspace.models : []
         const selectedModel =
           state.selectedModel ||
-          (workspace && workspace.defaultModel && workspace.defaultModel.provider === 'tako-j'
+          (workspace && workspace.defaultModel && workspace.defaultModel.provider === 'etude'
             ? workspace.defaultModel.model
             : models[0] && models[0].id) ||
           ''
@@ -192,11 +192,11 @@ window.__ModuleLoader__.load({
         return h(
           'div',
           { style: { padding: '32px', fontFamily: 'inherit', maxWidth: '560px' } },
-          h('h2', { style: { margin: '0 0 8px', fontSize: '20px' } }, 'tako-j 账号'),
+          h('h2', { style: { margin: '0 0 8px', fontSize: '20px' } }, 'etude 账号'),
           h(
             'p',
             { style: { margin: '0 0 20px', fontSize: '13px', opacity: 0.7 } },
-            '在 DSH 里登录企业 tako-j，令牌保存在系统钥匙串里。',
+            '在 DSH 里登录企业 etude，令牌保存在系统钥匙串里。',
           ),
           state.loading
             ? h('p', { style: { margin: 0, fontSize: '14px' } }, '读取登录状态…')
@@ -252,7 +252,7 @@ window.__ModuleLoader__.load({
               : h(
                   'p',
                   { style: { margin: '0 0 16px', fontSize: '14px' } },
-                  '尚未登录。点下面按钮会打开浏览器，登录 tako-j 并确认授权后自动回到这里。',
+                  '尚未登录。点下面按钮会打开浏览器，登录 etude 并确认授权后自动回到这里。',
                 ),
           h(
             'div',
@@ -276,7 +276,7 @@ window.__ModuleLoader__.load({
                     disabled: state.busy,
                     style: buttonStyle(state.busy),
                   },
-                  state.busy ? '等待浏览器授权…' : '登录 tako-j',
+                  state.busy ? '等待浏览器授权…' : '登录 etude',
                 ),
             loggedIn
               ? h(
@@ -338,7 +338,7 @@ window.__ModuleLoader__.load({
                     disabled: state.busy || !selectedModel,
                     style: buttonStyle(state.busy || !selectedModel),
                   },
-                  '用 tako-j 模型作为默认',
+                  '用 etude 模型作为默认',
                 ),
                 workspace && workspace.defaultModel
                   ? h(
@@ -367,12 +367,12 @@ window.__ModuleLoader__.load({
       }
 
       ctx.slots.inject('main', () =>
-        ctx.slots.register({ name: 'main', key: PANEL_ID, inject: () => ({}) }, TakoPanel),
+        ctx.slots.register({ name: 'main', key: PANEL_ID, inject: () => ({}) }, EtudePanel),
       )
       ctx.slots.inject('sidebar.panellist', () =>
         ctx.slots.register(
-          { name: 'sidebar.panellist', id: PANEL_ID, order: 50, label: 'tako-j' },
-          TakoIcon,
+          { name: 'sidebar.panellist', id: PANEL_ID, order: 50, label: 'etude' },
+          EtudeIcon,
         ),
       )
     }

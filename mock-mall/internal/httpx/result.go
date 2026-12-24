@@ -5,7 +5,7 @@ import (
 	"net/http"
 )
 
-// 与 tako-j 网站一致的返回码约定，方便后续 MCP 工具直接透传。
+// 与 etude 网站一致的返回码约定，方便后续 MCP 工具直接透传。
 const (
 	CodeOK           = "0"
 	CodeBadRequest   = "40001"

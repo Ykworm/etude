@@ -584,7 +584,7 @@ onMounted(loadInitial)
             </label>
           </div>
           <p class="form-hint">
-            新成员角色固定为「普通成员」，默认登录密码为 <code>tako1234</code>；保存后自动开通虚拟 Key。
+            新成员角色固定为「普通成员」，默认登录密码为 <code>etude1234</code>；保存后自动开通虚拟 Key。
           </p>
           <p v-if="addError" class="form-error">{{ addError }}</p>
         </template>

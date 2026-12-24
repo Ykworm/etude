@@ -26,7 +26,7 @@ const loadError = ref('')
 const actionError = ref('')
 
 // 模式切换时的批量写入用独立 origin，避免被 Markdown 编辑器的撤销栈回退掉
-const CONVERT_ORIGIN = Symbol('tako-mode-switch')
+const CONVERT_ORIGIN = Symbol('etude-mode-switch')
 
 const {
   ydoc,

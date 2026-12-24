@@ -10,9 +10,9 @@ import (
 	"path/filepath"
 	"syscall"
 
-	"tako-j/mock-mall/internal/order"
-	"tako-j/mock-mall/internal/ports"
-	"tako-j/mock-mall/internal/server"
+	"etude/mock-mall/internal/order"
+	"etude/mock-mall/internal/ports"
+	"etude/mock-mall/internal/server"
 )
 
 func main() {

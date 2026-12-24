@@ -14,9 +14,9 @@ import pg from 'pg';
 const pool = new pg.Pool({
   host: process.env.PGHOST ?? '127.0.0.1',
   port: Number(process.env.PGPORT ?? 55432),
-  user: process.env.PGUSER ?? 'tako',
-  password: process.env.PGPASSWORD ?? 'tako',
-  database: process.env.PGDATABASE ?? 'tako',
+  user: process.env.PGUSER ?? 'etude',
+  password: process.env.PGPASSWORD ?? 'etude',
+  database: process.env.PGDATABASE ?? 'etude',
 });
 
 /** 把简单的块描述写成 Yjs XmlFragment。块：{t:'h1'|'h2'|'p'|'li', text} */

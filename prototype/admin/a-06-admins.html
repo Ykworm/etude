@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>管理员 · Tako-j 企业控制台</title>
+<title>管理员 · Etude 企业控制台</title>
 <link rel="stylesheet" href="../assets/app.css">
 <style>
 .adm-owner { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
@@ -38,22 +38,22 @@
 <script src="../assets/app.js"></script>
 <script>
 (function () {
-  document.addEventListener('tako:ready', init);
+  document.addEventListener('etude:ready', init);
 
   var table = null;
 
-  function entId() { return Tako.session().enterpriseId || 'E-1001'; }
+  function entId() { return Etude.session().enterpriseId || 'E-1001'; }
   function entMembers() { return MOCK.help.entMembers(entId()); }
   function ent() { return MOCK.help.ent(entId()) || MOCK.enterprises[0]; }
   function owner() { return entMembers().filter(function (m) { return m.role === 'owner'; })[0] || null; }
   function deputies() { return entMembers().filter(function (m) { return m.role === 'deputy'; }); }
 
   function init() {
-    if (!Tako.hasRole('owner', 'deputy')) {
-      document.getElementById('admins-body').innerHTML = Tako.noPermission();
+    if (!Etude.hasRole('owner', 'deputy')) {
+      document.getElementById('admins-body').innerHTML = Etude.noPermission();
       return;
     }
-    // 撤销按钮用事件委托：非主管理员时由 Tako.restrictOwner 的捕获监听拦住并弹提示
+    // 撤销按钮用事件委托：非主管理员时由 Etude.restrictOwner 的捕获监听拦住并弹提示
     document.addEventListener('click', function (e) {
       var el = e.target.closest('[data-revoke]');
       if (!el) return;
@@ -73,7 +73,7 @@
       '<div class="card" style="margin-bottom:16px;">' +
         '<div class="card-head"><div><div class="card-title">主管理员</div>' +
           '<div class="card-sub">企业内只有一名主管理员，由平台开通企业时指定</div></div>' +
-          Tako.badge('主管理员', 'primary') + '</div>' +
+          Etude.badge('主管理员', 'primary') + '</div>' +
         (o ? ownerBlock(o) : '<div class="small faint">当前企业还没有主管理员</div>') +
       '</div>' +
 
@@ -91,7 +91,7 @@
           '<div class="card-sub">同一家企业里，主管理员和副管理员的区别只有「管理员任免」这一项</div></div></div>' +
         '<div class="perm-grid">' +
           '<div class="perm-col">' +
-            '<div class="perm-col-title">' + Tako.icon('shield', 14) + '主管理员</div>' +
+            '<div class="perm-col-title">' + Etude.icon('shield', 14) + '主管理员</div>' +
             '<ul>' +
               '<li>管理成员、部门、登录与同步、模型、功能开关、企业策略、企业设置</li>' +
               '<li>任命副管理员、撤销副管理员（企业内唯一能做的角色）</li>' +
@@ -99,7 +99,7 @@
             '</ul>' +
           '</div>' +
           '<div class="perm-col">' +
-            '<div class="perm-col-title">' + Tako.icon('users', 14) + '副管理员</div>' +
+            '<div class="perm-col-title">' + Etude.icon('users', 14) + '副管理员</div>' +
             '<ul>' +
               '<li>进入企业控制台，使用除管理员任免外的全部管理功能</li>' +
               '<li>可以停用普通成员、轮换虚拟 Key、调整成员部门</li>' +
@@ -109,28 +109,28 @@
         '</div>' +
       '</div>';
 
-    // 任命按钮：必须用 Tako.restrictOwner 包住；用 <a> 而不是 <button>，否则禁用后点击事件不触发，提示弹不出来
-    var appointBtn = Tako.el('<a class="btn btn-primary" role="button" tabindex="0" id="btn-appoint">' + Tako.icon('plus', 14) + '任命副管理员</a>');
+    // 任命按钮：必须用 Etude.restrictOwner 包住；用 <a> 而不是 <button>，否则禁用后点击事件不触发，提示弹不出来
+    var appointBtn = Etude.el('<a class="btn btn-primary" role="button" tabindex="0" id="btn-appoint">' + Etude.icon('plus', 14) + '任命副管理员</a>');
     appointBtn.addEventListener('click', openAppointModal);
-    Tako.restrictOwner(appointBtn, '只有主管理员能任命');
+    Etude.restrictOwner(appointBtn, '只有主管理员能任命');
     body.querySelector('#appoint-slot').appendChild(appointBtn);
 
     // 副管理员列表
-    table = Tako.table(document.getElementById('admins-table'), {
+    table = Etude.table(document.getElementById('admins-table'), {
       data: list,
       pageSize: 10,
-      empty: Tako.empty({ icon: 'users', title: '还没有副管理员', description: '主管理员可以点右上角「任命副管理员」，从普通成员里选一位' }),
+      empty: Etude.empty({ icon: 'users', title: '还没有副管理员', description: '主管理员可以点右上角「任命副管理员」，从普通成员里选一位' }),
       columns: [
         { key: 'name', title: '姓名', width: '26%', render: function (m) {
-          return '<div class="cell-user"><div class="avatar' + (m.status !== '正常' ? ' gray' : '') + '">' + Tako.esc(m.name.charAt(0)) + '</div>' +
-            '<div><div class="cell-main">' + Tako.esc(m.name) + '</div><div class="cell-sub">' + Tako.esc(m.email) + '</div></div></div>';
+          return '<div class="cell-user"><div class="avatar' + (m.status !== '正常' ? ' gray' : '') + '">' + Etude.esc(m.name.charAt(0)) + '</div>' +
+            '<div><div class="cell-main">' + Etude.esc(m.name) + '</div><div class="cell-sub">' + Etude.esc(m.email) + '</div></div></div>';
         } },
-        { key: 'account', title: '账号', width: '18%', render: function (m) { return '<span class="mono">' + Tako.esc(m.account) + '</span>'; } },
-        { key: 'deptId', title: '部门', width: '14%', render: function (m) { return Tako.esc(MOCK.help.deptName(m.deptId)); } },
-        { key: 'lastLoginAt', title: '最近登录', width: '16%', render: function (m) { return Tako.relativeTime(m.lastLoginAt); } },
-        { key: 'status', title: '状态', width: '12%', render: function (m) { return Tako.statusTag(m.status); } },
+        { key: 'account', title: '账号', width: '18%', render: function (m) { return '<span class="mono">' + Etude.esc(m.account) + '</span>'; } },
+        { key: 'deptId', title: '部门', width: '14%', render: function (m) { return Etude.esc(MOCK.help.deptName(m.deptId)); } },
+        { key: 'lastLoginAt', title: '最近登录', width: '16%', render: function (m) { return Etude.relativeTime(m.lastLoginAt); } },
+        { key: 'status', title: '状态', width: '12%', render: function (m) { return Etude.statusTag(m.status); } },
         { key: 'ops', title: '操作', align: 'right', render: function (m) {
-          return '<a class="link-btn danger" role="button" tabindex="0" data-revoke="' + Tako.esc(m.id) + '" style="cursor:pointer;">撤销</a>';
+          return '<a class="link-btn danger" role="button" tabindex="0" data-revoke="' + Etude.esc(m.id) + '" style="cursor:pointer;">撤销</a>';
         } }
       ]
     });
@@ -139,15 +139,15 @@
 
   function ownerBlock(o) {
     return '<div class="adm-owner">' +
-        '<div class="avatar' + (o.status !== '正常' ? ' gray' : '') + '">' + Tako.esc(o.name.charAt(0)) + '</div>' +
+        '<div class="avatar' + (o.status !== '正常' ? ' gray' : '') + '">' + Etude.esc(o.name.charAt(0)) + '</div>' +
         '<div class="adm-owner-main">' +
-          '<div class="adm-owner-name">' + Tako.esc(o.name) + Tako.statusTag(o.status) + '</div>' +
-          '<div class="small muted">' + Tako.esc(o.account) + ' · ' + Tako.esc(o.email || '—') + '</div>' +
+          '<div class="adm-owner-name">' + Etude.esc(o.name) + Etude.statusTag(o.status) + '</div>' +
+          '<div class="small muted">' + Etude.esc(o.account) + ' · ' + Etude.esc(o.email || '—') + '</div>' +
         '</div>' +
         '<div class="adm-owner-kv">' +
-          '<div><div class="kv-label">所属部门</div><div class="kv-value">' + Tako.esc(MOCK.help.deptName(o.deptId)) + '</div></div>' +
-          '<div><div class="kv-label">账号</div><div class="kv-value mono">' + Tako.esc(o.account) + '</div></div>' +
-          '<div><div class="kv-label">最近登录</div><div class="kv-value">' + (o.lastLoginAt ? Tako.esc(Tako.relativeTime(o.lastLoginAt)) : '从未登录') + '</div></div>' +
+          '<div><div class="kv-label">所属部门</div><div class="kv-value">' + Etude.esc(MOCK.help.deptName(o.deptId)) + '</div></div>' +
+          '<div><div class="kv-label">账号</div><div class="kv-value mono">' + Etude.esc(o.account) + '</div></div>' +
+          '<div><div class="kv-label">最近登录</div><div class="kv-value">' + (o.lastLoginAt ? Etude.esc(Etude.relativeTime(o.lastLoginAt)) : '从未登录') + '</div></div>' +
           '<div><div class="kv-label">企业成员</div><div class="kv-value">' + entMembers().length + ' 人</div></div>' +
         '</div>' +
       '</div>' +
@@ -157,7 +157,7 @@
   // 给每条「撤销」加主管理员限制；用 <a> 而不是 <button>，这样非主管理员点击时提示能弹出来
   function guardRevokeButtons() {
     document.querySelectorAll('#admins-table [data-revoke]').forEach(function (el) {
-      Tako.restrictOwner(el, '只有主管理员能任命');
+      Etude.restrictOwner(el, '只有主管理员能任命');
     });
   }
 
@@ -165,13 +165,13 @@
   function openAppointModal() {
     var candidates = entMembers().filter(function (m) { return m.role === 'member' && m.status === '正常'; });
     if (!candidates.length) {
-      Tako.toast('没有可任命的成员（需要是状态正常的普通成员）', 'info');
+      Etude.toast('没有可任命的成员（需要是状态正常的普通成员）', 'info');
       return;
     }
     var opts = candidates.map(function (m) {
-      return '<option value="' + Tako.esc(m.id) + '">' + Tako.esc(m.name) + ' · ' + Tako.esc(MOCK.help.deptName(m.deptId)) + ' · ' + Tako.esc(m.account) + '</option>';
+      return '<option value="' + Etude.esc(m.id) + '">' + Etude.esc(m.name) + ' · ' + Etude.esc(MOCK.help.deptName(m.deptId)) + ' · ' + Etude.esc(m.account) + '</option>';
     }).join('');
-    var modal = Tako.modal({
+    var modal = Etude.modal({
       title: '任命副管理员',
       width: 500,
       content:
@@ -184,22 +184,22 @@
       confirmText: '任命'
     });
     modal.foot.querySelector('[data-ok]').addEventListener('click', function () {
-      Tako.clearFormErrors(modal.body);
-      var res = Tako.validateForm(modal.body);
-      if (!res.ok) { Tako.toast(res.errors[0].message, 'warning'); return; }
+      Etude.clearFormErrors(modal.body);
+      var res = Etude.validateForm(modal.body);
+      if (!res.ok) { Etude.toast(res.errors[0].message, 'warning'); return; }
       var id = modal.body.querySelector('[name="member"]').value;
       var m = MOCK.help.member(id);
       if (!m) return;
       m.role = 'deputy';
       modal.close();
       refresh();
-      Tako.toast('已任命「' + m.name + '」为副管理员，他下次登录即可进入企业控制台', 'success');
+      Etude.toast('已任命「' + m.name + '」为副管理员，他下次登录即可进入企业控制台', 'success');
     });
   }
 
   /* ---------- 撤销副管理员 ---------- */
   function onRevoke(m) {
-    Tako.confirm({
+    Etude.confirm({
       title: '撤销「' + m.name + '」的副管理员？',
       message: '撤销后他变回普通成员，立即无法进入企业控制台。',
       sub: '成员账号和虚拟 Key 不受影响，只是收回管理权限。演示环境只改内存数据，刷新后恢复。',
@@ -209,7 +209,7 @@
       if (!ok) return;
       m.role = 'member';
       refresh();
-      Tako.toast('已撤销「' + m.name + '」的副管理员，恢复为普通成员', 'success');
+      Etude.toast('已撤销「' + m.name + '」的副管理员，恢复为普通成员', 'success');
     });
   }
 

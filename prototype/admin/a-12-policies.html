@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>企业策略 · Tako-j 企业控制台</title>
+<title>企业策略 · Etude 企业控制台</title>
 <link rel="stylesheet" href="../assets/app.css">
 <style>
 .pol-rule-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
@@ -49,13 +49,13 @@
 <script src="../assets/app.js"></script>
 <script>
 (function () {
-  document.addEventListener('tako:ready', init);
+  document.addEventListener('etude:ready', init);
 
   var LEVELS = ['禁止', '需确认', '允许'];
 
   function init() {
-    if (!Tako.hasRole('owner', 'deputy')) {
-      document.getElementById('policy-body').innerHTML = Tako.noPermission();
+    if (!Etude.hasRole('owner', 'deputy')) {
+      document.getElementById('policy-body').innerHTML = Etude.noPermission();
       return;
     }
     render();
@@ -77,22 +77,22 @@
           '<div class="card-sub">第一版只有本机任务；遇到「需确认」的操作时在客户端挂起确认</div></div></div>' +
         '<div class="pol-rule-grid">' +
           '<div class="pol-rule-box">' +
-            '<div class="pol-rule-title">' + Tako.icon('robot', 15) + '本机任务' + Tako.badge('挂起等确认', 'warning') + '</div>' +
+            '<div class="pol-rule-title">' + Etude.icon('robot', 15) + '本机任务' + Etude.badge('挂起等确认', 'warning') + '</div>' +
             '<div class="small muted">遇到「需确认」的操作：<b>挂起任务</b>，在客户端弹出确认；超时按拒绝处理，确认后任务在本机继续执行。</div>' +
           '</div>' +
           '<div class="pol-rule-box">' +
-            '<div class="pol-rule-title">' + Tako.icon('ban', 15) + '「禁止」的操作' + Tako.badge('不执行', 'neutral') + '</div>' +
+            '<div class="pol-rule-title">' + Etude.icon('ban', 15) + '「禁止」的操作' + Etude.badge('不执行', 'neutral') + '</div>' +
             '<div class="small muted">任何任务都不会执行「禁止」的操作。</div>' +
           '</div>' +
         '</div>' +
-        '<div class="pol-rule-raw">规则原文：' + Tako.esc(p.rules || '') + '</div>' +
+        '<div class="pol-rule-raw">规则原文：' + Etude.esc(p.rules || '') + '</div>' +
       '</div>' +
 
       /* 2 固定项（只读） */
       '<div class="card" style="margin-bottom:16px;">' +
         '<div class="card-head"><div><div class="card-title">固定项（只读）</div>' +
           '<div class="card-sub">由产品内置，始终需确认或始终禁止，任何身份都不能修改</div></div>' +
-          Tako.badge('不可修改', 'neutral', false) + '</div>' +
+          Etude.badge('不可修改', 'neutral', false) + '</div>' +
         '<div class="pol-fixed-grid">' +
           fixedColumn('始终需确认', p.fixedConfirm || [], 'warning') +
           fixedColumn('始终禁止', p.fixedDeny || [], 'danger') +
@@ -105,9 +105,9 @@
           '<div><div class="card-title">可配置项<span class="faint" style="font-weight:400;font-size:12px;margin-left:6px;">' + items.length + ' 条</span></div>' +
             '<div class="card-sub">点某一档立即生效；三档含义：禁止＝不执行，需确认＝按上面的规则先确认，允许＝直接执行</div></div>' +
           '<div class="pol-summary">' +
-            Tako.badge('禁止 ' + stat['禁止'], 'danger', false) +
-            Tako.badge('需确认 ' + stat['需确认'], 'warning', false) +
-            Tako.badge('允许 ' + stat['允许'], 'success', false) +
+            Etude.badge('禁止 ' + stat['禁止'], 'danger', false) +
+            Etude.badge('需确认 ' + stat['需确认'], 'warning', false) +
+            Etude.badge('允许 ' + stat['允许'], 'success', false) +
           '</div>' +
         '</div>' +
         (items.length ? items.map(function (it) { return configItemHtml(it); }).join('') : '<div class="small faint">暂无可配置策略项</div>') +
@@ -121,19 +121,19 @@
         if (!item || item.level === lv) return;
         item.level = lv;
         render();
-        Tako.toast('已将「' + item.name + '」设为「' + lv + '」', lv === '禁止' ? 'warning' : 'success');
+        Etude.toast('已将「' + item.name + '」设为「' + lv + '」', lv === '禁止' ? 'warning' : 'success');
       });
     });
   }
 
   function fixedColumn(title, list, tone) {
     return '<div class="pol-fixed-col">' +
-      '<div class="pol-fixed-head"><span>' + Tako.esc(title) + '</span>' + Tako.badge(title, tone) + '</div>' +
+      '<div class="pol-fixed-head"><span>' + Etude.esc(title) + '</span>' + Etude.badge(title, tone) + '</div>' +
       list.map(function (x) {
         return '<div class="pol-fixed-row">' +
-          '<span class="pol-lock">' + Tako.icon('lock', 14) + '</span>' +
-          '<div><div class="pol-fixed-name">' + Tako.esc(x.name) + '</div>' +
-          '<div class="small muted">' + Tako.esc(x.detail || '') + '</div></div></div>';
+          '<span class="pol-lock">' + Etude.icon('lock', 14) + '</span>' +
+          '<div><div class="pol-fixed-name">' + Etude.esc(x.name) + '</div>' +
+          '<div class="small muted">' + Etude.esc(x.detail || '') + '</div></div></div>';
       }).join('') +
     '</div>';
   }
@@ -141,12 +141,12 @@
   function configItemHtml(it) {
     return '<div class="pol-item">' +
       '<div class="pol-item-main">' +
-        '<div class="pol-item-name">' + Tako.esc(it.name) + '</div>' +
-        '<div class="pol-item-desc">' + Tako.esc(it.description || '') + '</div>' +
+        '<div class="pol-item-name">' + Etude.esc(it.name) + '</div>' +
+        '<div class="pol-item-desc">' + Etude.esc(it.description || '') + '</div>' +
       '</div>' +
-      '<div class="pol-levels" role="group" aria-label="' + Tako.esc(it.name) + ' 策略档位">' +
+      '<div class="pol-levels" role="group" aria-label="' + Etude.esc(it.name) + ' 策略档位">' +
         LEVELS.map(function (lv) {
-          return '<button class="pol-lv' + (it.level === lv ? ' is-active' : '') + '" data-lv="' + lv + '" data-id="' + Tako.esc(it.id) + '">' + lv + '</button>';
+          return '<button class="pol-lv' + (it.level === lv ? ' is-active' : '') + '" data-lv="' + lv + '" data-id="' + Etude.esc(it.id) + '">' + lv + '</button>';
         }).join('') +
       '</div>' +
     '</div>';

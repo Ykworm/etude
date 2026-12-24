@@ -17,7 +17,7 @@ import (
 	"google.golang.org/grpc/reflection"
 	"google.golang.org/grpc/status"
 
-	mallv1 "tako-j/mock-mall/gen/mall/v1"
+	mallv1 "etude/mock-mall/gen/mall/v1"
 )
 
 func newRequestID() string {

@@ -1,16 +1,22 @@
 {
-  "name": "tako-doc-service",
+  "name": "etude-doc-service",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Tako-j 在线文档服务（Tiptap + Hocuspocus）：协作通道 + 权限回调 + PostgreSQL 持久化",
+  "description": "Etude 在线文档服务（Tiptap + Hocuspocus）：协作通道 + 权限回调 + PostgreSQL 持久化",
   "scripts": {
     "dev": "tsx src/server.ts",
     "start": "tsx src/server.ts"
   },
   "dependencies": {
+    "@grpc/grpc-js": "1.14.7",
     "@hocuspocus/extension-database": "4.10.0",
     "@hocuspocus/server": "4.11.0",
+    "@opentelemetry/api": "1.9.0",
+    "@opentelemetry/exporter-trace-otlp-grpc": "0.57.2",
+    "@opentelemetry/resources": "1.30.1",
+    "@opentelemetry/sdk-node": "0.57.2",
+    "@opentelemetry/semantic-conventions": "1.30.0",
     "pg": "8.23.1"
   },
   "devDependencies": {

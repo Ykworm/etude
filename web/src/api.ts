@@ -1,4 +1,5 @@
 import { reactive } from 'vue'
+import { withTraceparent } from './trace'
 
 export interface UserInfo {
   id: string
@@ -93,9 +94,9 @@ interface ApiResult<T> {
   details?: Record<string, unknown> | null
 }
 
-const TOKEN_KEY = 'tako_token'
-const REFRESH_KEY = 'tako_refresh'
-const USER_KEY = 'tako_user'
+const TOKEN_KEY = 'etude_token'
+const REFRESH_KEY = 'etude_refresh'
+const USER_KEY = 'etude_user'
 const SUCCESS_CODE = '0'
 const LOGIN_PATH = '/api/auth/login'
 const REFRESH_PATH = '/api/auth/refresh'
@@ -212,9 +213,11 @@ async function doRefresh(): Promise<boolean> {
     return false
   }
   try {
+    const refreshHeaders = new Headers({ 'Content-Type': 'application/json' })
+    withTraceparent(refreshHeaders)
     const res = await fetch(REFRESH_PATH, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: refreshHeaders,
       body: JSON.stringify({ refreshToken }),
     })
     const data = await parseResult<RefreshResponse>(REFRESH_PATH, res)
@@ -262,6 +265,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (session.token) {
     headers.set('Authorization', `Bearer ${session.token}`)
   }
+  withTraceparent(headers)
   return send<T>(path, { ...init, headers }, true)
 }
 
@@ -275,6 +279,7 @@ export async function uploadDocumentImage(
   if (session.token) {
     headers.set('Authorization', `Bearer ${session.token}`)
   }
+  withTraceparent(headers)
   const form = new FormData()
   form.append('file', file)
   const path = `/api/tenants/${tenantId}/documents/${documentId}/images`
@@ -291,6 +296,7 @@ export async function uploadForm<T>(
   if (session.token) {
     headers.set('Authorization', `Bearer ${session.token}`)
   }
+  withTraceparent(headers)
   return send<T>(path, { method: 'POST', headers, body: form }, true)
 }
 

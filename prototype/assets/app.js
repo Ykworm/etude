@@ -1,55 +1,55 @@
 /* =============================================================
-   Tako-j 原型 · 通用组件与工具函数（window.Tako）
+   Etude 原型 · 通用组件与工具函数（window.Etude）
    -------------------------------------------------------------
    十个组件都在这一处，_components.html 里有每个的可运行示例。
    全部是纯 DOM + 字符串模板，没有依赖。概览：
 
-     Tako.esc(s)                       HTML 转义
-     Tako.el(html)                     字符串 → DOM 节点
-     Tako.icon(name)                   内联 SVG 图标字符串
-     Tako.toast(msg, kind)             顶部提示（'success'|'warning'|'danger'|'info'）
-     Tako.badge(text, tone)            彩色标签字符串
-     Tako.statusTag(value)             按业务状态自动配色的标签
-     Tako.confirm(opts) → Promise      确认弹窗
-     Tako.modal(opts) → {el, close}    通用弹窗（表单弹窗的底座）
-     Tako.drawer(opts) → {el, close}   右侧抽屉
-     Tako.tabs(mount, items) → handle  标签页
-     Tako.table(mount, opts) → handle  表格（搜索、筛选、分页、行内操作）
-     Tako.validateForm(root)           表单校验，返回 { ok, errors }
-     Tako.clearFormErrors(root)        清除校验提示
-     Tako.policyCard(mount, opts)      策略卡片（四选一 + 名单）
-     Tako.rosterPicker(mount, opts)    名单选择器（部门 / 成员）
-     Tako.statCard(opts)               统计卡片字符串
-     Tako.trendChart(values, opts)     内联 SVG 趋势图
-     Tako.sparkline(values, opts)      内联 SVG 迷你走势
-     Tako.empty(opts)                  空状态字符串
-     Tako.noPermission(opts)           无权限提示字符串
-     Tako.hasRole(...roles)            当前身份判断
-     Tako.restrictOwner(el, msg)       只给主管理员用的控件（其余身份点了提示）
-     Tako.fmtNumber / fmtTokens / relativeTime / go(file)
+     Etude.esc(s)                       HTML 转义
+     Etude.el(html)                     字符串 → DOM 节点
+     Etude.icon(name)                   内联 SVG 图标字符串
+     Etude.toast(msg, kind)             顶部提示（'success'|'warning'|'danger'|'info'）
+     Etude.badge(text, tone)            彩色标签字符串
+     Etude.statusTag(value)             按业务状态自动配色的标签
+     Etude.confirm(opts) → Promise      确认弹窗
+     Etude.modal(opts) → {el, close}    通用弹窗（表单弹窗的底座）
+     Etude.drawer(opts) → {el, close}   右侧抽屉
+     Etude.tabs(mount, items) → handle  标签页
+     Etude.table(mount, opts) → handle  表格（搜索、筛选、分页、行内操作）
+     Etude.validateForm(root)           表单校验，返回 { ok, errors }
+     Etude.clearFormErrors(root)        清除校验提示
+     Etude.policyCard(mount, opts)      策略卡片（四选一 + 名单）
+     Etude.rosterPicker(mount, opts)    名单选择器（部门 / 成员）
+     Etude.statCard(opts)               统计卡片字符串
+     Etude.trendChart(values, opts)     内联 SVG 趋势图
+     Etude.sparkline(values, opts)      内联 SVG 迷你走势
+     Etude.empty(opts)                  空状态字符串
+     Etude.noPermission(opts)           无权限提示字符串
+     Etude.hasRole(...roles)            当前身份判断
+     Etude.restrictOwner(el, msg)       只给主管理员用的控件（其余身份点了提示）
+     Etude.fmtNumber / fmtTokens / relativeTime / go(file)
    ============================================================= */
 
 (function () {
-  var Tako = {};
+  var Etude = {};
 
   /* ---------- 基础工具 ---------- */
-  Tako.esc = function (s) {
+  Etude.esc = function (s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   };
 
-  Tako.el = function (html) {
+  Etude.el = function (html) {
     var t = document.createElement('template');
     t.innerHTML = html.trim();
     return t.content.firstElementChild;
   };
 
   // 页面跳转：file 相对原型根目录（如 'admin/a-13-projects.html'），自动补 ../
-  Tako.go = function (file) {
+  Etude.go = function (file) {
     // 相对「原型根目录」跳转：优先用 layout.js 的根目录识别（部署在根路径或子路径都对）
-    if (window.TakoLayout && window.TakoLayout.rootPrefix) {
-      location.href = window.TakoLayout.rootPrefix() + file;
+    if (window.EtudeLayout && window.EtudeLayout.rootPrefix) {
+      location.href = window.EtudeLayout.rootPrefix() + file;
       return;
     }
     var path = decodeURIComponent(location.pathname);
@@ -60,17 +60,17 @@
     location.href = new Array(depth + 1).join('../') + file;
   };
 
-  Tako.fmtNumber = function (n) {
+  Etude.fmtNumber = function (n) {
     return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   };
   // 令牌数：万为单位显示，保留 1 位小数
-  Tako.fmtTokens = function (n) {
+  Etude.fmtTokens = function (n) {
     if (n == null) return '—';
     if (n < 10000) return String(n);
     return (n / 10000).toFixed(n >= 100000000 ? 0 : 1) + ' 万';
   };
   // '2026-12-23 09:41' → '今天 09:41' / '昨天 16:12' / '12-20 11:40'
-  Tako.relativeTime = function (s) {
+  Etude.relativeTime = function (s) {
     if (!s) return '—';
     var today = (window.MOCK && window.MOCK.FIXED_TODAY) || '';
     var datePart = s.split(' ')[0], timePart = s.split(' ')[1] || '';
@@ -118,13 +118,13 @@
     enterprise: function (s) { return svg('<path d="M3 13.5V4l5-2v11.5M8 6.5l5 1.5v5.5M2 13.5h12"/><path d="M5 6.5h1M5 9h1M10.5 10h1"/>', s); },
     play: function (s) { return svg('<path d="M5 3.5l7.5 4.5L5 12.5v-9z"/>', s); }
   };
-  Tako.icon = function (name, size) {
+  Etude.icon = function (name, size) {
     var f = ICONS[name];
     return f ? f(size || 16) : '';
   };
 
   /* ---------- Toast ---------- */
-  Tako.toast = function (msg, kind) {
+  Etude.toast = function (msg, kind) {
     var wrap = document.querySelector('.toast-wrap');
     if (!wrap) {
       wrap = document.createElement('div');
@@ -134,7 +134,7 @@
     var t = document.createElement('div');
     t.className = 'toast ' + (kind || '');
     var ic = kind === 'success' ? 'check' : kind === 'warning' ? 'warn' : kind === 'danger' ? 'ban' : 'info';
-    t.innerHTML = Tako.icon(ic, 14) + '<span>' + Tako.esc(msg) + '</span>';
+    t.innerHTML = Etude.icon(ic, 14) + '<span>' + Etude.esc(msg) + '</span>';
     wrap.appendChild(t);
     setTimeout(function () {
       t.style.transition = 'opacity .3s';
@@ -144,12 +144,12 @@
   };
 
   /* ---------- 标签 ---------- */
-  Tako.badge = function (text, tone, withDot) {
-    return '<span class="badge ' + (tone || 'neutral') + '">' + (withDot === false ? '' : '<span class="dot"></span>') + Tako.esc(text) + '</span>';
+  Etude.badge = function (text, tone, withDot) {
+    return '<span class="badge ' + (tone || 'neutral') + '">' + (withDot === false ? '' : '<span class="dot"></span>') + Etude.esc(text) + '</span>';
   };
 
   // 业务状态 → 配色（成员状态、虚拟 Key、任务、企业、同步结果等）
-  Tako.STATUS_TONE = {
+  Etude.STATUS_TONE = {
     '正常': 'success', '停用中': 'warning', '已停用': 'neutral', '刚开通': 'info',
     '已开通': 'success', '已启用': 'success',
     '启动中': 'info', '运行中': 'primary', '完成': 'success', '失败': 'danger', '待确认': 'warning',
@@ -162,17 +162,17 @@
     'owner': 'primary', 'deputy': 'info', 'member': 'neutral',
     '主管理员': 'primary', '副管理员': 'info', '普通成员': 'neutral'
   };
-  Tako.statusTag = function (value) {
-    var tone = Tako.STATUS_TONE[value] || 'neutral';
-    return Tako.badge(value, tone);
+  Etude.statusTag = function (value) {
+    var tone = Etude.STATUS_TONE[value] || 'neutral';
+    return Etude.badge(value, tone);
   };
 
   // 文档类型徽标（文档一律在线；类型只用于展示，能不能在线编辑由编辑器支持范围决定）
-  Tako.DOC_TYPE_LABEL = { rich: '在线文档', docx: 'DOCX', xlsx: 'XLSX', pptx: 'PPTX' };
-  Tako.docTypeBadge = function (doc) {
+  Etude.DOC_TYPE_LABEL = { rich: '在线文档', docx: 'DOCX', xlsx: 'XLSX', pptx: 'PPTX' };
+  Etude.docTypeBadge = function (doc) {
     var type = (doc && doc.docType) || 'rich';
-    var label = Tako.DOC_TYPE_LABEL[type] || '在线文档';
-    return Tako.badge(label, type === 'rich' ? 'info' : 'neutral', false);
+    var label = Etude.DOC_TYPE_LABEL[type] || '在线文档';
+    return Etude.badge(label, type === 'rich' ? 'info' : 'neutral', false);
   };
 
   /* ---------- 弹窗 ---------- */
@@ -190,11 +190,11 @@
     root._removeKey = function () { document.removeEventListener('keydown', onKey); };
   }
   function closeBtn() {
-    return '<button class="icon-btn" data-close title="关闭">' + Tako.icon('close', 14) + '</button>';
+    return '<button class="icon-btn" data-close title="关闭">' + Etude.icon('close', 14) + '</button>';
   }
 
-  // 确认弹窗：Tako.confirm({...}).then(function(ok){...})
-  Tako.confirm = function (opts) {
+  // 确认弹窗：Etude.confirm({...}).then(function(ok){...})
+  Etude.confirm = function (opts) {
     opts = opts || {};
     return new Promise(function (resolve) {
       var ov = overlayEl(function () { finish(false); });
@@ -204,15 +204,15 @@
         '<div class="modal" style="width:' + (opts.width || 440) + 'px">' +
           '<div class="modal-body" style="padding:20px 20px 4px">' +
             '<div class="modal-confirm-body">' +
-              '<div class="modal-confirm-icon ' + tone + '">' + Tako.icon(ic, 18) + '</div>' +
-              '<div><div class="modal-title" style="margin-bottom:4px">' + Tako.esc(opts.title || '确认操作') + '</div>' +
-              '<div class="modal-confirm-text">' + Tako.esc(opts.message || '') +
-              (opts.sub ? '<div class="sub">' + Tako.esc(opts.sub) + '</div>' : '') + '</div></div>' +
+              '<div class="modal-confirm-icon ' + tone + '">' + Etude.icon(ic, 18) + '</div>' +
+              '<div><div class="modal-title" style="margin-bottom:4px">' + Etude.esc(opts.title || '确认操作') + '</div>' +
+              '<div class="modal-confirm-text">' + Etude.esc(opts.message || '') +
+              (opts.sub ? '<div class="sub">' + Etude.esc(opts.sub) + '</div>' : '') + '</div></div>' +
             '</div>' +
           '</div>' +
           '<div class="modal-foot">' +
             '<button class="btn" data-cancel>取消</button>' +
-            '<button class="btn ' + (tone === 'danger' ? 'btn-danger' : 'btn-primary') + '" data-ok>' + Tako.esc(opts.confirmText || '确认') + '</button>' +
+            '<button class="btn ' + (tone === 'danger' ? 'btn-danger' : 'btn-primary') + '" data-ok>' + Etude.esc(opts.confirmText || '确认') + '</button>' +
           '</div>' +
         '</div>';
       document.body.appendChild(ov);
@@ -231,12 +231,12 @@
   };
 
   // 通用弹窗：content / footer 传节点或 HTML 字符串
-  Tako.modal = function (opts) {
+  Etude.modal = function (opts) {
     opts = opts || {};
     var ov = overlayEl(function () { api.close(); });
     ov.innerHTML =
       '<div class="modal" style="width:' + (opts.width || 520) + 'px">' +
-        '<div class="modal-head"><div class="modal-title">' + Tako.esc(opts.title || '') + '</div>' + closeBtn() + '</div>' +
+        '<div class="modal-head"><div class="modal-title">' + Etude.esc(opts.title || '') + '</div>' + closeBtn() + '</div>' +
         '<div class="modal-body"></div>' +
         (opts.footer === null ? '' : '<div class="modal-foot"></div>') +
       '</div>';
@@ -246,7 +246,7 @@
     var foot = ov.querySelector('.modal-foot');
     if (foot) {
       if (!foot.querySelector('button')) {
-        foot.innerHTML = '<button class="btn" data-cancel>取消</button><button class="btn btn-primary" data-ok>' + Tako.esc(opts.confirmText || '确定') + '</button>';
+        foot.innerHTML = '<button class="btn" data-cancel>取消</button><button class="btn btn-primary" data-ok>' + Etude.esc(opts.confirmText || '确定') + '</button>';
       }
       var cancel = foot.querySelector('[data-cancel]');
       if (cancel) cancel.addEventListener('click', function () { api.close(); });
@@ -270,7 +270,7 @@
   };
 
   /* ---------- 抽屉 ---------- */
-  Tako.drawer = function (opts) {
+  Etude.drawer = function (opts) {
     opts = opts || {};
     var ov = document.createElement('div');
     ov.className = 'drawer-overlay';
@@ -280,7 +280,7 @@
     dr.className = 'drawer';
     dr.style.width = (opts.width || 480) + 'px';
     dr.innerHTML =
-      '<div class="drawer-head"><div class="drawer-title">' + Tako.esc(opts.title || '') + '</div>' + closeBtn() + '</div>' +
+      '<div class="drawer-head"><div class="drawer-title">' + Etude.esc(opts.title || '') + '</div>' + closeBtn() + '</div>' +
       '<div class="drawer-body"></div>' +
       (opts.footer ? '<div class="drawer-foot"></div>' : '');
     var body = dr.querySelector('.drawer-body');
@@ -311,7 +311,7 @@
 
   /* ---------- 标签页 ---------- */
   // items: [{ key, label, render(el) }]；返回 { setActive(key), activeKey }
-  Tako.tabs = function (mount, items, opts) {
+  Etude.tabs = function (mount, items, opts) {
     opts = opts || {};
     var bar = document.createElement('div');
     bar.className = 'tabs-bar';
@@ -353,11 +353,11 @@
   //   search?: { placeholder, keys: ['name','account'] },
   //   filters?: [{ key, label, options: [{value,label}] }],   // 精确匹配 row[key]
   //   pageSize?: 10,
-  //   empty?: html 字符串（默认用 Tako.empty）
+  //   empty?: html 字符串（默认用 Etude.empty）
   //   onRowClick?: (row) => void
   // }
   // 返回 { el, update(data), getFiltered(), params() }
-  Tako.table = function (mount, opts) {
+  Etude.table = function (mount, opts) {
     var columns = opts.columns || [];
     var data = (opts.data || []).slice();
     var pageSize = opts.pageSize || 10;
@@ -379,7 +379,7 @@
     if (opts.search && opts.search.keys) {
       var s = document.createElement('div');
       s.className = 'tbl-search';
-      s.innerHTML = '<span class="tbl-search-icon">' + Tako.icon('search', 14) + '</span>';
+      s.innerHTML = '<span class="tbl-search-icon">' + Etude.icon('search', 14) + '</span>';
       var input = document.createElement('input');
       input.type = 'text';
       input.placeholder = opts.search.placeholder || '搜索';
@@ -390,10 +390,10 @@
     (opts.filters || []).forEach(function (f) {
       var lab = document.createElement('label');
       lab.className = 'tbl-filter';
-      lab.innerHTML = '<span>' + Tako.esc(f.label) + '</span>';
+      lab.innerHTML = '<span>' + Etude.esc(f.label) + '</span>';
       var sel = document.createElement('select');
       sel.innerHTML = '<option value="">全部</option>' + f.options.map(function (o) {
-        return '<option value="' + Tako.esc(o.value) + '">' + Tako.esc(o.label) + '</option>';
+        return '<option value="' + Etude.esc(o.value) + '">' + Etude.esc(o.label) + '</option>';
       }).join('');
       sel.addEventListener('change', function () { state.filters[f.key] = sel.value; state.page = 1; render(); });
       lab.appendChild(sel);
@@ -425,16 +425,16 @@
 
       var html = '<div class="tbl-wrap"><table class="tbl"><thead><tr>';
       columns.forEach(function (c) {
-        html += '<th' + (c.width ? ' style="width:' + c.width + '"' : '') + (c.align ? ' style="text-align:' + c.align + '"' : '') + '>' + (c.titleHtml || Tako.esc(c.title)) + '</th>';
+        html += '<th' + (c.width ? ' style="width:' + c.width + '"' : '') + (c.align ? ' style="text-align:' + c.align + '"' : '') + '>' + (c.titleHtml || Etude.esc(c.title)) + '</th>';
       });
       html += '</tr></thead><tbody>';
       if (!slice.length) {
-        html += '<tr><td colspan="' + columns.length + '">' + (opts.empty || Tako.empty({ title: '没有匹配的记录', description: '换一个关键词或清空筛选试试' })) + '</td></tr>';
+        html += '<tr><td colspan="' + columns.length + '">' + (opts.empty || Etude.empty({ title: '没有匹配的记录', description: '换一个关键词或清空筛选试试' })) + '</td></tr>';
       }
       slice.forEach(function (row) {
-        html += '<tr' + (opts.onRowClick ? ' class="is-clickable" data-row-id="' + Tako.esc(row.id || '') + '"' : '') + '>';
+        html += '<tr' + (opts.onRowClick ? ' class="is-clickable" data-row-id="' + Etude.esc(row.id || '') + '"' : '') + '>';
         columns.forEach(function (c) {
-          var content = c.render ? c.render(row) : Tako.esc(row[c.key]);
+          var content = c.render ? c.render(row) : Etude.esc(row[c.key]);
           html += '<td' + (c.align ? ' style="text-align:' + c.align + '"' : '') + '>' + content + '</td>';
         });
         html += '</tr>';
@@ -495,7 +495,7 @@
      规则：data-required 非空；data-type="email" 邮箱格式；
           data-minlen="n" 最短长度；data-pattern="..." 正则。
      校验失败时给 .form-item 加 .is-error 并写 .form-error 文案。 */
-  Tako.validateForm = function (root) {
+  Etude.validateForm = function (root) {
     var errors = [];
     root.querySelectorAll('[data-required], [data-type], [data-minlen], [data-pattern]').forEach(function (input) {
       var item = input.closest('.form-item');
@@ -518,7 +518,7 @@
     });
     return { ok: errors.length === 0, errors: errors };
   };
-  Tako.clearFormErrors = function (root) {
+  Etude.clearFormErrors = function (root) {
     root.querySelectorAll('.form-item.is-error').forEach(function (i) { i.classList.remove('is-error'); });
     root.querySelectorAll('.form-error').forEach(function (e) { e.textContent = ''; });
   };
@@ -526,7 +526,7 @@
   /* ---------- 名单选择器（部门 / 成员） ----------
      opts = { departments, members, value: { departments: [], members: [] }, onChange }
      members 里用 deptId 分组展示。返回 { el, get value(), set value(v) } */
-  Tako.rosterPicker = function (mount, opts) {
+  Etude.rosterPicker = function (mount, opts) {
     var departments = opts.departments || [];
     var members = (opts.members || []).filter(function (m) { return m.status !== '已停用'; });
     var value = {
@@ -567,16 +567,16 @@
         if (q && d.name.indexOf(q) === -1) return;
         deptCount++;
         var picked = value.departments.indexOf(d.id) !== -1;
-        html += '<label class="roster-item' + (picked ? ' is-picked' : '') + '" data-id="' + d.id + '"><input type="checkbox" data-kind="department"' + (picked ? ' checked disabled' : '') + '>' + Tako.icon('folder', 14) + '<span>' + Tako.esc(d.name) + '</span><span class="roster-item-sub">部门</span></label>';
+        html += '<label class="roster-item' + (picked ? ' is-picked' : '') + '" data-id="' + d.id + '"><input type="checkbox" data-kind="department"' + (picked ? ' checked disabled' : '') + '>' + Etude.icon('folder', 14) + '<span>' + Etude.esc(d.name) + '</span><span class="roster-item-sub">部门</span></label>';
       });
       departments.forEach(function (d) {
         var inDept = members.filter(function (m) { return m.deptId === d.id && (!q || m.name.indexOf(q) !== -1 || (m.account || '').indexOf(q) !== -1); });
         if (inDept.length) {
-          html += '<div class="roster-group-label">' + Tako.esc(d.name) + '</div>';
+          html += '<div class="roster-group-label">' + Etude.esc(d.name) + '</div>';
           inDept.forEach(function (m) {
             memberCount++;
             var picked = value.members.indexOf(m.id) !== -1;
-            html += '<label class="roster-item' + (picked ? ' is-picked' : '') + '" data-id="' + m.id + '"><input type="checkbox" data-kind="member"' + (picked ? ' checked disabled' : '') + '>' + Tako.icon('user', 14) + '<span>' + Tako.esc(m.name) + '</span><span class="roster-item-sub">' + Tako.esc(m.account || '') + '</span></label>';
+            html += '<label class="roster-item' + (picked ? ' is-picked' : '') + '" data-id="' + m.id + '"><input type="checkbox" data-kind="member"' + (picked ? ' checked disabled' : '') + '>' + Etude.icon('user', 14) + '<span>' + Etude.esc(m.name) + '</span><span class="roster-item-sub">' + Etude.esc(m.account || '') + '</span></label>';
           });
         }
       });
@@ -603,11 +603,11 @@
       var html = '';
       value.departments.forEach(function (id) {
         var l = label(id);
-        html += '<span class="chip dept">' + Tako.icon('folder', 12) + Tako.esc(l.name) + '<span class="chip-x" data-kind="departments" data-id="' + id + '">' + Tako.icon('close', 11) + '</span></span>';
+        html += '<span class="chip dept">' + Etude.icon('folder', 12) + Etude.esc(l.name) + '<span class="chip-x" data-kind="departments" data-id="' + id + '">' + Etude.icon('close', 11) + '</span></span>';
       });
       value.members.forEach(function (id) {
         var l = label(id);
-        html += '<span class="chip">' + Tako.icon('user', 12) + Tako.esc(l.name) + '<span class="chip-x" data-kind="members" data-id="' + id + '">' + Tako.icon('close', 11) + '</span></span>';
+        html += '<span class="chip">' + Etude.icon('user', 12) + Etude.esc(l.name) + '<span class="chip-x" data-kind="members" data-id="' + id + '">' + Etude.icon('close', 11) + '</span></span>';
       });
       if (total > 1) html += '<span class="chip neutral" style="border-style:dashed;background:transparent;color:var(--c-text-3)" data-clear>清空</span>';
       box.innerHTML = html;
@@ -650,7 +650,7 @@
     { v: 'blacklist', label: '名单外可用', desc: '名单之外的人可用，名单内禁用' },
     { v: 'none', label: '禁止所有成员', desc: '企业内全部成员不可用' }
   ];
-  Tako.policyCard = function (mount, opts) {
+  Etude.policyCard = function (mount, opts) {
     opts = opts || {};
     var value = opts.value || 'none';
     var rosterHandle = null;
@@ -675,7 +675,7 @@
       var needRoster = (value === 'whitelist' || value === 'blacklist') && opts.roster;
       rosterBox.style.display = needRoster ? 'block' : 'none';
       if (needRoster && !rosterHandle) {
-        rosterHandle = Tako.rosterPicker(rosterMount, {
+        rosterHandle = Etude.rosterPicker(rosterMount, {
           departments: opts.roster.departments,
           members: opts.roster.members,
           value: opts.roster.value,
@@ -710,17 +710,17 @@
   };
 
   /* ---------- 统计卡片 / 趋势图 ---------- */
-  // Tako.statCard({ label, value, unit, hint, hintTone }) → HTML 字符串
-  Tako.statCard = function (o) {
+  // Etude.statCard({ label, value, unit, hint, hintTone }) → HTML 字符串
+  Etude.statCard = function (o) {
     return '<div class="stat-card">' +
-      '<div class="stat-label">' + Tako.esc(o.label) + '</div>' +
-      '<div class="stat-value">' + Tako.esc(o.value) + (o.unit ? '<span class="unit">' + Tako.esc(o.unit) + '</span>' : '') + '</div>' +
+      '<div class="stat-label">' + Etude.esc(o.label) + '</div>' +
+      '<div class="stat-value">' + Etude.esc(o.value) + (o.unit ? '<span class="unit">' + Etude.esc(o.unit) + '</span>' : '') + '</div>' +
       (o.hint ? '<div class="stat-hint' + (o.hintTone ? ' ' + o.hintTone : '') + '">' + o.hint + '</div>' : '') +
       '</div>';
   };
 
-  // 迷你走势：Tako.sparkline([1,2,3], { width, height, color })
-  Tako.sparkline = function (values, o) {
+  // 迷你走势：Etude.sparkline([1,2,3], { width, height, color })
+  Etude.sparkline = function (values, o) {
     o = o || {};
     var w = o.width || 120, h = o.height || 36;
     var vs = values.length ? values : [0, 0];
@@ -736,9 +736,9 @@
       '</svg>';
   };
 
-  // 趋势图：Tako.trendChart([30 个值], { width, height, color, labels, unit })
+  // 趋势图：Etude.trendChart([30 个值], { width, height, color, labels, unit })
   // 带横向网格、面积填充、首尾与最大值标注。
-  Tako.trendChart = function (values, o) {
+  Etude.trendChart = function (values, o) {
     o = o || {};
     var w = o.width || 720, h = o.height || 200;
     var padL = 44, padR = 14, padT = 14, padB = 26;
@@ -770,7 +770,7 @@
     var labels = '';
     if (o.labels && o.labels.length === vs.length) {
       [0, Math.floor((vs.length - 1) / 2), vs.length - 1].forEach(function (i) {
-        labels += '<text x="' + x(i) + '" y="' + (h - 8) + '" text-anchor="' + (i === 0 ? 'start' : i === vs.length - 1 ? 'end' : 'middle') + '" font-size="10" fill="var(--c-text-3)">' + Tako.esc(o.labels[i]) + '</text>';
+        labels += '<text x="' + x(i) + '" y="' + (h - 8) + '" text-anchor="' + (i === 0 ? 'start' : i === vs.length - 1 ? 'end' : 'middle') + '" font-size="10" fill="var(--c-text-3)">' + Etude.esc(o.labels[i]) + '</text>';
       });
     }
     return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" style="max-width:100%">' +
@@ -781,35 +781,35 @@
   };
 
   /* ---------- 空状态 / 无权限 ---------- */
-  Tako.empty = function (o) {
+  Etude.empty = function (o) {
     o = o || {};
     return '<div class="empty">' +
-      '<div class="empty-icon">' + Tako.icon(o.icon || 'inbox', 36) + '</div>' +
-      '<div class="empty-title">' + Tako.esc(o.title || '暂无数据') + '</div>' +
-      (o.description ? '<div class="empty-desc">' + Tako.esc(o.description) + '</div>' : '') +
-      (o.actionText ? '<button class="btn btn-primary" data-empty-action>' + Tako.esc(o.actionText) + '</button>' : '') +
+      '<div class="empty-icon">' + Etude.icon(o.icon || 'inbox', 36) + '</div>' +
+      '<div class="empty-title">' + Etude.esc(o.title || '暂无数据') + '</div>' +
+      (o.description ? '<div class="empty-desc">' + Etude.esc(o.description) + '</div>' : '') +
+      (o.actionText ? '<button class="btn btn-primary" data-empty-action>' + Etude.esc(o.actionText) + '</button>' : '') +
       '</div>';
   };
 
-  Tako.noPermission = function (o) {
+  Etude.noPermission = function (o) {
     o = o || {};
     return '<div class="noperm">' +
-      Tako.icon('lock', 30) +
-      '<div class="noperm-title">' + Tako.esc(o.title || '没有查看权限') + '</div>' +
-      '<div class="noperm-desc">' + Tako.esc(o.description || '这一页只有主管理员和副管理员能看。用顶栏的身份切换换一个身份试试。') + '</div>' +
+      Etude.icon('lock', 30) +
+      '<div class="noperm-title">' + Etude.esc(o.title || '没有查看权限') + '</div>' +
+      '<div class="noperm-desc">' + Etude.esc(o.description || '这一页只有主管理员和副管理员能看。用顶栏的身份切换换一个身份试试。') + '</div>' +
       '</div>';
   };
 
   /* ---------- 身份判断 ---------- */
-  Tako.session = function () { return window.TakoSession ? window.TakoSession.get() : { role: 'owner' }; };
-  Tako.hasRole = function () {
-    var role = Tako.session().role;
+  Etude.session = function () { return window.EtudeSession ? window.EtudeSession.get() : { role: 'owner' }; };
+  Etude.hasRole = function () {
+    var role = Etude.session().role;
     for (var i = 0; i < arguments.length; i++) if (arguments[i] === role) return true;
     return false;
   };
-  // 只给主管理员用的按钮：其余身份禁用并提示。例：Tako.restrictOwner(btn, '只有主管理员能任命')
-  Tako.restrictOwner = function (el, message) {
-    if (!Tako.hasRole('owner')) {
+  // 只给主管理员用的按钮：其余身份禁用并提示。例：Etude.restrictOwner(btn, '只有主管理员能任命')
+  Etude.restrictOwner = function (el, message) {
+    if (!Etude.hasRole('owner')) {
       el.classList.add('is-disabled');
       // 不用 disabled：原生禁用的按钮不派发 click，下面的提示就永远弹不出来
       el.setAttribute('aria-disabled', 'true');
@@ -817,7 +817,7 @@
       el.addEventListener('click', function (e) {
         e.preventDefault();
         e.stopPropagation();
-        Tako.toast(message, 'warning');
+        Etude.toast(message, 'warning');
       }, true);
     }
     return el;
@@ -827,7 +827,7 @@
      业务数据本身不落盘（刷新即恢复），但为了让「开通企业 → 企业列表」「新建项目 → 项目列表」
      这两条流程能跨页串起来，这里单独存一份「本次浏览期间新增的演示数据」，
      放在 sessionStorage：同一个标签页里跳来跳去都在，关掉标签页就没了。 */
-  var DEMO_KEY = 'tako.demo';
+  var DEMO_KEY = 'etude.demo';
 
   function demoRead() {
     try { return JSON.parse(sessionStorage.getItem(DEMO_KEY)) || {}; } catch (e) { return {}; }
@@ -839,7 +839,7 @@
     return d;
   }
 
-  Tako.demo = {
+  Etude.demo = {
     read: demoRead,
     write: demoWrite,
     clear: function () { try { sessionStorage.removeItem(DEMO_KEY); } catch (e) { /* 忽略 */ } },
@@ -902,5 +902,5 @@
     });
   })();
 
-  window.Tako = Tako;
+  window.Etude = Etude;
 })();

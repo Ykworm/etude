@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>模型 · Tako-j 企业控制台</title>
+<title>模型 · Etude 企业控制台</title>
 <link rel="stylesheet" href="../assets/app.css">
 <style>
   .prog-row { display: flex; align-items: center; gap: 8px; }
@@ -31,7 +31,7 @@
 <script src="../assets/app.js"></script>
 <script>
 (function () {
-  document.addEventListener('tako:ready', init);
+  document.addEventListener('etude:ready', init);
 
   var root, session, modelsTbl, rateTbl;
 
@@ -39,12 +39,12 @@
     root = document.getElementById('p08-body');
 
     // 权限守卫：企业控制台管理页只对主管理员、副管理员开放
-    if (!Tako.hasRole('owner', 'deputy')) {
-      root.innerHTML = Tako.noPermission();
+    if (!Etude.hasRole('owner', 'deputy')) {
+      root.innerHTML = Etude.noPermission();
       return;
     }
 
-    session = Tako.session();
+    session = Etude.session();
     render();
   }
 
@@ -69,7 +69,7 @@
       '<div class="card">' +
         '<div class="card-head">' +
           '<div><div class="card-title">部门额度</div>' +
-          '<div class="card-sub">按部门设置月度令牌总额度（周期 ' + Tako.esc(period) + '）；已用 = 该部门近 30 天令牌用量；调整时不能超过企业总额度扣除其他部门后的余额</div></div>' +
+          '<div class="card-sub">按部门设置月度令牌总额度（周期 ' + Etude.esc(period) + '）；已用 = 该部门近 30 天令牌用量；调整时不能超过企业总额度扣除其他部门后的余额</div></div>' +
         '</div>' +
         '<div id="quota-table"></div>' +
       '</div>' +
@@ -143,18 +143,18 @@
         ? '全部模型'
         : k.models.length + ' 个模型';
       return '<tr>' +
-        '<td><div class="cell-main">' + Tako.esc(providerLabel(k.provider)) + '</div>' +
-          '<div class="cell-sub mono">' + Tako.esc(k.gatewayProvider || k.provider) + '</div></td>' +
-        '<td><div class="cell-main">' + Tako.esc(k.name) + '</div>' +
-          '<div class="cell-sub mono">' + Tako.esc(k.id) + '</div></td>' +
-        '<td><span class="mono">' + Tako.esc(k.maskedValue) + '</span></td>' +
-        '<td>' + (k.baseUrl ? '<span class="mono small">' + Tako.esc(k.baseUrl) + '</span>' : '<span class="muted">官方默认</span>') + '</td>' +
-        '<td>' + Tako.esc(modelTxt) + '</td>' +
-        '<td>' + (k.enabled ? Tako.badge('启用中', 'success') : Tako.badge('已停用', 'neutral')) + '</td>' +
+        '<td><div class="cell-main">' + Etude.esc(providerLabel(k.provider)) + '</div>' +
+          '<div class="cell-sub mono">' + Etude.esc(k.gatewayProvider || k.provider) + '</div></td>' +
+        '<td><div class="cell-main">' + Etude.esc(k.name) + '</div>' +
+          '<div class="cell-sub mono">' + Etude.esc(k.id) + '</div></td>' +
+        '<td><span class="mono">' + Etude.esc(k.maskedValue) + '</span></td>' +
+        '<td>' + (k.baseUrl ? '<span class="mono small">' + Etude.esc(k.baseUrl) + '</span>' : '<span class="muted">官方默认</span>') + '</td>' +
+        '<td>' + Etude.esc(modelTxt) + '</td>' +
+        '<td>' + (k.enabled ? Etude.badge('启用中', 'success') : Etude.badge('已停用', 'neutral')) + '</td>' +
         '<td style="text-align:right; white-space:nowrap;">' +
-          '<button class="link-btn" data-kop="edit" data-kid="' + Tako.esc(k.id) + '">编辑</button> ' +
-          '<button class="link-btn" data-kop="toggle" data-kid="' + Tako.esc(k.id) + '">' + (k.enabled ? '停用' : '启用') + '</button> ' +
-          '<button class="link-btn" style="color:var(--c-danger)" data-kop="del" data-kid="' + Tako.esc(k.id) + '">删除</button>' +
+          '<button class="link-btn" data-kop="edit" data-kid="' + Etude.esc(k.id) + '">编辑</button> ' +
+          '<button class="link-btn" data-kop="toggle" data-kid="' + Etude.esc(k.id) + '">' + (k.enabled ? '停用' : '启用') + '</button> ' +
+          '<button class="link-btn" style="color:var(--c-danger)" data-kop="del" data-kid="' + Etude.esc(k.id) + '">删除</button>' +
         '</td>' +
       '</tr>';
     }).join('');
@@ -172,7 +172,7 @@
             '<th style="width:20%">接口地址</th><th style="width:11%">可用模型</th><th style="width:9%">状态</th>' +
             '<th style="width:13%; text-align:right;">操作</th>' +
           '</tr></thead><tbody>' + rows + '</tbody></table></div>'
-        : Tako.empty({ title: '还没有配置模型密钥', description: '点右上角「添加密钥」录入本企业的供应商 API Key，保存后下方模型列表会出现可用模型。' }));
+        : Etude.empty({ title: '还没有配置模型密钥', description: '点右上角「添加密钥」录入本企业的供应商 API Key，保存后下方模型列表会出现可用模型。' }));
 
     var addBtn = document.getElementById('btn-add-key');
     if (addBtn) addBtn.addEventListener('click', function () { openKeyModal(null); });
@@ -187,9 +187,9 @@
     var isEdit = !!k;
     var initialProvider = isEdit ? k.provider : 'deepseek';
     var providerOpts = PROVIDER_CATALOG.map(function (p) {
-      return '<option value="' + Tako.esc(p.provider) + '"' +
+      return '<option value="' + Etude.esc(p.provider) + '"' +
         (initialProvider === p.provider ? ' selected' : '') + '>' +
-        Tako.esc(p.name + '（' + p.provider + '）') + '</option>';
+        Etude.esc(p.name + '（' + p.provider + '）') + '</option>';
     }).join('');
 
     var content =
@@ -200,25 +200,25 @@
       '</div>' +
       '<div class="form-item">' +
         '<label class="form-label">密钥名称 <span class="req">*</span></label>' +
-        '<input class="form-input" name="name" data-required data-label="密钥名称" placeholder="例如：研发主账号 Key" value="' + (isEdit ? Tako.esc(k.name) : '') + '">' +
+        '<input class="form-input" name="name" data-required data-label="密钥名称" placeholder="例如：研发主账号 Key" value="' + (isEdit ? Etude.esc(k.name) : '') + '">' +
         '<div class="form-error"></div>' +
       '</div>' +
       '<div class="form-item">' +
         '<label class="form-label">API Key ' + (isEdit ? '' : '<span class="req">*</span>') + '</label>' +
         '<input class="form-input mono" name="value" type="password" autocomplete="new-password"' +
           (isEdit ? ' placeholder="留空则不更换原 Key"' : ' data-required data-label="API Key" placeholder="粘贴供应商真实 API Key，仅本次提交"') + '>' +
-        '<div class="form-hint">' + (isEdit ? '只有填入新值时才会更换密钥；当前掩码 ' + Tako.esc(k.maskedValue) + '。' : '真 Key 直接写入模型网关，网站数据库不保存明文；保存后接口只返回掩码。') + '</div>' +
+        '<div class="form-hint">' + (isEdit ? '只有填入新值时才会更换密钥；当前掩码 ' + Etude.esc(k.maskedValue) + '。' : '真 Key 直接写入模型网关，网站数据库不保存明文；保存后接口只返回掩码。') + '</div>' +
         '<div class="form-error"></div>' +
       '</div>' +
       '<div class="form-item">' +
         '<label class="form-label" id="base-url-label">接口地址</label>' +
-        '<input class="form-input mono" name="baseUrl" placeholder="官方默认地址" value="' + (isEdit ? Tako.esc(k.baseUrl) : '') + '">' +
+        '<input class="form-input mono" name="baseUrl" placeholder="官方默认地址" value="' + (isEdit ? Etude.esc(k.baseUrl) : '') + '">' +
         '<div class="form-hint" id="base-url-hint"></div>' +
         '<div class="form-error"></div>' +
       '</div>' +
       '<div class="form-item">' +
         '<label class="form-label">可用模型</label>' +
-        '<input class="form-input mono" name="models" placeholder="留空或 * 表示全部；多个模型用英文逗号分隔" value="' + (isEdit && k.models.indexOf('*') < 0 ? Tako.esc(k.models.join(', ')) : '') + '">' +
+        '<input class="form-input mono" name="models" placeholder="留空或 * 表示全部；多个模型用英文逗号分隔" value="' + (isEdit && k.models.indexOf('*') < 0 ? Etude.esc(k.models.join(', ')) : '') + '">' +
         '<div class="form-hint">例如 deepseek-chat,deepseek-reasoner；这把密钥只会被用来调列表内的模型。</div>' +
       '</div>' +
       '<div class="form-item">' +
@@ -227,7 +227,7 @@
         '</label>' +
       '</div>';
 
-    var modal = Tako.modal({
+    var modal = Etude.modal({
       title: isEdit ? '编辑密钥「' + k.name + '」' : '添加供应商密钥',
       width: 600,
       content: content,
@@ -267,17 +267,17 @@
     }
 
     modal.foot.querySelector('[data-ok]').addEventListener('click', function () {
-      var res = Tako.validateForm(modal.body);
-      if (!res.ok) { Tako.toast(res.errors[0].message, 'warning'); return; }
+      var res = Etude.validateForm(modal.body);
+      if (!res.ok) { Etude.toast(res.errors[0].message, 'warning'); return; }
       var valInput = modal.body.querySelector('[name="value"]').value.trim();
-      if (!isEdit && !valInput) { Tako.toast('请填写 API Key', 'warning'); return; }
+      if (!isEdit && !valInput) { Etude.toast('请填写 API Key', 'warning'); return; }
       var name = modal.body.querySelector('[name="name"]').value.trim();
       var provider = providerSel.value;
       var cat = findCatalog(provider);
       var isCustom = !!(cat && cat.custom);
       var baseUrl = isCustom ? baseUrlInput.value.trim() : '';
       if (isCustom && !/^https?:\/\/.+/.test(baseUrl)) {
-        Tako.toast('自定义供应商请填写以 http:// 或 https:// 开头的完整接口地址', 'warning');
+        Etude.toast('自定义供应商请填写以 http:// 或 https:// 开头的完整接口地址', 'warning');
         return;
       }
       var modelsRaw = modal.body.querySelector('[name="models"]').value;
@@ -314,7 +314,7 @@
       }
       modal.close();
       refreshAfterKeyChange();
-      Tako.toast(isEdit ? '已保存密钥「' + name + '」并同步到本企业虚拟 Key' : '已添加密钥「' + name + '」，本企业可用模型已更新', 'success');
+      Etude.toast(isEdit ? '已保存密钥「' + name + '」并同步到本企业虚拟 Key' : '已添加密钥「' + name + '」，本企业可用模型已更新', 'success');
     });
   }
 
@@ -327,9 +327,9 @@
       k.enabled = !k.enabled;
       k.updatedAt = MOCK.FIXED_TODAY + ' 10:30:00';
       refreshAfterKeyChange();
-      Tako.toast(k.enabled ? '已启用「' + k.name + '」，成员虚拟 Key 已可用它调用模型' : '已停用「' + k.name + '」，本企业成员已立即停用它', k.enabled ? 'success' : 'warning');
+      Etude.toast(k.enabled ? '已启用「' + k.name + '」，成员虚拟 Key 已可用它调用模型' : '已停用「' + k.name + '」，本企业成员已立即停用它', k.enabled ? 'success' : 'warning');
     } else if (op === 'del') {
-      Tako.confirm({
+      Etude.confirm({
         title: '删除密钥「' + k.name + '」？',
         message: '将从模型网关删除这把密钥，并把它从本企业成员虚拟 Key 的可用列表中移除。删除后成员立即无法通过它调用模型。',
         tone: 'danger',
@@ -338,7 +338,7 @@
         if (!ok) return;
         MOCK.providerKeys = MOCK.providerKeys.filter(function (x) { return x.id !== kid; });
         refreshAfterKeyChange();
-        Tako.toast('已删除密钥「' + k.name + '」', 'success');
+        Etude.toast('已删除密钥「' + k.name + '」', 'success');
       });
     }
   }
@@ -357,7 +357,7 @@
   function fmtBig(n) {
     if (n == null) return '—';
     if (Math.abs(n) >= 100000000) return (n / 100000000).toFixed(2) + ' 亿';
-    return Tako.fmtTokens(n).replace(/\.0 万$/, ' 万');
+    return Etude.fmtTokens(n).replace(/\.0 万$/, ' 万');
   }
 
   function renderEnterpriseQuotaCard() {
@@ -369,7 +369,7 @@
       el.innerHTML =
         '<div class="card-head"><div><div class="card-title">企业月度额度</div>' +
         '<div class="card-sub">平台运营还没有为这家企业设置总额度上限</div></div></div>' +
-        Tako.empty({ title: '暂未设置企业额度', description: '企业总额度上限由平台运营在平台后台的企业详情里设置。' });
+        Etude.empty({ title: '暂未设置企业额度', description: '企业总额度上限由平台运营在平台后台的企业详情里设置。' });
       return;
     }
     var deptTotal = entDeptTotal();
@@ -380,8 +380,8 @@
     el.innerHTML =
       '<div class="card-head" style="align-items:flex-start;">' +
         '<div><div class="card-title">企业月度额度</div>' +
-        '<div class="card-sub">企业总额度上限由平台运营在平台后台设置（周期 ' + Tako.esc(periodTxt) + '）；主管理员和副管理员在这里把额度分配给部门和成员</div></div>' +
-        Tako.badge('上限由平台设定', 'info') +
+        '<div class="card-sub">企业总额度上限由平台运营在平台后台设置（周期 ' + Etude.esc(periodTxt) + '）；主管理员和副管理员在这里把额度分配给部门和成员</div></div>' +
+        Etude.badge('上限由平台设定', 'info') +
       '</div>' +
       '<div class="kv-grid">' +
         '<div><div class="kv-label">企业总额度上限</div><div class="kv-value">' + fmtBig(eq.tokenQuota) + '</div></div>' +
@@ -411,18 +411,18 @@
         ? '本企业启用密钥覆盖 ' + list.length + ' 个模型 · ' + pCount + ' 家供应商；可见范围决定哪些部门或成员可以在客户端选用该模型'
         : '还没有可用模型：请在上方「供应商与密钥」添加并启用至少一把密钥';
     }
-    modelsTbl = Tako.table(document.getElementById('models-table'), {
+    modelsTbl = Etude.table(document.getElementById('models-table'), {
       data: list,
       pageSize: 10,
       search: { placeholder: '搜索模型名称', keys: ['name', 'id'] },
-      empty: Tako.empty({ title: '暂无可用模型', description: '本企业尚未有启用中的密钥覆盖模型目录；请先添加或启用供应商密钥。' }),
+      empty: Etude.empty({ title: '暂无可用模型', description: '本企业尚未有启用中的密钥覆盖模型目录；请先添加或启用供应商密钥。' }),
       columns: [
         { key: 'name', title: '模型', width: '22%', render: function (m) {
-          return '<div class="cell-main mono">' + Tako.esc(m.name) + '</div>' +
-            '<div class="cell-sub">' + Tako.esc(m.id) + '</div>';
+          return '<div class="cell-main mono">' + Etude.esc(m.name) + '</div>' +
+            '<div class="cell-sub">' + Etude.esc(m.id) + '</div>';
         } },
         { key: 'vendorId', title: '供应商', width: '14%', render: function (m) {
-          return Tako.esc(providerLabel(m.vendorId));
+          return Etude.esc(providerLabel(m.vendorId));
         } },
         { key: 'contextLen', title: '上下文长度', width: '12%', render: function (m) {
           return '<span>' + m.contextLen + '</span><span class="small faint"> 万 token</span>';
@@ -435,22 +435,22 @@
           return renderVisible(m.visible);
         } },
         { key: 'ops', title: '操作', align: 'right', width: '12%', render: function (m) {
-          return '<button class="link-btn" data-op="visible" data-id="' + Tako.esc(m.id) + '">设置可见范围</button>';
+          return '<button class="link-btn" data-op="visible" data-id="' + Etude.esc(m.id) + '">设置可见范围</button>';
         } }
       ]
     });
   }
 
   function renderVisible(v) {
-    if (!v || v.type === 'all') return Tako.badge('全部成员', 'success');
+    if (!v || v.type === 'all') return Etude.badge('全部成员', 'success');
     var d = v.departments || [];
     var ms = v.members || [];
-    if (!d.length && !ms.length) return Tako.badge('仅名单内（未选）', 'warning');
+    if (!d.length && !ms.length) return Etude.badge('仅名单内（未选）', 'warning');
     var parts = [];
     if (d.length) parts.push('部门：' + d.map(function (id) { return MOCK.help.deptName(id); }).join('、'));
     if (ms.length) parts.push('成员：' + ms.map(function (id) { return MOCK.help.memberName(id); }).join('、'));
-    return '<div>' + Tako.badge('仅名单内（' + (d.length + ms.length) + '）', 'info') + '</div>' +
-      '<div class="cell-sub" style="white-space:normal; line-height:1.5; margin-top:3px;">' + Tako.esc(parts.join('；')) + '</div>';
+    return '<div>' + Etude.badge('仅名单内（' + (d.length + ms.length) + '）', 'info') + '</div>' +
+      '<div class="cell-sub" style="white-space:normal; line-height:1.5; margin-top:3px;">' + Etude.esc(parts.join('；')) + '</div>';
   }
 
   function openVisibleModal(model) {
@@ -464,7 +464,7 @@
     var wrap = document.createElement('div');
     wrap.innerHTML =
       '<div style="margin-bottom:12px;">' +
-        '<div class="small muted" style="margin-bottom:8px;">选择谁可以在客户端看到并选用「' + Tako.esc(model.name) + '」</div>' +
+        '<div class="small muted" style="margin-bottom:8px;">选择谁可以在客户端看到并选用「' + Etude.esc(model.name) + '」</div>' +
         '<div class="seg" id="vis-type">' +
           '<button type="button" class="seg-btn' + (currentType === 'all' ? ' is-active' : '') + '" data-type="all">全部成员可用</button>' +
           '<button type="button" class="seg-btn' + (currentType === 'whitelist' ? ' is-active' : '') + '" data-type="whitelist">仅指定部门或成员</button>' +
@@ -478,7 +478,7 @@
 
     function ensureRoster() {
       if (rosterHandle) return;
-      rosterHandle = Tako.rosterPicker(wrap.querySelector('#vis-roster'), {
+      rosterHandle = Etude.rosterPicker(wrap.querySelector('#vis-roster'), {
         departments: depts,
         members: members,
         value: selected,
@@ -489,7 +489,7 @@
     }
     if (currentType === 'whitelist') ensureRoster();
 
-    var modal = Tako.modal({
+    var modal = Etude.modal({
       title: '「' + model.name + '」的可见范围',
       width: 720,
       content: wrap,
@@ -512,7 +512,7 @@
       if (currentType === 'whitelist') {
         var val = rosterHandle ? rosterHandle.value : selected;
         if (!val.departments.length && !val.members.length) {
-          Tako.toast('请至少选择一个部门或成员', 'warning');
+          Etude.toast('请至少选择一个部门或成员', 'warning');
           return;
         }
         model.visible = { type: 'whitelist', departments: val.departments.slice(), members: val.members.slice() };
@@ -521,7 +521,7 @@
       }
       modal.close();
       modelsTbl.update(entModels());
-      Tako.toast('已更新「' + model.name + '」的可见范围，并下发到受影响成员的虚拟 Key', 'success');
+      Etude.toast('已更新「' + model.name + '」的可见范围，并下发到受影响成员的虚拟 Key', 'success');
     });
   }
 
@@ -535,7 +535,7 @@
 
   function fmtWan(n) {
     var w = n / 10000;
-    return Tako.fmtNumber(w % 1 === 0 ? w : w.toFixed(1)) + ' 万';
+    return Etude.fmtNumber(w % 1 === 0 ? w : w.toFixed(1)) + ' 万';
   }
 
   function renderQuotaTable() {
@@ -551,22 +551,22 @@
         '</tr></thead><tbody>';
 
     if (!qs.length) {
-      html += '<tr><td colspan="5">' + Tako.empty({ title: '暂无部门额度', description: '当前企业还没有部门数据' }) + '</td></tr>';
+      html += '<tr><td colspan="5">' + Etude.empty({ title: '暂无部门额度', description: '当前企业还没有部门数据' }) + '</td></tr>';
     } else {
       qs.forEach(function (q) {
         var pct = q.tokenQuota ? Math.round(q.usedTokens / q.tokenQuota * 100) : 0;
         var over = q.usedTokens > q.tokenQuota;
         var barPct = Math.min(100, Math.max(0, pct));
         html += '<tr>' +
-          '<td><div class="cell-main">' + Tako.esc(MOCK.help.deptName(q.deptId)) + '</div>' +
-            '<div class="cell-sub mono">' + Tako.esc(q.id) + '</div></td>' +
-          '<td>' + Tako.fmtTokens(q.usedTokens) + ' 令牌</td>' +
+          '<td><div class="cell-main">' + Etude.esc(MOCK.help.deptName(q.deptId)) + '</div>' +
+            '<div class="cell-sub mono">' + Etude.esc(q.id) + '</div></td>' +
+          '<td>' + Etude.fmtTokens(q.usedTokens) + ' 令牌</td>' +
           '<td>' + fmtWan(q.tokenQuota) + ' 令牌</td>' +
           '<td><div class="prog-row">' +
             '<div class="prog"><div class="prog-bar' + (over ? ' is-over' : '') + '" style="width:' + barPct + '%"></div></div>' +
             '<span class="small muted">' + pct + '%</span>' +
           '</div></td>' +
-          '<td style="text-align:right;"><button class="link-btn" data-op="quota" data-id="' + Tako.esc(q.id) + '">调整额度</button></td>' +
+          '<td style="text-align:right;"><button class="link-btn" data-op="quota" data-id="' + Etude.esc(q.id) + '">调整额度</button></td>' +
         '</tr>';
       });
     }
@@ -576,7 +576,7 @@
 
   function openQuotaModal(q) {
     var deptName = MOCK.help.deptName(q.deptId);
-    var modal = Tako.modal({
+    var modal = Etude.modal({
       title: '调整「' + deptName + '」的月度额度',
       width: 460,
       content:
@@ -585,17 +585,17 @@
           '<input class="form-input" name="quota" data-required data-pattern="^[1-9][0-9]*$" data-label="月度令牌额度" value="' + (q.tokenQuota / 10000) + '">' +
           '<div class="form-error"></div>' +
         '</div>' +
-        '<div class="form-hint">周期 ' + Tako.esc(q.period) + '；本月已用 ' + Tako.fmtTokens(q.usedTokens) + ' 令牌，额度不能低于本月已用。</div>',
+        '<div class="form-hint">周期 ' + Etude.esc(q.period) + '；本月已用 ' + Etude.fmtTokens(q.usedTokens) + ' 令牌，额度不能低于本月已用。</div>',
       confirmText: '保存'
     });
 
     modal.foot.querySelector('[data-ok]').addEventListener('click', function () {
-      var res = Tako.validateForm(modal.body);
-      if (!res.ok) { Tako.toast(res.errors[0].message, 'warning'); return; }
+      var res = Etude.validateForm(modal.body);
+      if (!res.ok) { Etude.toast(res.errors[0].message, 'warning'); return; }
       var wan = parseInt(modal.el.querySelector('[name="quota"]').value.trim(), 10);
       var newQuota = wan * 10000;
       if (newQuota < q.usedTokens) {
-        Tako.toast('额度不能低于本月已用（' + Tako.fmtTokens(q.usedTokens) + ' 令牌）', 'warning');
+        Etude.toast('额度不能低于本月已用（' + Etude.fmtTokens(q.usedTokens) + ' 令牌）', 'warning');
         return;
       }
       var eq = findEntQuota();
@@ -604,7 +604,7 @@
           .reduce(function (a, x) { return a + x.tokenQuota; }, 0);
         var remainForDept = eq.tokenQuota - otherDept;
         if (newQuota > remainForDept) {
-          Tako.toast('超出企业总额度：扣除其他部门后，最多还能分配 ' + fmtBig(Math.max(0, remainForDept)), 'warning');
+          Etude.toast('超出企业总额度：扣除其他部门后，最多还能分配 ' + fmtBig(Math.max(0, remainForDept)), 'warning');
           return;
         }
       }
@@ -612,7 +612,7 @@
       modal.close();
       renderQuotaTable();
       renderEnterpriseQuotaCard();
-      Tako.toast('已将「' + deptName + '」月度额度调整为 ' + Tako.fmtNumber(wan) + ' 万令牌', 'success');
+      Etude.toast('已将「' + deptName + '」月度额度调整为 ' + Etude.fmtNumber(wan) + ' 万令牌', 'success');
     });
   }
 
@@ -628,7 +628,7 @@
       return { value: d.id, label: d.name + '（' + n + '）' };
     });
 
-    rateTbl = Tako.table(document.getElementById('rate-table'), {
+    rateTbl = Etude.table(document.getElementById('rate-table'), {
       data: members,
       pageSize: 10,
       search: { placeholder: '搜索成员姓名 / 账号', keys: ['name', 'account'] },
@@ -636,12 +636,12 @@
       columns: [
         { key: 'name', title: '成员', width: '24%', render: function (m) {
           return '<div class="cell-user">' +
-            '<div class="avatar' + (m.status !== '正常' ? ' gray' : '') + '">' + Tako.esc(m.name.charAt(0)) + '</div>' +
-            '<div><div class="cell-main">' + Tako.esc(m.name) + '</div>' +
-            '<div class="cell-sub mono">' + Tako.esc(m.account) + '</div></div></div>';
+            '<div class="avatar' + (m.status !== '正常' ? ' gray' : '') + '">' + Etude.esc(m.name.charAt(0)) + '</div>' +
+            '<div><div class="cell-main">' + Etude.esc(m.name) + '</div>' +
+            '<div class="cell-sub mono">' + Etude.esc(m.account) + '</div></div></div>';
         } },
         { key: 'deptId', title: '部门', width: '11%', render: function (m) {
-          return Tako.esc(MOCK.help.deptName(m.deptId));
+          return Etude.esc(MOCK.help.deptName(m.deptId));
         } },
         { key: 'monthlyTokens', title: '月度令牌额度', width: '22%', render: function (m) {
           var rl = findRate(m.id);
@@ -653,7 +653,7 @@
         } },
         { key: 'ops', title: '操作', align: 'right', render: function (m) {
           return findRate(m.id)
-            ? '<button class="link-btn" data-op="rate" data-id="' + Tako.esc(m.id) + '">调整额度</button>'
+            ? '<button class="link-btn" data-op="rate" data-id="' + Etude.esc(m.id) + '">调整额度</button>'
             : '';
         } }
       ]
@@ -663,7 +663,7 @@
   function openRateModal(member) {
     var rl = findRate(member.id);
     if (!rl) return;
-    var modal = Tako.modal({
+    var modal = Etude.modal({
       title: '调整「' + member.name + '」的额度与限流',
       width: 540,
       content:
@@ -684,16 +684,16 @@
     });
 
     modal.foot.querySelector('[data-ok]').addEventListener('click', function () {
-      Tako.clearFormErrors(modal.body);
-      var res = Tako.validateForm(modal.body);
-      if (!res.ok) { Tako.toast(res.errors[0].message, 'warning'); return; }
+      Etude.clearFormErrors(modal.body);
+      var res = Etude.validateForm(modal.body);
+      if (!res.ok) { Etude.toast(res.errors[0].message, 'warning'); return; }
       var monthlyWan = parseInt(modal.el.querySelector('[name="monthly"]').value.trim(), 10);
       var rpm = parseInt(modal.el.querySelector('[name="rpm"]').value.trim(), 10);
       rl.monthlyTokens = monthlyWan * 10000;
       rl.rpm = rpm;
       modal.close();
       rateTbl.update(MOCK.help.entMembers(session.enterpriseId));
-      Tako.toast('已更新「' + member.name + '」：月度 ' + Tako.fmtNumber(monthlyWan) + ' 万令牌，' + rpm + ' 次/分钟', 'success');
+      Etude.toast('已更新「' + member.name + '」：月度 ' + Etude.fmtNumber(monthlyWan) + ' 万令牌，' + rpm + ' 次/分钟', 'success');
     });
   }
 
