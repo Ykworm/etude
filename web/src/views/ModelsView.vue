@@ -5,8 +5,14 @@ import Modal from '../components/Modal.vue'
 import Pager from '../components/Pager.vue'
 import { api, session } from '../api'
 import {
+  currentPeriod,
   errText,
+  fmtTokens,
   newIdempotencyKey,
+  type DepartmentQuota,
+  type DepartmentQuotaItem,
+  type DepartmentQuotaList,
+  type EnterpriseQuota,
   type ModelItem,
   type ModelList,
   type PageInfo,
@@ -29,6 +35,10 @@ const keyPage = ref<PageInfo>({ page: 1, pageSize: 20, total: 0 })
 const models = ref<ModelItem[]>([])
 const modelPage = ref<PageInfo>({ page: 1, pageSize: 10, total: 0 })
 const modelQuery = ref('')
+const enterpriseQuota = ref<EnterpriseQuota | null>(null)
+const deptQuotas = ref<DepartmentQuotaItem[]>([])
+const deptQuotaPage = ref<PageInfo>({ page: 1, pageSize: 10, total: 0 })
+const enterpriseUnset = computed(() => !enterpriseQuota.value || enterpriseQuota.value.tokenQuota <= 0)
 
 const loading = ref(true)
 const error = ref('')
@@ -39,6 +49,11 @@ const modalOpen = ref(false)
 const editing = ref<ProviderKey | null>(null)
 const saving = ref(false)
 const formError = ref('')
+const quotaOpen = ref(false)
+const quotaTarget = ref<DepartmentQuotaItem | null>(null)
+const quotaSaving = ref(false)
+const quotaFormError = ref('')
+const quotaForm = reactive({ wan: '' })
 const form = reactive({
   provider: 'deepseek',
   name: '',
@@ -80,6 +95,20 @@ async function loadKeys(page = keyPage.value.page): Promise<void> {
   keyPage.value = res.page
 }
 
+async function loadEnterpriseQuota(): Promise<void> {
+  if (!tenantId.value) return
+  enterpriseQuota.value = await api<EnterpriseQuota>(`/api/tenants/${tenantId.value}/quota`)
+}
+
+async function loadDeptQuotas(page = deptQuotaPage.value.page): Promise<void> {
+  if (!tenantId.value) return
+  const res = await api<DepartmentQuotaList>(
+    `/api/tenants/${tenantId.value}/department-quotas?page=${page}&pageSize=${deptQuotaPage.value.pageSize}`,
+  )
+  deptQuotas.value = res.items
+  deptQuotaPage.value = res.page
+}
+
 async function loadModels(page = modelPage.value.page): Promise<void> {
   if (!tenantId.value) return
   const q = modelQuery.value.trim()
@@ -102,7 +131,7 @@ async function loadAll(): Promise<void> {
   loading.value = true
   error.value = ''
   try {
-    await Promise.all([loadKeys(1), loadModels(1)])
+    await Promise.all([loadEnterpriseQuota(), loadKeys(1), loadModels(1), loadDeptQuotas(1)])
   } catch (e) {
     error.value = errText(e)
   } finally {
@@ -326,6 +355,64 @@ async function removeKey(item: ProviderKey): Promise<void> {
   }
 }
 
+function quotaBarWidth(item: { tokenQuota: number; usedTokens: number }): string {
+  if (item.tokenQuota <= 0) return '0%'
+  return `${Math.min(100, Math.max(0, (item.usedTokens / item.tokenQuota) * 100)).toFixed(1)}%`
+}
+
+function openQuota(item: DepartmentQuotaItem): void {
+  quotaTarget.value = item
+  quotaForm.wan = item.tokenQuota > 0 ? String(Math.round(item.tokenQuota / 10000)) : ''
+  quotaFormError.value = ''
+  quotaOpen.value = true
+}
+
+async function saveDeptQuota(): Promise<void> {
+  if (!tenantId.value || !quotaTarget.value || quotaSaving.value) return
+  quotaFormError.value = ''
+  const raw = quotaForm.wan.trim()
+  if (!/^[1-9][0-9]*$/.test(raw)) {
+    quotaFormError.value = '请输入大于 0 的整数万令牌额度'
+    return
+  }
+  const wan = Number.parseInt(raw, 10)
+  const tokenQuota = wan * 10000
+  const target = quotaTarget.value
+  if (tokenQuota < target.usedTokens) {
+    quotaFormError.value = `额度不能低于本月已用（${fmtTokens(target.usedTokens)} 令牌）`
+    return
+  }
+  if (!enterpriseUnset.value && enterpriseQuota.value) {
+    const allocatedOthers = enterpriseQuota.value.departmentQuotaTotal - target.tokenQuota
+    const remainForDept = enterpriseQuota.value.tokenQuota - allocatedOthers
+    if (tokenQuota > remainForDept) {
+      quotaFormError.value = `超出企业总额度：扣除其他部门后，最多还能分配 ${fmtTokens(Math.max(0, remainForDept))} 令牌`
+      return
+    }
+  }
+  quotaSaving.value = true
+  try {
+    await api<DepartmentQuota>(
+      `/api/tenants/${tenantId.value}/department-quotas/${encodeURIComponent(target.id)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({
+          tokenQuota,
+          period: target.period || currentPeriod(),
+          version: target.version,
+        }),
+      },
+    )
+    quotaOpen.value = false
+    toast(`已将「${target.deptName}」月度额度调整为 ${wan} 万令牌`, 'success')
+    await Promise.all([loadEnterpriseQuota(), loadDeptQuotas(deptQuotaPage.value.page)])
+  } catch (e) {
+    quotaFormError.value = errText(e)
+  } finally {
+    quotaSaving.value = false
+  }
+}
+
 watch(
   () => [modalOpen.value, form.provider, form.name, form.value, form.baseUrl, editing.value?.id],
   () => scheduleDiscover(),
@@ -340,7 +427,7 @@ onMounted(loadAll)
       <div class="page-head">
         <div>
           <h1>模型</h1>
-          <p class="sub">配置本企业的供应商密钥。真 Key 只存模型网关，页面只显示掩码。</p>
+          <p class="sub">查看企业月度额度，配置本企业供应商密钥，并把额度分配给部门。真 Key 只存模型网关，页面只显示掩码。</p>
         </div>
       </div>
 
@@ -355,6 +442,59 @@ onMounted(loadAll)
         <button class="btn btn-sm" type="button" @click="loadAll">重试</button>
       </div>
       <template v-else>
+        <div class="card section-card">
+          <div class="card-head">
+            <div class="card-head-title">
+              <h2>企业月度额度</h2>
+              <span v-if="enterpriseUnset" class="small faint">平台运营还没有为这家企业设置总额度上限</span>
+              <span v-else class="small faint">
+                企业总额度上限由平台运营在平台后台设置（周期 {{ enterpriseQuota?.period }}）
+              </span>
+            </div>
+            <span v-if="!enterpriseUnset" class="badge badge-info">上限由平台设定</span>
+          </div>
+          <div v-if="enterpriseUnset" class="pad quota-empty">
+            <div>暂未设置企业额度</div>
+            <p class="small faint">企业总额度上限由平台运营在平台后台的企业详情里设置。</p>
+          </div>
+          <div v-else-if="enterpriseQuota" class="pad">
+            <div class="quota-nums cols-4">
+              <div>
+                <div class="small faint">企业总额度上限</div>
+                <div class="quota-num">{{ fmtTokens(enterpriseQuota.tokenQuota) }}<span class="unit"> 令牌</span></div>
+              </div>
+              <div>
+                <div class="small faint">本月已用</div>
+                <div class="quota-num">{{ fmtTokens(enterpriseQuota.usedTokens) }}<span class="unit"> 令牌</span></div>
+              </div>
+              <div>
+                <div class="small faint">已分配（部门）</div>
+                <div class="quota-num">{{ fmtTokens(enterpriseQuota.allocatedTokens) }}<span class="unit"> 令牌</span></div>
+              </div>
+              <div>
+                <div class="small faint">未分配</div>
+                <div class="quota-num" :class="{ over: enterpriseQuota.unallocatedTokens < 0 }">
+                  {{ fmtTokens(enterpriseQuota.unallocatedTokens) }}<span class="unit"> 令牌</span>
+                </div>
+              </div>
+            </div>
+            <div class="prog-row">
+              <div class="progress">
+                <div
+                  class="progress-fill"
+                  :class="{ over: enterpriseQuota.usagePercent >= 90, high: enterpriseQuota.usagePercent >= 85 }"
+                  :style="{ width: quotaBarWidth(enterpriseQuota) }"
+                />
+              </div>
+              <span class="small muted">已用 {{ enterpriseQuota.usagePercent.toFixed(1) }}%</span>
+            </div>
+            <div class="quota-meta" style="margin-top: 10px">
+              <span>部门额度合计 <b>{{ fmtTokens(enterpriseQuota.departmentQuotaTotal) }}</b></span>
+              <span>额度编号 <b class="mono">{{ enterpriseQuota.id }}</b></span>
+            </div>
+          </div>
+        </div>
+
         <div class="card section-card">
           <div class="card-head">
             <div class="card-head-title">
@@ -480,6 +620,59 @@ onMounted(loadAll)
           </div>
           <Pager v-if="modelPage.total > modelPage.pageSize" :page="modelPage" @change="loadModels" />
         </div>
+
+        <div class="card section-card">
+          <div class="card-head">
+            <div class="card-head-title">
+              <h2>部门额度</h2>
+              <span class="small faint">部门月度额度只写模型网关，网站不存副本</span>
+            </div>
+          </div>
+          <div v-if="!deptQuotas.length" class="pad muted">当前企业还没有部门数据。</div>
+          <div v-else class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>部门</th>
+                  <th>本月已用</th>
+                  <th>月度额度</th>
+                  <th>使用进度</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="item in deptQuotas" :key="item.id">
+                  <td>
+                    <div class="cell-main">{{ item.deptName }}</div>
+                    <div class="cell-sub mono">{{ item.id }}</div>
+                  </td>
+                  <td>{{ fmtTokens(item.usedTokens) }} 令牌</td>
+                  <td>{{ item.tokenQuota > 0 ? `${fmtTokens(item.tokenQuota)} 令牌` : '未设置' }}</td>
+                  <td>
+                    <div class="prog-row">
+                      <div class="progress">
+                        <div
+                          class="progress-fill"
+                          :class="{ over: item.usedTokens > item.tokenQuota && item.tokenQuota > 0 }"
+                          :style="{ width: quotaBarWidth(item) }"
+                        />
+                      </div>
+                      <span class="small muted">{{ item.tokenQuota > 0 ? `${item.usagePercent.toFixed(1)}%` : '—' }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <button class="link-btn" type="button" @click="openQuota(item)">调整额度</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <Pager
+            v-if="deptQuotaPage.total > deptQuotaPage.pageSize"
+            :page="deptQuotaPage"
+            @change="loadDeptQuotas"
+          />
+        </div>
       </template>
     </main>
 
@@ -580,6 +773,29 @@ onMounted(loadAll)
           @click="saveKey"
         >
           {{ saving ? '保存中…' : '保存' }}
+        </button>
+      </template>
+    </Modal>
+
+    <Modal
+      :open="quotaOpen"
+      :title="quotaTarget ? `调整「${quotaTarget.deptName}」的月度额度` : '调整部门额度'"
+      width="460px"
+      @close="quotaOpen = false"
+    >
+      <label class="field">
+        <span>月度令牌额度（万） <b class="req">*</b></span>
+        <input v-model="quotaForm.wan" class="input" inputmode="numeric" placeholder="例如：6000" />
+      </label>
+      <p class="form-hint">
+        周期 {{ quotaTarget?.period || currentPeriod() }}；本月已用
+        {{ quotaTarget ? fmtTokens(quotaTarget.usedTokens) : '0' }} 令牌，额度不能低于本月已用。
+      </p>
+      <p v-if="quotaFormError" class="form-error">{{ quotaFormError }}</p>
+      <template #footer>
+        <button class="btn" type="button" @click="quotaOpen = false">取消</button>
+        <button class="btn btn-primary" type="button" :disabled="quotaSaving" @click="saveDeptQuota">
+          {{ quotaSaving ? '保存中…' : '保存' }}
         </button>
       </template>
     </Modal>

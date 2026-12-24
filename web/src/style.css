@@ -300,6 +300,7 @@ h3 {
   overflow: hidden;
 }
 
+.pad,
 .card.pad {
   padding: 16px 18px;
 }
@@ -2074,6 +2075,29 @@ h3 {
   margin-bottom: 12px;
 }
 
+.quota-nums.cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.quota-num.over {
+  color: #c4473a;
+}
+
+.prog-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.prog-row .progress {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.progress-fill.over {
+  background: #c4473a;
+}
+
 .quota-num {
   font-size: 19px;
   font-weight: 700;
@@ -2084,7 +2108,7 @@ h3 {
   font-size: 11.5px;
   font-weight: 400;
   color: var(--muted);
-  margin-left: 2px;
+  margin-left: 4px;
 }
 
 .progress {
@@ -2331,7 +2355,8 @@ h3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .quota-nums {
+  .quota-nums,
+  .quota-nums.cols-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 

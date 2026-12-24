@@ -3,23 +3,38 @@ package com.tako.server.controller;
 import com.tako.server.common.Result;
 import com.tako.server.dto.DepartmentQuotaRequest;
 import com.tako.server.service.DepartmentService;
+import com.tako.server.service.QuotaService;
+import com.tako.server.vo.DepartmentQuotaListVO;
 import com.tako.server.vo.DepartmentQuotaVO;
 import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 部门额度写入（FEAT-A-05-08）：只写网关，本地不存副本。 */
+/** 部门额度：列表读网关 Team，写入也只改网关。 */
 @RestController
 @RequestMapping("/api/tenants/{tenantId}/department-quotas")
 public class DepartmentQuotaController {
 
   private final DepartmentService departmentService;
+  private final QuotaService quotaService;
 
-  public DepartmentQuotaController(DepartmentService departmentService) {
+  public DepartmentQuotaController(DepartmentService departmentService, QuotaService quotaService) {
     this.departmentService = departmentService;
+    this.quotaService = quotaService;
+  }
+
+  @GetMapping
+  public Result<DepartmentQuotaListVO> list(
+      @PathVariable String tenantId,
+      @RequestParam(required = false) String deptId,
+      @RequestParam(required = false) Integer page,
+      @RequestParam(required = false) Integer pageSize) {
+    return Result.ok(quotaService.listDepartmentQuotas(tenantId, deptId, page, pageSize));
   }
 
   @PatchMapping("/{quotaId}")

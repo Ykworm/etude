@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.tako.server.common.BizConstants;
 import com.tako.server.common.BusinessException;
 import com.tako.server.common.ErrorCodes;
 import com.tako.server.config.GatewayProperties;
@@ -68,6 +69,20 @@ public class GatewayServiceImpl implements GatewayService {
   }
 
   @Override
+  public GatewayCustomer getCustomer(String customerId) {
+    try {
+      JsonNode root = send("GET", "/api/governance/customers/" + encode(customerId), null);
+      JsonNode node = root.path("customer");
+      if (node.isMissingNode() || node.isNull()) {
+        node = root;
+      }
+      return toCustomer(node);
+    } catch (GatewayNotFoundException e) {
+      return null;
+    }
+  }
+
+  @Override
   public List<GatewayCustomer> listCustomers() {
     JsonNode root = send("GET", "/api/governance/customers?limit=1000&offset=0", null);
     List<GatewayCustomer> items = new ArrayList<>();
@@ -104,7 +119,7 @@ public class GatewayServiceImpl implements GatewayService {
     if (tokenMaxLimit != null) {
       ObjectNode rateLimit = body.putObject("rate_limit");
       rateLimit.put("token_max_limit", tokenMaxLimit);
-      rateLimit.put("token_reset_duration", "1M");
+      rateLimit.put("token_reset_duration", BizConstants.QUOTA_RESET_DURATION);
     }
     JsonNode root = send("PUT", "/api/governance/teams/" + encode(teamId), body);
     return toTeam(root.path("team"));
@@ -114,6 +129,16 @@ public class GatewayServiceImpl implements GatewayService {
   public GatewayTeam getTeam(String teamId) {
     JsonNode root = send("GET", "/api/governance/teams/" + encode(teamId), null);
     return toTeam(root.path("team"));
+  }
+
+  @Override
+  public List<GatewayTeam> listTeams() {
+    JsonNode root = send("GET", "/api/governance/teams?limit=1000&offset=0", null);
+    List<GatewayTeam> items = new ArrayList<>();
+    for (JsonNode node : root.path("teams")) {
+      items.add(toTeam(node));
+    }
+    return items;
   }
 
   @Override
@@ -546,7 +571,24 @@ public class GatewayServiceImpl implements GatewayService {
   }
 
   private GatewayCustomer toCustomer(JsonNode node) {
-    return new GatewayCustomer(node.path("id").asText(""), node.path("name").asText(""));
+    JsonNode rateLimit = node.path("rate_limit");
+    Long tokenMaxLimit = null;
+    long currentUsage = 0L;
+    if (rateLimit != null && !rateLimit.isMissingNode() && !rateLimit.isNull()) {
+      if (rateLimit.hasNonNull("token_max_limit")) {
+        tokenMaxLimit = rateLimit.path("token_max_limit").asLong();
+      }
+      if (rateLimit.hasNonNull("token_current_usage")) {
+        currentUsage = rateLimit.path("token_current_usage").asLong();
+      }
+    }
+    boolean configured = tokenMaxLimit != null && tokenMaxLimit > 0;
+    return new GatewayCustomer(
+        node.path("id").asText(""),
+        node.path("name").asText(""),
+        tokenMaxLimit,
+        currentUsage,
+        configured);
   }
 
   private GatewayTeam toTeam(JsonNode node) {

@@ -1,0 +1,26 @@
+package com.tako.server.controller;
+
+import com.tako.server.common.Result;
+import com.tako.server.service.QuotaService;
+import com.tako.server.vo.EnterpriseQuotaVO;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** 企业月度额度卡（FEAT-A08-01）。租户侧只读。 */
+@RestController
+@RequestMapping("/api/tenants/{tenantId}/quota")
+public class TenantQuotaController {
+
+  private final QuotaService quotaService;
+
+  public TenantQuotaController(QuotaService quotaService) {
+    this.quotaService = quotaService;
+  }
+
+  @GetMapping
+  public Result<EnterpriseQuotaVO> get(@PathVariable String tenantId) {
+    return Result.ok(quotaService.getEnterpriseQuota(tenantId));
+  }
+}

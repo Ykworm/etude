@@ -301,12 +301,59 @@ public class DepartmentServiceImpl implements DepartmentService {
       throw new BusinessException(
           ErrorCodes.QUOTA_BELOW_USAGE, 422, "额度不能低于已用", Map.of("usedTokens", used));
     }
+    assertWithinEnterpriseQuota(tenantId, department, request.getTokenQuota());
     GatewayService.GatewayTeam updated =
         gatewayService.updateTeam(teamId, null, request.getTokenQuota());
     long quota =
         updated.tokenMaxLimit() != null ? updated.tokenMaxLimit() : request.getTokenQuota();
     long usedNow = updated.currentUsage();
     return buildQuota(teamId, department.getId(), request.getPeriod(), quota, usedNow);
+  }
+
+  private void assertWithinEnterpriseQuota(String tenantId, DepartmentDO department, long newQuota) {
+    TenantDO tenant = guard.requireTenant(tenantId);
+    String customerId =
+        tenant.getGatewayCustomerId() == null || tenant.getGatewayCustomerId().isBlank()
+            ? null
+            : tenant.getGatewayCustomerId();
+    if (customerId == null) {
+      return;
+    }
+    GatewayService.GatewayCustomer customer = gatewayService.getCustomer(customerId);
+    if (customer == null || !customer.quotaConfigured() || customer.tokenMaxLimit() == null) {
+      return;
+    }
+    long others = 0L;
+    for (DepartmentRow row : departmentMapper.listRows(tenantId)) {
+      if (department.getId().equals(row.getId())) {
+        continue;
+      }
+      others += readDepartmentQuota(row.getGatewayTeamId());
+    }
+    long remain = customer.tokenMaxLimit() - others;
+    if (newQuota > remain) {
+      throw new BusinessException(
+          ErrorCodes.QUOTA_EXCEEDED,
+          422,
+          "超出企业未分配余额",
+          Map.of("remainForDept", Math.max(remain, 0L), "enterpriseQuota", customer.tokenMaxLimit()));
+    }
+  }
+
+  private long readDepartmentQuota(String teamId) {
+    if (teamId == null || teamId.isBlank()) {
+      return 0L;
+    }
+    GatewayService.GatewayTeam team;
+    try {
+      team = gatewayService.getTeam(teamId);
+    } catch (GatewayNotFoundException e) {
+      return 0L;
+    }
+    if (team == null || !team.quotaConfigured() || team.tokenMaxLimit() == null) {
+      return 0L;
+    }
+    return team.tokenMaxLimit();
   }
 
   private DepartmentDO resolveQuotaDepartment(String tenantId, String quotaId) {
@@ -316,6 +363,18 @@ public class DepartmentServiceImpl implements DepartmentService {
         throw new BusinessException(ErrorCodes.TENANT_MISMATCH, 404, "部门或额度不属于本企业");
       }
       return byId;
+    }
+    if (quotaId != null && quotaId.startsWith(BizConstants.DEPARTMENT_QUOTA_ID_PREFIX)) {
+      String departmentId =
+          BizConstants.DEPARTMENT_ID_PREFIX
+              + quotaId.substring(BizConstants.DEPARTMENT_QUOTA_ID_PREFIX.length());
+      DepartmentDO byQuotaId = departmentMapper.selectById(departmentId);
+      if (byQuotaId != null) {
+        if (!tenantId.equals(byQuotaId.getTenantId())) {
+          throw new BusinessException(ErrorCodes.TENANT_MISMATCH, 404, "部门或额度不属于本企业");
+        }
+        return byQuotaId;
+      }
     }
     DepartmentRow byTeam = departmentMapper.selectRowByGatewayTeamId(tenantId, quotaId);
     if (byTeam == null) {

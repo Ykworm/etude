@@ -97,6 +97,10 @@ public final class BizConstants {
   public static final int PROVIDER_KEY_VALUE_MAX_LENGTH = 512;
   public static final int PROVIDER_KEY_BASE_URL_MAX_LENGTH = 255;
   public static final int MODEL_PAGE_SIZE = 10;
+  public static final int DEPARTMENT_QUOTA_PAGE_SIZE = 10;
+  public static final String QUOTA_RESET_DURATION = "1M";
+  public static final String ENTERPRISE_QUOTA_ID_PREFIX = "EQ-";
+  public static final String DEPARTMENT_QUOTA_ID_PREFIX = "Q-";
   public static final int GENERATED_ID_LENGTH = 12;
 
   public static final String FILE_ID_PREFIX = "F-";

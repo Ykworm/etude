@@ -167,6 +167,45 @@ export interface DepartmentQuota {
   usedPercent: number
 }
 
+export interface EnterpriseQuota {
+  id: string
+  tenantId: string
+  period: string
+  resetDuration: string
+  tokenQuota: number
+  usedTokens: number
+  departmentQuotaTotal: number
+  allocatedTokens: number
+  unallocatedTokens: number
+  usagePercent: number
+  setByPlatform: boolean
+}
+
+export interface DepartmentQuotaItem {
+  id: string
+  deptId: string
+  deptName: string
+  period: string
+  resetDuration: string
+  tokenQuota: number
+  usedTokens: number
+  remainTokens: number
+  usagePercent: number
+  version: number
+}
+
+export interface DepartmentQuotaTotals {
+  tokenQuota: number
+  usedTokens: number
+  deptCount: number
+}
+
+export interface DepartmentQuotaList {
+  items: DepartmentQuotaItem[]
+  totals: DepartmentQuotaTotals
+  page: PageInfo
+}
+
 export interface AdminOwner {
   id: string
   name: string

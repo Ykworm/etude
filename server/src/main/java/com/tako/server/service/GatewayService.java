@@ -11,6 +11,9 @@ public interface GatewayService {
 
   GatewayCustomer updateCustomer(String customerId, String name);
 
+  /** 读企业 Customer；网关里没有时返回 null。 */
+  GatewayCustomer getCustomer(String customerId);
+
   List<GatewayCustomer> listCustomers();
 
   void deleteCustomer(String customerId);
@@ -20,6 +23,8 @@ public interface GatewayService {
   GatewayTeam updateTeam(String teamId, String name, Long tokenMaxLimit);
 
   GatewayTeam getTeam(String teamId);
+
+  List<GatewayTeam> listTeams();
 
   void deleteTeam(String teamId);
 
@@ -79,7 +84,12 @@ public interface GatewayService {
 
   List<GatewayModelDetail> listModelDetails();
 
-  record GatewayCustomer(String id, String name) {}
+  record GatewayCustomer(
+      String id,
+      String name,
+      Long tokenMaxLimit,
+      long currentUsage,
+      boolean quotaConfigured) {}
 
   record GatewayTeam(
       String id,
