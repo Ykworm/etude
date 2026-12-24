@@ -7,7 +7,7 @@
 | 原型目录 | `prototype/` |
 | 原型计划 | `docs/02-控制台原型计划.md` |
 | 产品方案 | `docs/01-总体方案.md` |
-| 实施文档 | `docs/03-实施文档.md`（115 个功能点，§14.1 裁定 D1–D35） |
+| 实施文档 | `docs/03-实施文档/README.md`（120 个功能点，§14.1 裁定 D1–D36） |
 | 数据交互图 | `docs/04-数据交互图.md` / `.svg` / `.png` / `.html`（四件套必须一致） |
 | 参照截图 | `docs/reference/workbuddy-enterprise/07-企业控制台/` |
 | 线上站点 | `https://0cn1o2xjn5lyj.space.mcode.cn`（节点 ID `477037521035675`） |
@@ -40,8 +40,9 @@
 | 富文本工具栏与 Markdown | 富文本工具栏 **19 个按钮**；「富文本 / Markdown 源码」分段切换（`meta.mode`，在线成员全员跟随）；Markdown 左源码（CodeMirror 6）右预览（markdown-it），中间分隔线 20%–80% 可拖、双击恢复 50%（本地偏好存 `tako_md_split`）；文档页宽容器 `min(1760px, 96vw)` | 代码 `ddec619` |
 | 日志导出 | **第一版不做**。日志页只做查看与筛选，没有导出按钮、没有 `logs/export` 接口 | 裁定 D26（用户拍板） |
 | 归属（任务/对话/项目） | 第一版不做；网关侧靠 `x-bf-session-id` / `x-bf-agent-correlation-id` / `x-bf-lh-*` 头，需要时再加 | 实测可用 |
+| 供应商模型密钥 | **每家企业自己在 A-08「供应商与密钥」卡配置**（owner/deputy 增改、启停、删除；页面与接口只显示掩码）；真 Key 只存 Bifrost，网站库只存 `key_id` 归属（`tenant_provider_key`），不存明文；跨企业靠 VK `provider_configs[].key_ids` 显式绑定 + `allow_all_providers=false` 隔离；按部门可见范围展开到成员 VK（Team 无 `provider_configs`）；`base_url` 是供应商级配置（冲突拒写），P-03 只读看本企业密钥。原型新增 FEAT-A08-10～14，A-08 共 12 个、全文合计 120 个功能点 | 裁定 D36（用户拍板 2026-12-24） |
 
-原型的数字与口径以 `docs/03-实施文档.md` 为准；本文件里的「决定」和「工作记录」记录**为什么这么定**。
+原型的数字与口径以 `docs/03-实施文档/README.md` 为准；本文件里的「决定」和「工作记录」记录**为什么这么定**。
 
 ## 怎么发布与验收
 
@@ -60,8 +61,8 @@ node /tmp/tako-gw-check.mjs      # 真实点击 + 回读网关额度/对账那�
 
 # 3) 功能点计数核对：FEAT 块数 = §12 表内求和 = 文中声明
 python3 - <<'PY'
-import re
-s=open('docs/03-实施文档.md').read()
+import pathlib, re
+s='\n'.join(p.read_text(encoding='utf-8') for p in pathlib.Path('docs/03-实施文档').rglob('*.md'))
 ids=re.findall(r'^#### (FEAT-[A-Za-z0-9-]+)', s, re.M)
 print(len(ids), len(set(ids)), re.search(r'合计功能点 (\d+) 个', s).group(1))
 PY
@@ -767,7 +768,7 @@ if (!Tako.hasRole('owner', 'deputy')) {
 **改了什么**
 
 - 方案 `docs/01-总体方案.md`：§4 规则表删掉「Office 文件只存不编辑」，改为「文档一律在线，类型不决定能不能编辑」；§18 不做清单把「Office 文件的在线编辑」换成「文档类型超出编辑器支持范围时的扩展处理」。注意 §4 开头本来就说「需要多人共同编辑的内容，全部是在线文档，不是文件」——原来的 office 规则与本节自相矛盾，这次是把它删干净。
-- 实施文档 `docs/03-实施文档.md`（源分片 `/tmp/tako-impl/sec-*.md` 同步改了）：`document.kind` 字段删除；`officeType` 改名 `docType`，取值 `docx` / `xlsx` / `pptx` / `rich`，**只用于展示**；A-15 列表从「在线文档 + Office 文件两张表」合并为一张「文档（N 份）」表（新增「类型」列），列表接口去掉 `kind` 查询参数，`counts` 只剩 `total`；项目统计卡去掉 `onlineDocCount` / `officeDocCount`，只留 `docCount`；写锁相关的「Office 文件不受理」「Office 文件没有 Agent 写入块」「42201 Office 文件不接受 Agent 写入」全部删除；**FEAT-A-15-8（Office 文件：只存不编辑）整块删除**，A-15 功能点数 8 → 7（§12 总表同步改）。客户端与云端写块的 40001 说明里 `kind` 指的是**块类型**（h2 / p / ul），保留不动。
+- 实施文档 `docs/03-实施文档/README.md`（源分片 `/tmp/tako-impl/sec-*.md` 同步改了）：`document.kind` 字段删除；`officeType` 改名 `docType`，取值 `docx` / `xlsx` / `pptx` / `rich`，**只用于展示**；A-15 列表从「在线文档 + Office 文件两张表」合并为一张「文档（N 份）」表（新增「类型」列），列表接口去掉 `kind` 查询参数，`counts` 只剩 `total`；项目统计卡去掉 `onlineDocCount` / `officeDocCount`，只留 `docCount`；写锁相关的「Office 文件不受理」「Office 文件没有 Agent 写入块」「42201 Office 文件不接受 Agent 写入」全部删除；**FEAT-A-15-8（Office 文件：只存不编辑）整块删除**，A-15 功能点数 8 → 7（§12 总表同步改）。客户端与云端写块的 40001 说明里 `kind` 指的是**块类型**（h2 / p / ul），保留不动。
 - 原型：`data/mock.js` 文档数据去 `kind`、`officeType` → `docType`；`assets/app.js` 新增公共助手 `Tako.DOC_TYPE_LABEL` 与 `Tako.docTypeBadge(doc)`；`admin/a-15-documents.html` 两张表合一 + 新增「类型」列（列宽合计必须 = 100%，否则「打开」按钮会折行）；`admin/a-15-document.html` 删掉 office 分支（文件预览卡、下载按钮、只存不编辑文案、对应 CSS），所有文档都走在线编辑区；`admin/a-14-project-detail.html` 文档计数改「全部为在线文档」、类型列改徽标；`me/m-01-my-projects.html` 文档副标题改类型文案；`overview.html` 的 A-15 说明同步。
 
 **留了一个洞，已记进 §14.2 的 Q11**：功能开关「导出文档」（F-1107，描述就是「把在线文档导出为 Office 文件」，默认对所有成员禁用）现在没有页面规格也没有后端接口——要么补一个受该开关控制的导出入口，要么把这个开关从清单里去掉。
@@ -789,7 +790,7 @@ if (!Tako.hasRole('owner', 'deputy')) {
 **改了什么**
 
 - **方案 `docs/01-总体方案.md`**：§2 组件表去「知识库」；§8 功能表删掉「知识库」那一行，并补一句「知识库与资料检索第一版不做，检索（RAG）改由外部 MCP 接入；第一版 Agent 也不读取项目里的在线文档」；§10 工具清单去「检索知识库」；§16 验收 A4 从「云端任务能读写在线文档、检索知识库」改成「云端任务能读写在线文档」；§17 路线图步骤 7 从「知识库、技能与专家、日志」改成「技能与专家、日志」；§18 后续版本新增两条（知识库与 RAG 检索改由外部 MCP；第一版 Agent 不读在线文档，只写不读）。
-- **实施文档 `docs/03-实施文档.md`**：整节删掉 **FEAT-A-09 知识库**（6 个功能点，含 `POST .../knowledge-bases/{id}/search`）；**FEAT-CLOUD-5 检索知识库**整块删除（`POST /api/cloud/tasks/{taskId}/knowledge-search`），FEAT-CLOUD 编号顺移 6/7/8 → 5/6/7；FEAT-CLOUD-1 任务上下文不再下发 `knowledgeBases`；工具名清单去掉 `kb.search`；§11.1 实体表、§12 总表、§13 验收 A4 同步；§14.1 新增 **D19（知识库能力整体下线）**、**D20（在线文档的权限由谁判）**，D4 可见范围改成只管模型；§14.2 的 Q3 失效删除，Q4–Q11 顺移成 Q3–Q10（正文里的交叉引用一并改）。**功能点合计从 150 改成 143**（原来的 150 与各章 FEAT 块数对不上，这次逐一核对过：表与块数现在都是 143）。
+- **实施文档 `docs/03-实施文档/README.md`**：整节删掉 **FEAT-A-09 知识库**（6 个功能点，含 `POST .../knowledge-bases/{id}/search`）；**FEAT-CLOUD-5 检索知识库**整块删除（`POST /api/cloud/tasks/{taskId}/knowledge-search`），FEAT-CLOUD 编号顺移 6/7/8 → 5/6/7；FEAT-CLOUD-1 任务上下文不再下发 `knowledgeBases`；工具名清单去掉 `kb.search`；§11.1 实体表、§12 总表、§13 验收 A4 同步；§14.1 新增 **D19（知识库能力整体下线）**、**D20（在线文档的权限由谁判）**，D4 可见范围改成只管模型；§14.2 的 Q3 失效删除，Q4–Q11 顺移成 Q3–Q10（正文里的交叉引用一并改）。**功能点合计从 150 改成 143**（原来的 150 与各章 FEAT 块数对不上，这次逐一核对过：表与块数现在都是 143）。
 - **实施文档新增 FEAT-A-15-8 协作通道的鉴权与权限判定**：权限判定放在在线文档服务侧（Hocuspocus 的 `onAuthenticate` 钩子），判定所需的身份与项目角色由文档服务**回调网站的 IAM** 实时取得——网站不内置用户目录，两边不做数据同步，成员停用和角色调整立刻生效。新增内部接口 `POST /api/internal/doc-permissions`（服务间凭据 + 员工令牌 + documentId → `canRead` / `canWrite` / `role`），只读项目成员被置为只读连接；判定结果按「员工 + 文档」缓存 30 秒但**每次连接强制刷新**；网站不可达按拒绝连接处理。§1.2 令牌表、§3 资源表、§4 服务边界与依赖方向图同步补了这一条。
 - **原型**：`admin/a-09-knowledge.html` 整页删除；`assets/layout.js` 去掉导航项与相关页面链接；`overview.html` 去掉 A-09 行、覆盖说明与页数（29 → 28 页，企业控制台 21 → 20 页）；`data/mock.js` 删掉 `knowledgeBases` 数组与导出、两条 `kb.search` 工具调用（换成真实的 `doc.read`），任务 T-4006 标题从「检索知识库并整理检索质量报告」改成「检索项目文档并整理检索质量报告」；`_components.html` 的名单选择器说明去「知识库可见范围」。**项目名「知识库梳理」（P-2004）、文档名「知识库目录结构」（DOC-3014）属于业务文案，保留不动。**
 - **数据交互图**（`docs/04-数据交互图.*`，脚本 `/tmp/tako-impl/build-diagram.js`）：「知识库 · 技能 · 专家」拆成「技能 · 专家」；⑬ 描述去「知识检索」；交互清单新增 **⑲ 在线文档服务 → 网站 · IAM 模块：权限判定回调**（`POST /api/internal/doc-permissions`）；组件清单同步；读图要点新增一条讲 ⑲ 的分工。为给 ⑲ 腾出画箭头的空间，网站列第 2–6 行整体下移 25px，说明框同步下移。交互从 18 条变 19 条。
@@ -817,7 +818,7 @@ if (!Tako.hasRole('owner', 'deputy')) {
 - §9 网关：虚拟 Key 只下发给客户端；§10 工具：客户端带登录令牌调网站；§12 企业策略删「云端任务的审批」那一行；§13 技术选型删「云端任务的启动与回收」；§14「网站用 Java 驱动 DSH」改成「桌面端自带 DSH」。
 - §15.3 云端任务整块删除；§16 验收删 A4、A5 两行并加说明「原 A4、A5 是云端执行的验收项，第一版不适用，**编号不重排**，第二版接着用」；§17 实施顺序删「云端执行」那一步（7 步 → 6 步）；§18 后续版本新增「云端执行」「云端任务的审批」两条。
 
-**实施文档 `docs/03-实施文档.md`**
+**实施文档 `docs/03-实施文档/README.md`**
 
 - **§7 云端执行进程接口整章删除**（`FEAT-CLOUD-1`~`FEAT-CLOUD-7` 与第 7 节接口总表），原位置留一节「§7. 云端执行进程接口（第二版，第一版不实现）」的指针，指回《总体方案》§6 与 §18。
 - 删 **FEAT-A-14-5 从项目详情发起云端任务**、**FEAT-A-16-3 发起云端任务**、**FEAT-A-17-6 关联的待确认事项**、**A-18 待确认事项整页（2 个功能点）**。
@@ -1287,7 +1288,7 @@ if (!Tako.hasRole('owner', 'deputy')) {
 
 - **`docs/01-总体方案.md`**：§4 规则表把「同一份文档同一时间只有一个写者」拆成三行——「编辑权按角色判定，成员之间不互斥」（owner / deputy 或项目负责人 / 成员可写，只读只看，网页端不领放写锁）、「写锁只留给第二版 Agent」（`doc_lock` + 接口保留给第二版 Agent 按块写入 / 旧调用，D34）、「图片内嵌在网站里」（`file_object` 表 `bytea`，PNG / JPEG / GIF / WebP ≤ 5MB，按文件头判定、不收 SVG，上传要登录且可写，读图不校验登录靠不可枚举随机 ID）；§13 技术选型加「文档图片存储：内嵌在网站自己的 PostgreSQL（`file_object` 表 `bytea`），不另起文件服务、不引额外依赖」。
 - **`docs/02-控制台原型计划.md`**：A-15 行改为「文档列表（一张表，文档一律在线）；文档页示意：协作编辑区（富文本工具栏 / Markdown 源码 + 预览，分隔线可拖动）、协作状态与在线协作者、图片上传与粘贴」。
-- **`docs/03-实施文档.md`**：
+- **`docs/03-实施文档/README.md`**：
   - §2.3 错误码新增 `40002`（413 图片超 5MB）、`40003`（415 类型不支持）、`40004`（400 空文件）；§1.3 权限矩阵「项目、文档」行改为成员按角色（负责人 / 成员可编辑、只读只读），成员看不到控制台管理页，在线文档（A-15）按项目角色访问参加的项目；§3 资源总表加 `GET /api/files`（不校验登录）；§4 服务边界把在线文档（元信息、写锁、图片）归网站，正文存储 / 协作合并 / 连接鉴权归文档服务。
   - §5.7 硬规则三条 → 四条（第 3 条「编辑权与写锁」、第 4 条「图片」）；FEAT-A-15-1 响应示例 `lockedBy:null` / `agentBlocks:0`；FEAT-A-15-2 改名「打开文档页（文档元信息与可编辑徽标）」（`myRole` / `canWrite`、`lock` 照旧返回但不据此禁编辑）；FEAT-A-15-3 改名「右栏『协作状态』与在线协作者」（awareness，不再显示写锁持有者）；FEAT-A-15-4 编辑区按 `canWrite`、三字段 `default`/`markdown`/`meta.mode`、只读连接置只读；FEAT-A-15-5 / 6 标「保留接口，网页端不再使用」；FEAT-A-15-7 标「第二版，第一版不实现」；FEAT-A-15-8 补 `X-Service-Credential` 头、`role` 与非成员 40301、每次连接实时判定不缓存；**新增 FEAT-A-15-10 富文本工具栏与 Markdown 源码协同（工具栏 19 个按钮）、FEAT-A-15-11 上传文档图片、FEAT-A-15-12 读取文档图片**。
   - A-15 由 9 → **12** 个功能点、总数 112 → **115**；§11.1 实体表补 `doc_lock` / `doc_content` / `file_object` 三行；§11.2 写锁状态机补「网页端不再领放写锁」；§13 A3 用例改为并发合并 + 只读只读；§7.2 第二版说明与 §14.1 的 D8 / D9 / D34 改口径、**新增 D35「网页端编辑权与写锁」**、§14.3 补记。
@@ -1311,3 +1312,31 @@ if (!Tako.hasRole('owner', 'deputy')) {
 
 - 本轮只改文档与原型，**未提交 git、未重新发布公网站点**。
 - 未实现的设计仍保留在 `docs/03` 中并标注：FEAT-A-15-9 导出（受 F-1107 控制）、FEAT-A-15-7 块级读取与 Agent 写入块（第二版）、§7.2 客户端 Agent 写文档（第二版）。原型列表 / 项目详情仍保留「写锁」「Agent / Agent 写入」列以对应接口字段与后续功能开关；导出按钮仍只在原型列表 / 项目详情出现（已实现文档页无导出）。
+
+## 第 23 轮（2026-12-24）：模型密钥改为「每家企业自配、控制台能读能改」（裁定 D36，原型 + 文档先行）
+
+**用户要求**：「应该是每家企业自己配置自己的（密钥）；你顺便看看原型对不对」→「错了啊，控制台可以不保存，但一定要能读能改；我不会去打开 bifrost 的控制台的」→「改吧」。本轮只改原型与 `01/02/03/README/HANDOFF` 口径，**未写后端/前端业务代码**（等原型确认后再实现）。
+
+**改了什么**
+- **原型**：
+  - `admin/a-08-models.html`：新增「供应商与密钥」卡（企业月度额度卡下方、模型列表上方）：列出本企业密钥（供应商、名称、掩码、接口地址、可用模型、启停状态、编辑/启停/删除），「+ 添加密钥」弹窗（内置 provider 下拉、名称、API Key 密码框仅本次提交、接口地址可选并提示供应商级共享、可用模型白名单、启用勾选）；编辑时供应商锁定、Key 留空不换；启停/删除/增改实时联动下方「模型列表」（只列本企业启用密钥覆盖的模型，参考价与上下文长度标注网关目录）；可见范围保存提示下发到受影响成员虚拟 Key。
+  - `platform/p-03-enterprise-detail.html`：删掉「供应商与模型密钥由平台统一运维」，改为「模型密钥由各企业在控制台 A-08 自行配置（真 Key 只存网关），平台在此只读查看本企业的密钥与映射」；密钥表按 `ent.id` 过滤只读本企业（含已停用 Key 的状态标签），不再显示别家企业密钥。
+  - `data/mock.js`：`vendors` 改真实 Bifrost provider（`deepseek`/`openai`/`anthropic`/`gemini`），`models` 改真实模型 ID 共 8 个（`deepseek-chat` 等，保留上下文/参考单价与 `visible`），权重表与调用日志模型名同步（总权重仍 1.0，配置日志仍 10 条、总日志仍 50 条）；新增 `providerKeys`（带 `version`），E-1001 有 deepseek/openai 启用 + anthropic 停用共 3 把，E-1002 有另一把 `deepseek` Key（掩码 `sk-...77b2`），验证跨企业隔离；新增的配置审计示例替换原「更新企业名称」一条保持 10 条不变。
+  - `overview.html`：A-08 简介同步含密钥配置。
+- **文档**：
+  - `docs/03-实施文档/README.md`：新增 FEAT-A08-10～14（列表+可配供应商目录、新增、编辑、启停/状态、删除），A-08 7 → **12** 个功能点，全文 115 → **120**（FEAT 块 120 = 唯一 120 = 声明 120 = §12 表求和 120）。FEAT-A08-02 改为按本企业启用密钥覆盖过滤真实模型；FEAT-A08-03 改为本地 `model_visibility` 规则（含 `version`）展开成员后只写 VK `provider_configs`（Bifrost v2.9.2 Team 无 `provider_configs`），修正与 §5.5.0.4「可见范围只写网关」的旧矛盾；§1.2/§5.5.0.1/§8.2 网关管理凭据统一为 `X-Bifrost-Setup-Token` + 受保护 `base_url` 用 `/api/session/login` 换 Bearer 会话（`POST /api/session/setup` 脚本初始化），删掉已被实测证伪的「`/api/api-keys` 建管理 API Key」；§8 明确 VK 必须显式下发 `allow_all_providers:false` + 非空 `key_ids`（本企业 Key），严禁 `["*"]`（默认不传 `provider_configs` 在 Bifrost 是拒绝一切）；`base_url` 为供应商级 `network_config.base_url`，冲突 `42201`；§9/§10/§11/§12/§13/§14 同步，新增裁定 **D36**；示例里的 `MD-5001`/`深言智能` 全部换真实模型与厂商；客户端 `FEAT-CLIENT-1` bootstrap 补 `gatewayUrl` 且 `models` 明确为「本企业密钥覆盖 ∩ 成员可见」。
+  - `docs/01-总体方案.md`：§9 规则表加「供应商密钥归属与配置」「跨企业密钥隔离」「模型可见范围落点」，更新管理接口、受保护字段凭据（setup token + `/api/session/login` 管理员会话）；§15.2 补密钥与可见范围的事务顺序与补偿，拆出「额度、限流只写 Bifrost」。
+  - `docs/02-控制台原型计划.md`：A-08 行描述更新；`README.md` 功能点数 115 → 120。
+  - `docs/04-数据交互图` 未改：其「供应商密钥只存在网关里、推理时网关拿真 Key 转发」口径在 D36 下依然成立。
+
+**验证**
+- 功能点计数：FEAT 块 **120** = 唯一 **120** = 声明 **120** = §12 表求和 **120**；A-08 块数 **12**。
+- `/tmp/tako-lead-audit.mjs`：**有问题的页面 0**（首轮曾抓到 A-08 尾部多一个 `)` 的 SyntaxError，已修复合并事件委托后复跑通过）。
+- 新脚本 `/tmp/tako-a08-keys-check.mjs`（headless Chrome CDP）：**PASS 29 / FAIL 0**——本企业 3 把掩码展示、E-1002 密钥不出现；空表单校验拦截；新增 Gemini 受限模型后模型列表只多出白名单内那个、关闭弹窗后内存与整个 DOM 无 `value` 明文属性与明文串；编辑不换 Key 保留掩码、换 Key 更新掩码且无明文残留；停用/启用联动模型列表增减；可见范围空名单拦截与选 D-1001 生效；删除二次确认与模型恢复；切 localStorage 会话到 E-1002 只看到自己的 Key 与 `deepseek-chat`；member 无权限；P-03 按企业过滤无溢出；全程无 JS 异常/console.error。
+- `/tmp/tako-gw-check.mjs`：**PASS 15 / FAIL 1**。唯一 FAIL 为脚本第 108 行写死了旧假厂商名 `深言智能 && 长空科技 && 海芯 AI`（原型已按真实厂商改名，属旧脚本预期过期）；其余 15 项（含 A-08 额度/限流原交互、A-19「1.83 亿」概览、P-03 映射/对账/无溢出）全部 PASS。
+- 截图目视：`/tmp/tako-a08-keys.png`（A-08 密钥卡与模型卡）、`/tmp/tako-a08-key-modal.png`（添加密钥弹窗），排版与对齐正常。
+- 已跑 `./deploy.sh` 同步本地 `.deploy-site/`（不入 git）。**未提交 git、未发布公网站点**；后端 `server/` 与前端 `web/` 未改动。
+
+**下一步（待用户确认原型后）**
+- 后端：迁移脚本建 `tenant_provider_key`（不含明文列）、`model_visibility`；`GatewayService` 扩展 Provider Keys CRUD（打码值回传保留原 Key）、VK `provider_configs`（`key_ids` + `allowed_models`）合并下发、管理员会话登录缓存；补齐成员创建/启用/换部门时下发 `key_ids`（现 `GatewayServiceImpl.createVirtualKey` 未传 `provider_configs`，按 Bifrost 默认会拒一切模型）；`provider-keys` 与 A-08 模型/可见范围接口。
+- 在独立私有 Bifrost 实例（不碰 8080 共享实例）实测：真 Key 录入 → VK `key_ids` 绑定 → 推理放行/跨企业拒绝/停用 Key 拒绝/白名单拒绝、自定义 `base_url` 管理员会话流程。

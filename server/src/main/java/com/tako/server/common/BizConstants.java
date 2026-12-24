@@ -86,6 +86,17 @@ public final class BizConstants {
   public static final String MEMBER_ID_PREFIX = "M-";
   public static final String DEPARTMENT_ID_PREFIX = "D-";
   public static final String SYNC_LOG_ID_PREFIX = "SYNC-";
+  public static final String PROVIDER_KEY_ID_PREFIX = "PK-";
+
+  public static final String PROVIDER_KEY_STATUS_NORMAL = "正常";
+  public static final String PROVIDER_KEY_STATUS_DELETING = "删除中";
+  public static final String PROVIDER_KEY_STATUS_MISSING = "网关中不存在";
+  public static final String PROVIDER_KEY_ALL_MODELS = "*";
+  public static final int PROVIDER_KEY_NAME_MAX_LENGTH = 64;
+  public static final int PROVIDER_KEY_VALUE_MIN_LENGTH = 8;
+  public static final int PROVIDER_KEY_VALUE_MAX_LENGTH = 512;
+  public static final int PROVIDER_KEY_BASE_URL_MAX_LENGTH = 255;
+  public static final int MODEL_PAGE_SIZE = 10;
   public static final int GENERATED_ID_LENGTH = 12;
 
   public static final String FILE_ID_PREFIX = "F-";

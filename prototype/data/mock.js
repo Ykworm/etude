@@ -71,13 +71,18 @@
      lockedBy      写锁：'agent' | 'member' | null（第一版网页端不领放写锁，通常为 null；'agent' 是第二版预留枚举，D34/D35）
      agentBlocks   Agent 写入的块数（第一版没有 Agent 写入，恒为 0；第二版预留）
 
-   vendors / models 模型厂商 / 模型
-     vendors: { id 'V-xxx', name }
-     models:  { id 'MD-xxxx', name, vendorId, contextLen 上下文长度（万 token）,
-                priceIn / priceOut 每百万令牌单价（元）,
-                enabled 是否启用,
+   vendors / models 供应商 / 模型目录（provider 为 Bifrost 内置枚举名）
+     vendors: { id: 'deepseek' 等 provider 名, name: 展示名 }
+     models:  { id 模型名（如 deepseek-chat）, name, vendorId 对应 vendors.id, contextLen 上下文长度（万 token）,
+                priceIn / priceOut 每百万令牌单价（元，参考价）,
+                enabled 目录内是否有效（企业页展示时按本企业启用密钥过滤）,
                 visible 可见范围 { type: 'all' | 'whitelist',
                                    departments: [部门编号], members: [成员编号] } }
+
+   providerKeys 各企业供应商密钥归属（真 Key 只存 Bifrost，网站只存 gatewayKeyId 归属，不存明文）
+     { id 'PK-xxxx', enterpriseId, gatewayKeyId（Bifrost 的 key id）, provider（供应商枚举名）,
+       name, maskedValue（掩码，仅展示）, baseUrl（供应商级接口地址，空 = 官方默认）,
+       models ['*'] 或模型名数组, enabled 是否启用, status '正常', updatedAt }
 
    enterpriseQuotas 企业额度（租户级 Customer 额度，每个企业一笔；上限由平台运营设置）
      { id 'EQ-xxxx', enterpriseId, period '2026-12', tokenQuota 月度令牌额度上限,
@@ -233,19 +238,30 @@
     { id: 'DOC-3018', projectId: 'P-2004', title: '待整理文档池', docType: 'rich', updatedBy: 'M-1010', updatedAt: '2026-12-22 19:02', lockedBy: null, agentBlocks: 0 }
   ];
 
-  /* ---------- 厂商与模型（3 家厂商、6 个模型） ---------- */
+  /* ---------- 供应商与模型（Bifrost 内置 provider 与真实模型名） ---------- */
   var vendors = [
-    { id: 'V-601', name: '深言智能' },
-    { id: 'V-602', name: '长空科技' },
-    { id: 'V-603', name: '海芯 AI' }
+    { id: 'deepseek', name: 'DeepSeek' },
+    { id: 'openai', name: 'OpenAI' },
+    { id: 'anthropic', name: 'Anthropic' },
+    { id: 'gemini', name: 'Google Gemini' }
   ];
   var models = [
-    { id: 'MD-5001', name: '深言-4 Pro', vendorId: 'V-601', contextLen: 12.8, priceIn: 14, priceOut: 56, enabled: true, visible: { type: 'all', departments: [], members: [] } },
-    { id: 'MD-5002', name: '深言-4 Flash', vendorId: 'V-601', contextLen: 12.8, priceIn: 2, priceOut: 8, enabled: true, visible: { type: 'all', departments: [], members: [] } },
-    { id: 'MD-5003', name: '长空-3 Max', vendorId: 'V-602', contextLen: 20, priceIn: 20, priceOut: 80, enabled: true, visible: { type: 'all', departments: [], members: [] } },
-    { id: 'MD-5004', name: '长空-3 Lite', vendorId: 'V-602', contextLen: 8, priceIn: 1, priceOut: 4, enabled: true, visible: { type: 'all', departments: [], members: [] } },
-    { id: 'MD-5005', name: '海芯-2', vendorId: 'V-603', contextLen: 4, priceIn: 6, priceOut: 24, enabled: true, visible: { type: 'whitelist', departments: ['D-1001'], members: ['M-1004'] } },
-    { id: 'MD-5006', name: '海芯-Vision', vendorId: 'V-603', contextLen: 4, priceIn: 9, priceOut: 36, enabled: false, visible: { type: 'whitelist', departments: [], members: ['M-1001', 'M-1002'] } }
+    { id: 'deepseek-chat', name: 'deepseek-chat', vendorId: 'deepseek', contextLen: 12.8, priceIn: 2, priceOut: 8, enabled: true, visible: { type: 'all', departments: [], members: [] } },
+    { id: 'deepseek-reasoner', name: 'deepseek-reasoner', vendorId: 'deepseek', contextLen: 12.8, priceIn: 4, priceOut: 16, enabled: true, visible: { type: 'all', departments: [], members: [] } },
+    { id: 'gpt-4o', name: 'gpt-4o', vendorId: 'openai', contextLen: 12.8, priceIn: 18, priceOut: 72, enabled: true, visible: { type: 'all', departments: [], members: [] } },
+    { id: 'gpt-4o-mini', name: 'gpt-4o-mini', vendorId: 'openai', contextLen: 12.8, priceIn: 1.1, priceOut: 4.4, enabled: true, visible: { type: 'whitelist', departments: ['D-1001'], members: ['M-1004'] } },
+    { id: 'claude-sonnet-4-5', name: 'claude-sonnet-4-5', vendorId: 'anthropic', contextLen: 20, priceIn: 21, priceOut: 105, enabled: true, visible: { type: 'all', departments: [], members: [] } },
+    { id: 'claude-haiku-4-5', name: 'claude-haiku-4-5', vendorId: 'anthropic', contextLen: 20, priceIn: 5.7, priceOut: 28.5, enabled: true, visible: { type: 'all', departments: [], members: [] } },
+    { id: 'gemini-2.5-pro', name: 'gemini-2.5-pro', vendorId: 'gemini', contextLen: 100, priceIn: 8.75, priceOut: 70, enabled: true, visible: { type: 'all', departments: [], members: [] } },
+    { id: 'gemini-2.5-flash', name: 'gemini-2.5-flash', vendorId: 'gemini', contextLen: 100, priceIn: 2.1, priceOut: 17.5, enabled: true, visible: { type: 'all', departments: [], members: [] } }
+  ];
+
+  /* ---------- 各企业自行配置的供应商密钥（真 Key 只存网关，本地只存 key_id 归属与掩码展示） ---------- */
+  var providerKeys = [
+    { id: 'PK-9001', enterpriseId: 'E-1001', gatewayKeyId: 'bifrost-key-9f2a71c0', provider: 'deepseek', name: 'DeepSeek 主账号', maskedValue: 'sk-...3f9a', baseUrl: '', models: ['*'], enabled: true, status: '正常', updatedAt: '2026-12-20 14:30:00', version: 1 },
+    { id: 'PK-9002', enterpriseId: 'E-1001', gatewayKeyId: 'bifrost-key-3b8e42d1', provider: 'openai', name: 'OpenAI 研发专用', maskedValue: 'sk-...c21d', baseUrl: '', models: ['gpt-4o', 'gpt-4o-mini'], enabled: true, status: '正常', updatedAt: '2026-12-22 09:15:00', version: 1 },
+    { id: 'PK-9003', enterpriseId: 'E-1001', gatewayKeyId: 'bifrost-key-7d1c05e4', provider: 'anthropic', name: 'Claude 备用渠道', maskedValue: 'sk-...8e6b', baseUrl: '', models: ['*'], enabled: false, status: '正常', updatedAt: '2026-12-18 17:40:00', version: 1 },
+    { id: 'PK-9004', enterpriseId: 'E-1002', gatewayKeyId: 'bifrost-key-5a6f18b9', provider: 'deepseek', name: '云帆 DeepSeek 专用', maskedValue: 'sk-...77b2', baseUrl: '', models: ['deepseek-chat'], enabled: true, status: '正常', updatedAt: '2026-12-21 11:05:00', version: 1 }
   ];
 
   /* ---------- 技能 / 专家 ---------- */
@@ -325,7 +341,7 @@
     'M-1001': 26, 'M-1002': 22, 'M-1003': 24, 'M-1004': 31, 'M-1005': 28, 'M-1006': 25,
     'M-1007': 18, 'M-1008': 21, 'M-1009': 16, 'M-1010': 23, 'M-1011': 12, 'M-1012': 0
   };
-  var modelWeight = { 'MD-5001': 0.42, 'MD-5002': 0.24, 'MD-5003': 0.16, 'MD-5004': 0.10, 'MD-5005': 0.06, 'MD-5006': 0.02 };
+  var modelWeight = { 'deepseek-chat': 0.34, 'deepseek-reasoner': 0.20, 'gpt-4o': 0.14, 'gpt-4o-mini': 0.10, 'claude-sonnet-4-5': 0.06, 'claude-haiku-4-5': 0.04, 'gemini-2.5-pro': 0.08, 'gemini-2.5-flash': 0.04 };
   var detail = {};   // detail[memberId][modelId] = [{date, calls, tokens}]
   e1001.forEach(function (m) {
     detail[m.id] = {};
@@ -449,12 +465,12 @@
     ['调整研发部月度额度为 6000 万令牌', '部门额度 Q-1001'],
     ['任命顾晓岚为副管理员', '成员 M-1002'],
     ['轮换林知远的虚拟 Key', '虚拟 Key bf-E1001-M1004'],
-    ['更新模型「海芯-2」可见范围为名单内', '模型 MD-5005'],
+    ['更新模型「claude-sonnet-4-5」可见范围为名单内', '模型 claude-sonnet-4-5'],
     ['停用成员吴倩文', '成员 M-1012'],
     ['新建项目「知识库梳理」', '项目 P-2004'],
     ['更新企业策略「写入系统目录」为禁止', '企业策略 PL-05'],
     ['调整郑雨桐限流为每分钟 10 次', '限流 RL-1008'],
-    ['更新企业名称与标识', '企业设置 E-1001']
+    ['新增供应商密钥「DeepSeek 主账号」（deepseek）', '模型密钥 PK-9001']
   ];
   var toolActions = [
     ['doc.read 读取文档', 'DOC-3005'],
@@ -476,7 +492,7 @@
     logs.push({ id: 'L-' + (logSeq++), time: logTime('2' + (idx % 4), 9), type: 'config', actorId: idx % 3 === 0 ? 'M-1001' : 'M-1002', action: ca[0], target: ca[1], detail: '企业控制台操作', ip: '10.12.0.' + (9 + idx), result: '成功' });
   });
   // 模型调用 18 条
-  var modelNames = ['深言-4 Pro', '深言-4 Flash', '长空-3 Max', '长空-3 Lite', '海芯-2'];
+  var modelNames = ['deepseek-chat', 'deepseek-reasoner', 'gpt-4o', 'gpt-4o-mini', 'claude-sonnet-4-5'];
   for (i = 0; i < 18; i++) {
     var mActor = pick(LOG_ACTORS);
     var mOk = rndLog() > 0.1;
@@ -522,6 +538,7 @@
     documents: documents,
     vendors: vendors,
     models: models,
+    providerKeys: providerKeys,
     enterpriseQuotas: enterpriseQuotas,
     quotas: quotas,
     rateLimits: rateLimits,

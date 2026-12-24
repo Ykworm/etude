@@ -9,6 +9,10 @@ web/dist/
 # 外部参考资料（约 588MB，不进仓库）
 docs/reference/
 
+# mock-mall 构建与运行产物
+mock-mall/bin/
+mock-mall/.run/
+
 # 系统与编辑器杂项
 .DS_Store
 *.log

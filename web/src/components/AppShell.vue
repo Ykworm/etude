@@ -45,6 +45,11 @@ const navGroups = computed<NavGroup[]>(() => {
       ],
     })
     groups.push({
+      key: 'models',
+      label: '平台与策略',
+      items: [{ to: '/console/models', label: '模型', active: pathIs('/console/models') }],
+    })
+    groups.push({
       key: 'settings',
       label: '企业设置',
       items: [

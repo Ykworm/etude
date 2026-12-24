@@ -30,6 +30,7 @@ import com.tako.server.service.GatewayNotFoundException;
 import com.tako.server.service.GatewayService;
 import com.tako.server.service.IdempotencyService;
 import com.tako.server.service.MemberAdminService;
+import com.tako.server.service.ProviderAccessSyncService;
 import com.tako.server.service.TenantGuardService;
 import com.tako.server.vo.AdminListVO;
 import com.tako.server.vo.AdminOwnerVO;
@@ -83,6 +84,7 @@ public class MemberAdminServiceImpl implements MemberAdminService {
   private final PasswordEncoder passwordEncoder;
   private final TransactionTemplate transactionTemplate;
   private final IdempotencyService idempotencyService;
+  private final ProviderAccessSyncService providerAccessSyncService;
 
   public MemberAdminServiceImpl(
       TenantGuardService guard,
@@ -96,7 +98,8 @@ public class MemberAdminServiceImpl implements MemberAdminService {
       GatewayEntityService gatewayEntityService,
       PasswordEncoder passwordEncoder,
       TransactionTemplate transactionTemplate,
-      IdempotencyService idempotencyService) {
+      IdempotencyService idempotencyService,
+      ProviderAccessSyncService providerAccessSyncService) {
     this.guard = guard;
     this.memberMapper = memberMapper;
     this.tenantMapper = tenantMapper;
@@ -109,6 +112,7 @@ public class MemberAdminServiceImpl implements MemberAdminService {
     this.passwordEncoder = passwordEncoder;
     this.transactionTemplate = transactionTemplate;
     this.idempotencyService = idempotencyService;
+    this.providerAccessSyncService = providerAccessSyncService;
   }
 
   @Override
@@ -389,6 +393,7 @@ public class MemberAdminServiceImpl implements MemberAdminService {
     }
     GatewayService.GatewayVirtualKey created =
         gatewayService.createVirtualKey(name, teamId, customerId, expires);
+    providerAccessSyncService.applyToVirtualKey(tenantId, created.id());
     int oldVersion = member.getVersion() == null ? 1 : member.getVersion();
     try {
       transactionTemplate.executeWithoutResult(
@@ -490,12 +495,16 @@ public class MemberAdminServiceImpl implements MemberAdminService {
               : DateTimes.now().plusMonths(BizConstants.VIRTUAL_KEY_VALID_MONTHS);
       rotated = gatewayService.createVirtualKey(vk.getName(), teamId, customerId, expires);
       gatewayId = rotated.id();
+      providerAccessSyncService.applyToVirtualKey(tenantId, gatewayId);
       rotatedAt = DateTimes.now();
     } else {
       rotatedAt = DateTimes.parseOffsetDateTime(rotated.rotatedAt());
       if (rotatedAt == null) {
         rotatedAt = DateTimes.now();
       }
+    }
+    if (gatewayId != null) {
+      providerAccessSyncService.applyToVirtualKey(tenantId, gatewayId);
     }
     final String finalGatewayId = gatewayId;
     final OffsetDateTime finalRotatedAt = rotatedAt;
@@ -578,6 +587,7 @@ public class MemberAdminServiceImpl implements MemberAdminService {
     if (vk != null) {
       if (gatewayKeyId != null) {
         gatewayService.updateVirtualKey(gatewayKeyId, newTeamId, null, null);
+        providerAccessSyncService.applyToVirtualKey(tenantId, gatewayKeyId);
       } else {
         OffsetDateTime expires =
             vk.getExpiresAt() != null
@@ -588,6 +598,7 @@ public class MemberAdminServiceImpl implements MemberAdminService {
         gatewayKeyId = created.id();
         createdKeyId = created.id();
         createdNew = true;
+        providerAccessSyncService.applyToVirtualKey(tenantId, gatewayKeyId);
       }
     }
     final String finalGatewayKeyId = gatewayKeyId;
@@ -880,6 +891,7 @@ public class MemberAdminServiceImpl implements MemberAdminService {
     }
     GatewayService.GatewayVirtualKey created =
         gatewayService.createVirtualKey(vkName, teamId, customerId, expires);
+    providerAccessSyncService.applyToVirtualKey(tenantId, created.id());
     final String finalMemberId = memberId;
     try {
       transactionTemplate.executeWithoutResult(

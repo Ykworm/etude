@@ -1,0 +1,185 @@
+[
+  {
+    "userId": "U-1001",
+    "username": "zhang.wei",
+    "name": "张伟",
+    "email": "zhang.wei@example.com",
+    "phone": "13800001001",
+    "department": "市场部",
+    "memberLevel": "VIP2",
+    "status": "ACTIVE",
+    "addresses": [
+      {
+        "addressId": "ADDR-1001-1",
+        "receiver": "张伟",
+        "phone": "13800001001",
+        "province": "上海市",
+        "city": "上海市",
+        "district": "浦东新区",
+        "detail": "张江路 88 号 3 号楼 501",
+        "isDefault": true
+      },
+      {
+        "addressId": "ADDR-1001-2",
+        "receiver": "张伟",
+        "phone": "13800001001",
+        "province": "江苏省",
+        "city": "苏州市",
+        "district": "工业园区",
+        "detail": "星湖街 328 号 2 幢 1201",
+        "isDefault": false
+      }
+    ],
+    "createdAt": "2025-03-12 09:00:00"
+  },
+  {
+    "userId": "U-1002",
+    "username": "li.na",
+    "name": "李娜",
+    "email": "li.na@example.com",
+    "phone": "13800001002",
+    "department": "产品部",
+    "memberLevel": "VIP1",
+    "status": "ACTIVE",
+    "addresses": [
+      {
+        "addressId": "ADDR-1002-1",
+        "receiver": "李娜",
+        "phone": "13800001002",
+        "province": "北京市",
+        "city": "北京市",
+        "district": "朝阳区",
+        "detail": "望京街 10 号院 5 号楼 802",
+        "isDefault": true
+      }
+    ],
+    "createdAt": "2025-05-20 10:30:00"
+  },
+  {
+    "userId": "U-1003",
+    "username": "wang.qiang",
+    "name": "王强",
+    "email": "wang.qiang@example.com",
+    "phone": "13800001003",
+    "department": "技术部",
+    "memberLevel": "NORMAL",
+    "status": "ACTIVE",
+    "addresses": [
+      {
+        "addressId": "ADDR-1003-1",
+        "receiver": "王强",
+        "phone": "13800001003",
+        "province": "广东省",
+        "city": "深圳市",
+        "district": "南山区",
+        "detail": "科技园南路 15 号 4 栋 603",
+        "isDefault": true
+      }
+    ],
+    "createdAt": "2025-07-08 14:00:00"
+  },
+  {
+    "userId": "U-1004",
+    "username": "liu.yang",
+    "name": "刘洋",
+    "email": "liu.yang@example.com",
+    "phone": "13800001004",
+    "department": "运营部",
+    "memberLevel": "VIP3",
+    "status": "ACTIVE",
+    "addresses": [
+      {
+        "addressId": "ADDR-1004-1",
+        "receiver": "刘洋",
+        "phone": "13800001004",
+        "province": "上海市",
+        "city": "上海市",
+        "district": "徐汇区",
+        "detail": "漕河泾开发区宜山路 900 号 7 号楼 302",
+        "isDefault": true
+      }
+    ],
+    "createdAt": "2024-11-16 08:45:00"
+  },
+  {
+    "userId": "U-1005",
+    "username": "chen.jing",
+    "name": "陈静",
+    "email": "chen.jing@example.com",
+    "phone": "13800001005",
+    "department": "财务部",
+    "memberLevel": "NORMAL",
+    "status": "ACTIVE",
+    "addresses": [
+      {
+        "addressId": "ADDR-1005-1",
+        "receiver": "陈静",
+        "phone": "13800001005",
+        "province": "浙江省",
+        "city": "杭州市",
+        "district": "西湖区",
+        "detail": "文三路 478 号 3 单元 1102",
+        "isDefault": true
+      }
+    ],
+    "createdAt": "2025-01-22 11:10:00"
+  },
+  {
+    "userId": "U-1006",
+    "username": "zhao.lei",
+    "name": "赵磊",
+    "email": "zhao.lei@example.com",
+    "phone": "13800001006",
+    "department": "技术部",
+    "memberLevel": "VIP1",
+    "status": "ACTIVE",
+    "addresses": [
+      {
+        "addressId": "ADDR-1006-1",
+        "receiver": "赵磊",
+        "phone": "13800001006",
+        "province": "广东省",
+        "city": "广州市",
+        "district": "天河区",
+        "detail": "体育西路 191 号中石化大厦 B 座 1508",
+        "isDefault": true
+      }
+    ],
+    "createdAt": "2025-09-03 16:20:00"
+  },
+  {
+    "userId": "U-1007",
+    "username": "sun.yue",
+    "name": "孙悦",
+    "email": "sun.yue@example.com",
+    "phone": "13800001007",
+    "department": "人事部",
+    "memberLevel": "NORMAL",
+    "status": "DISABLED",
+    "addresses": [],
+    "createdAt": "2025-02-14 09:30:00"
+  },
+  {
+    "userId": "U-1008",
+    "username": "zhou.min",
+    "name": "周敏",
+    "email": "zhou.min@example.com",
+    "phone": "13800001008",
+    "department": "市场部",
+    "memberLevel": "VIP2",
+    "status": "ACTIVE",
+    "addresses": [
+      {
+        "addressId": "ADDR-1008-1",
+        "receiver": "周敏",
+        "phone": "13800001008",
+        "province": "四川省",
+        "city": "成都市",
+        "district": "高新区",
+        "detail": "天府大道中段 1388 号 2 栋 1902",
+        "isDefault": true
+      }
+    ],
+    "createdAt": "2025-06-30 13:40:00"
+  }
+]

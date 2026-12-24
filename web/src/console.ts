@@ -53,6 +53,58 @@ export interface PageInfo {
   total: number
 }
 
+export interface ProviderOption {
+  provider: string
+  name: string
+  baseUrl?: string
+  baseUrlLocked?: boolean
+  keyHint?: string
+}
+
+export interface ProviderKey {
+  id: string
+  gatewayKeyId: string
+  provider: string
+  providerName: string
+  name: string
+  maskedValue: string
+  baseUrl: string
+  models: string[]
+  enabled: boolean
+  status: string
+  updatedAt?: string | null
+  version: number
+}
+
+export interface ProviderKeyList {
+  items: ProviderKey[]
+  availableProviders: ProviderOption[]
+  page: PageInfo
+}
+
+export interface ProviderModelDiscover {
+  models: string[]
+}
+
+export interface ModelItem {
+  id: string
+  name: string
+  vendorId: string
+  vendorName: string
+  contextLen?: number | null
+  priceIn?: number | null
+  priceOut?: number | null
+  enabled: boolean
+  visible: { type: string; departments: string[]; members: string[] }
+  updatedAt?: string | null
+  version: number
+}
+
+export interface ModelList {
+  items: ModelItem[]
+  page: PageInfo
+}
+
 export interface MemberList {
   items: Member[]
   page: PageInfo

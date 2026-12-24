@@ -340,20 +340,20 @@
     var recon = gw.reconciliation;
     var diff = Math.abs(recon.gatewayTokens - recon.localTokens);
 
-    var providerRows = gw.providers.map(function (p) {
-      var v = MOCK.vendors.filter(function (x) { return x.id === p.vendorId; })[0];
+    var entKeys = (MOCK.providerKeys || []).filter(function (k) { return k.enterpriseId === ent.id; });
+    var providerRows = entKeys.map(function (k) {
       return '<tr>' +
-        '<td><div class="cell-main">' + Tako.esc(v ? v.name : p.vendorId) + '</div><div class="cell-sub">' + Tako.esc(p.vendorId) + '</div></td>' +
-        '<td>' + p.modelCount + ' 个</td>' +
-        '<td>' + Tako.badge(p.keyStatus, 'success') + '</td>' +
-        '<td>' + Tako.esc(p.syncedAt) + '</td>' +
+        '<td><div class="cell-main">' + Tako.esc(MOCK.help.vendorName(k.provider)) + '</div><div class="cell-sub">' + Tako.esc(k.provider) + '</div></td>' +
+        '<td>' + Tako.esc(k.name) + '</td>' +
+        '<td><span class="mono">' + Tako.esc(k.maskedValue) + '</span></td>' +
+        '<td>' + Tako.badge(k.enabled ? '启用中' : '已停用', k.enabled ? 'success' : 'neutral') + '</td>' +
       '</tr>';
     }).join('');
 
     el.innerHTML =
       '<div class="card-head" style="align-items:flex-start;">' +
         '<div><div class="card-title">模型网关</div>' +
-        '<div class="card-sub">所有模型请求的唯一出口；网关、供应商与模型密钥由平台统一运维，企业侧只配置额度与虚拟 Key</div></div>' +
+        '<div class="card-sub">所有模型请求的唯一出口；模型密钥由各企业在控制台 A-08 自行配置（真 Key 只存网关），平台在此只读查看本企业的密钥与映射</div></div>' +
         Tako.badge(gw.status, 'success') +
       '</div>' +
       '<div class="kv-grid">' +
@@ -362,11 +362,13 @@
         '<div><div class="kv-label">最近心跳</div><div class="kv-value">' + Tako.esc(gw.lastHeartbeat) + '</div></div>' +
         '<div><div class="kv-label">管理接口</div><div class="kv-value">已连接（服务端凭据）</div></div>' +
       '</div>' +
-      '<div class="gw-sub">供应商与模型密钥</div>' +
-      '<div class="tbl-wrap"><table class="tbl">' +
-        '<thead><tr><th>厂商</th><th style="width:16%">模型数</th><th style="width:18%">密钥状态</th><th style="width:26%">最近同步</th></tr></thead>' +
-        '<tbody>' + providerRows + '</tbody>' +
-      '</table></div>' +
+      '<div class="gw-sub">本企业的供应商密钥（只读，共 ' + entKeys.length + ' 把）</div>' +
+      (entKeys.length
+        ? '<div class="tbl-wrap"><table class="tbl">' +
+          '<thead><tr><th>供应商</th><th>密钥名称</th><th style="width:18%">密钥掩码</th><th style="width:14%">状态</th></tr></thead>' +
+          '<tbody>' + providerRows + '</tbody>' +
+        '</table></div>'
+        : '<div class="form-hint" style="margin-bottom:8px;">该企业尚未在控制台 A-08 配置供应商密钥。</div>') +
       '<div class="gw-sub">本企业在网关里的映射</div>' +
       '<div class="gw-line" style="margin-top:0;">' +
         '<span>Customer：<b>' + Tako.esc(ent.id) + '</b>（' + Tako.esc(ent.name) + '）</span>' +

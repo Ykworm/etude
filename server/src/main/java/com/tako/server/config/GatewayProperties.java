@@ -11,6 +11,8 @@ public class GatewayProperties {
   private String baseUrl = "http://127.0.0.1:8080";
   private String apiKey = "";
   private String setupToken = "";
+  private String adminUser = "";
+  private String adminPassword = "";
   private int connectTimeoutMs = 2000;
   private int readTimeoutMs = 5000;
 
@@ -36,6 +38,22 @@ public class GatewayProperties {
 
   public void setSetupToken(String setupToken) {
     this.setupToken = setupToken;
+  }
+
+  public String getAdminUser() {
+    return adminUser;
+  }
+
+  public void setAdminUser(String adminUser) {
+    this.adminUser = adminUser;
+  }
+
+  public String getAdminPassword() {
+    return adminPassword;
+  }
+
+  public void setAdminPassword(String adminPassword) {
+    this.adminPassword = adminPassword;
   }
 
   public int getConnectTimeoutMs() {

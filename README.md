@@ -2,7 +2,7 @@
 
 本仓库有两层内容：
 
-- **方案与原型**（`docs/`、`prototype/`）：总体方案、实施文档（115 个功能点）、24 页控制台原型、公网站点 `https://0cn1o2xjn5lyj.space.mcode.cn`。
+- **方案与原型**（`docs/`、`prototype/`）：总体方案、实施文档（120 个功能点）、24 页控制台原型、公网站点 `https://0cn1o2xjn5lyj.space.mcode.cn`。
 - **第一版最小竖切代码**（`db/`、`server/`、`doc-service/`、`web/`）：只做 **最小 IAM + 在线文档**，用真实技术栈跑通「登录 → 我的项目 → 文档 → 写锁 → 多人实时协作」，文档支持**富文本与 Markdown 源码两种编辑模式**，可在页面里切换；富文本里可以**上传图片**（内嵌在网站里的图片存储，不另起文件服务）。
 
 技术栈按方案第 13 节：Java 21 + Spring Boot 3 + MyBatis-Plus + sa-token、PostgreSQL 17、Node + Hocuspocus（Yjs）+ Tiptap、Vue 3 + TypeScript + Vite。部署不用容器（Docker 只用来起本机开发用的 PostgreSQL）。
@@ -11,13 +11,14 @@
 
 | 目录 | 内容 |
 |---|---|
-| `db/init.sql` | 最小表（租户 / 成员 / 项目 / 项目成员 / 文档 / 写锁 / 文档正文 / 图片对象）+ 种子数据 |
+| `db/init.sql` | 最小表（租户 / 成员 / 项目 / 项目成员 / 文档 / 写锁 / 文档正文 / 图片对象 / 供应商密钥归属）+ 种子数据 |
 | `server/` | Spring Boot 3 网站：登录、我的项目、项目文档、写锁、文档图片上传 / 读取、`POST /api/internal/doc-permissions` |
 | `doc-service/` | 在线文档服务（Hocuspocus）：协作通道 WS、权限回调、正文落 PostgreSQL；`scripts/seed-docs.mjs` 写种子正文 |
 | `web/` | Vue 3 前端：登录 / 我的项目 / 项目文档 / 文档协作页（Tiptap 富文本 + CodeMirror 6 Markdown 源码） |
 | `docs/`、`prototype/`、`HANDOFF` | 方案、原型、发布脚本；与前四者互不影响 |
 | `docs/05-开发规范.md` | 网站分层、MyBatis-Plus、统一返回体、文件接口包装；`AGENTS.md` 引用这份规范 |
 | `docs/07-Agent沙箱凭据隔离与出口代理安全.md` | 云端沙箱与 Always-on Agent 的凭据隔离、出口代理注入模型：威胁模型、攻击链、防线与验收清单（讨论稿） |
+| `mock-mall/` | Go 商城 mock 服务（IAM / 用户 / 商品 / 库存 / 订单），数据直接读 `mock-mall/data/*.json`；为后续 MCP 测试准备，见 `mock-mall/README.md` |
 
 ## 端口约定
 
@@ -27,6 +28,7 @@
 | 网站（Spring Boot） | `127.0.0.1:8090` | 接口全部 `/api/**`，健康检查 `GET /api/health` |
 | 文档服务（Hocuspocus） | `127.0.0.1:1235`（WS） | 健康检查单独一个端口 `1236`（`GET /health`） |
 | 前端（Vite dev） | `127.0.0.1:5174` | `/api` 代理到 8090；浏览器直连文档服务 `ws://127.0.0.1:1235` |
+| 商城 mock 服务（`mock-mall/`） | `127.0.0.1:18101`–`18105` | IAM / 用户 / 商品 / 库存 / 订单，不依赖数据库；`./mock-mall/start.sh` 后台一键启动、`./mock-mall/stop.sh` 停止（或 `cd mock-mall && go run ./cmd/mall` 前台运行），详见 `mock-mall/README.md` |
 
 ## 启动
 
@@ -39,10 +41,12 @@ cd /Users/yuweikang/dev/ykcode/tako-j
 docker run -d --name tako-pg -p 127.0.0.1:55432:5432 \
   -e POSTGRES_USER=tako -e POSTGRES_PASSWORD=tako -e POSTGRES_DB=tako postgres:17-alpine
 
-# 2) 建表 + 种子数据（脚本开头会 DROP 重建 8 张表）
+# 2) 建表 + 种子数据（脚本开头会 DROP 重建；已有库不要跑 init.sql）
 docker exec -i tako-pg psql -U tako -d tako -v ON_ERROR_STOP=1 -q < db/init.sql
+# 已有库若还没有供应商密钥表：
+# docker exec -i tako-pg psql -U tako -d tako -v ON_ERROR_STOP=1 -q < db/migrations/2026-12-provider-keys.sql
 
-# 3) 网站（先打包再跑 jar）
+# 3) 网站（先打包再跑 jar）。供应商目录见 server/src/main/resources/provider-catalog.json，启动时同步到网关
 cd server && mvn -B -q -DskipTests package && java -jar target/tako-server-0.1.0-SNAPSHOT.jar
 # 另开终端 →
 

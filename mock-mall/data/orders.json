@@ -1,0 +1,170 @@
+[
+  {
+    "orderId": "ORD-20261201-0001",
+    "userId": "U-1001",
+    "status": "PENDING_PAYMENT",
+    "items": [
+      {
+        "sku": "SKU-1004",
+        "productId": "P-1004",
+        "name": "云端智能音箱 mini",
+        "quantity": 1,
+        "unitPrice": 199.00,
+        "subtotal": 199.00
+      }
+    ],
+    "totalAmount": 199.00,
+    "currency": "CNY",
+    "remark": "工作日白天配送",
+    "createdAt": "2026-12-01 10:15:00",
+    "updatedAt": "2026-12-01 10:15:00"
+  },
+  {
+    "orderId": "ORD-20261202-0001",
+    "userId": "U-1002",
+    "status": "PAID",
+    "items": [
+      {
+        "sku": "SKU-1001",
+        "productId": "P-1001",
+        "name": "星云降噪蓝牙耳机 Pro",
+        "quantity": 1,
+        "unitPrice": 499.00,
+        "subtotal": 499.00
+      },
+      {
+        "sku": "SKU-1003",
+        "productId": "P-1003",
+        "name": "极光机械键盘 K8",
+        "quantity": 1,
+        "unitPrice": 359.00,
+        "subtotal": 359.00
+      }
+    ],
+    "totalAmount": 858.00,
+    "currency": "CNY",
+    "createdAt": "2026-12-02 14:30:00",
+    "updatedAt": "2026-12-02 14:35:00"
+  },
+  {
+    "orderId": "ORD-20261205-0001",
+    "userId": "U-1003",
+    "status": "SHIPPED",
+    "items": [
+      {
+        "sku": "SKU-1007",
+        "productId": "P-1007",
+        "name": "人体工学办公椅 E3",
+        "quantity": 1,
+        "unitPrice": 1299.00,
+        "subtotal": 1299.00
+      }
+    ],
+    "totalAmount": 1299.00,
+    "currency": "CNY",
+    "remark": "送货前电话联系",
+    "createdAt": "2026-12-05 09:20:00",
+    "updatedAt": "2026-12-06 16:10:00"
+  },
+  {
+    "orderId": "ORD-20261210-0001",
+    "userId": "U-1004",
+    "status": "COMPLETED",
+    "items": [
+      {
+        "sku": "SKU-1009",
+        "productId": "P-1009",
+        "name": "便携榨汁杯 300ml",
+        "quantity": 2,
+        "unitPrice": 99.00,
+        "subtotal": 198.00
+      },
+      {
+        "sku": "SKU-1011",
+        "productId": "P-1011",
+        "name": "保温运动水壶 600ml",
+        "quantity": 1,
+        "unitPrice": 79.00,
+        "subtotal": 79.00
+      }
+    ],
+    "totalAmount": 277.00,
+    "currency": "CNY",
+    "createdAt": "2026-12-10 11:05:00",
+    "updatedAt": "2026-12-13 10:00:00"
+  },
+  {
+    "orderId": "ORD-20261212-0001",
+    "userId": "U-1001",
+    "status": "CANCELLED",
+    "items": [
+      {
+        "sku": "SKU-1002",
+        "productId": "P-1002",
+        "name": "星云智能手表 S2",
+        "quantity": 1,
+        "unitPrice": 899.00,
+        "subtotal": 899.00
+      }
+    ],
+    "totalAmount": 899.00,
+    "currency": "CNY",
+    "remark": "用户主动取消",
+    "createdAt": "2026-12-12 19:40:00",
+    "updatedAt": "2026-12-12 20:05:00"
+  },
+  {
+    "orderId": "ORD-20261215-0001",
+    "userId": "U-1001",
+    "status": "COMPLETED",
+    "items": [
+      {
+        "sku": "SKU-1006",
+        "productId": "P-1006",
+        "name": "晨光护眼显示器支架",
+        "quantity": 1,
+        "unitPrice": 159.00,
+        "subtotal": 159.00
+      },
+      {
+        "sku": "SKU-1011",
+        "productId": "P-1011",
+        "name": "保温运动水壶 600ml",
+        "quantity": 2,
+        "unitPrice": 79.00,
+        "subtotal": 158.00
+      }
+    ],
+    "totalAmount": 317.00,
+    "currency": "CNY",
+    "createdAt": "2026-12-15 08:50:00",
+    "updatedAt": "2026-12-18 09:15:00"
+  },
+  {
+    "orderId": "ORD-20261218-0001",
+    "userId": "U-1005",
+    "status": "PENDING_PAYMENT",
+    "items": [
+      {
+        "sku": "SKU-1008",
+        "productId": "P-1008",
+        "name": "静音空气净化器 A1",
+        "quantity": 1,
+        "unitPrice": 899.00,
+        "subtotal": 899.00
+      },
+      {
+        "sku": "SKU-1005",
+        "productId": "P-1005",
+        "name": "云端智能台灯 Pro",
+        "quantity": 1,
+        "unitPrice": 249.00,
+        "subtotal": 249.00
+      }
+    ],
+    "totalAmount": 1148.00,
+    "currency": "CNY",
+    "createdAt": "2026-12-18 17:25:00",
+    "updatedAt": "2026-12-18 17:25:00"
+  }
+]

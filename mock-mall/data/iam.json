@@ -1,0 +1,137 @@
+{
+  "accounts": [
+    {
+      "accountId": "A-1001",
+      "username": "zhang.wei",
+      "password": "mall1234",
+      "userId": "U-1001",
+      "name": "张伟",
+      "status": "ACTIVE",
+      "tenantId": "T-1001",
+      "roles": ["customer"]
+    },
+    {
+      "accountId": "A-1002",
+      "username": "li.na",
+      "password": "mall1234",
+      "userId": "U-1002",
+      "name": "李娜",
+      "status": "ACTIVE",
+      "tenantId": "T-1001",
+      "roles": ["customer"]
+    },
+    {
+      "accountId": "A-1003",
+      "username": "wang.qiang",
+      "password": "mall1234",
+      "userId": "U-1003",
+      "name": "王强",
+      "status": "ACTIVE",
+      "tenantId": "T-1001",
+      "roles": ["customer"]
+    },
+    {
+      "accountId": "A-1004",
+      "username": "liu.yang",
+      "password": "mall1234",
+      "userId": "U-1004",
+      "name": "刘洋",
+      "status": "ACTIVE",
+      "tenantId": "T-1001",
+      "roles": ["operator"]
+    },
+    {
+      "accountId": "A-1005",
+      "username": "chen.jing",
+      "password": "mall1234",
+      "userId": "U-1005",
+      "name": "陈静",
+      "status": "ACTIVE",
+      "tenantId": "T-1001",
+      "roles": ["customer"]
+    },
+    {
+      "accountId": "A-1006",
+      "username": "zhao.lei",
+      "password": "mall1234",
+      "userId": "U-1006",
+      "name": "赵磊",
+      "status": "ACTIVE",
+      "tenantId": "T-1001",
+      "roles": ["operator"]
+    },
+    {
+      "accountId": "A-1007",
+      "username": "admin",
+      "password": "admin1234",
+      "userId": "U-9001",
+      "name": "平台管理员",
+      "status": "ACTIVE",
+      "tenantId": "T-1001",
+      "roles": ["admin"]
+    },
+    {
+      "accountId": "A-1008",
+      "username": "sun.yue",
+      "password": "mall1234",
+      "userId": "U-1007",
+      "name": "孙悦",
+      "status": "DISABLED",
+      "tenantId": "T-1001",
+      "roles": ["customer"]
+    }
+  ],
+  "roles": [
+    {
+      "roleId": "customer",
+      "name": "普通客户",
+      "description": "商城前台客户，可查询商品、库存、订单并下单",
+      "permissions": [
+        "product:read",
+        "inventory:read",
+        "order:read",
+        "order:create",
+        "order:update",
+        "user:read"
+      ]
+    },
+    {
+      "roleId": "operator",
+      "name": "商城运营",
+      "description": "运营人员，可管理商品、库存与订单",
+      "permissions": [
+        "product:read",
+        "product:write",
+        "inventory:read",
+        "inventory:write",
+        "order:read",
+        "order:update",
+        "user:read"
+      ]
+    },
+    {
+      "roleId": "admin",
+      "name": "系统管理员",
+      "description": "拥有全部权限",
+      "permissions": ["*"]
+    }
+  ],
+  "permissions": [
+    { "permission": "product:read", "description": "查看商品" },
+    { "permission": "product:write", "description": "管理商品" },
+    { "permission": "inventory:read", "description": "查看库存" },
+    { "permission": "inventory:write", "description": "调整库存与预约" },
+    { "permission": "order:read", "description": "查看订单" },
+    { "permission": "order:create", "description": "创建订单" },
+    { "permission": "order:update", "description": "更新订单状态" },
+    { "permission": "user:read", "description": "查看用户" },
+    { "permission": "user:write", "description": "管理用户" },
+    { "permission": "iam:read", "description": "查看 IAM 账号与权限" },
+    { "permission": "iam:write", "description": "管理 IAM 账号与权限" },
+    { "permission": "*", "description": "全部权限" }
+  ],
+  "tenants": [
+    { "tenantId": "T-1001", "name": "星云商城" },
+    { "tenantId": "T-1002", "name": "云帆优选" }
+  ]
+}
