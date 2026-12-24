@@ -3,7 +3,7 @@
 本仓库有两层内容：
 
 - **方案与原型**（`docs/`、`prototype/`）：总体方案、实施文档（112 个功能点）、24 页控制台原型、公网站点 `https://0cn1o2xjn5lyj.space.mcode.cn`。
-- **第一版最小竖切代码**（`db/`、`server/`、`doc-service/`、`web/`）：只做 **最小 IAM + 在线文档**，用真实技术栈跑通「登录 → 我的项目 → 文档 → 写锁 → 多人实时协作」。
+- **第一版最小竖切代码**（`db/`、`server/`、`doc-service/`、`web/`）：只做 **最小 IAM + 在线文档**，用真实技术栈跑通「登录 → 我的项目 → 文档 → 写锁 → 多人实时协作」，文档支持**富文本与 Markdown 源码两种编辑模式**，可在页面里切换。
 
 技术栈按方案 §13：Java 21 + Spring Boot 3 + sa-token、PostgreSQL 17、Node + Hocuspocus（Yjs）+ Tiptap、Vue 3 + TypeScript + Vite。部署不用容器（Docker 只用来起本机开发用的 PostgreSQL）。
 
@@ -14,7 +14,7 @@
 | `db/init.sql` | 最小表（租户 / 成员 / 项目 / 项目成员 / 文档 / 写锁 / 文档正文）+ 种子数据 |
 | `server/` | Spring Boot 3 网站：登录、我的项目、项目文档、写锁、`POST /api/internal/doc-permissions` |
 | `doc-service/` | 在线文档服务（Hocuspocus）：协作通道 WS、权限回调、正文落 PostgreSQL；`scripts/seed-docs.mjs` 写种子正文 |
-| `web/` | Vue 3 前端：登录 / 我的项目 / 项目文档 / 文档协作页（Tiptap） |
+| `web/` | Vue 3 前端：登录 / 我的项目 / 项目文档 / 文档协作页（Tiptap 富文本 + CodeMirror 6 Markdown 源码） |
 | `docs/`、`prototype/`、`HANDOFF` | 方案、原型、发布脚本；与前四者互不影响 |
 
 ## 端口约定
@@ -84,6 +84,17 @@ cd web && npm install && npm run dev
 7. 刷新任意标签页：正文（来自 PostgreSQL `doc_content`）和写锁（`doc_lock`）都还在。
 8. 再用 `han.sicheng` 打开同一文档：能看、不能改（项目只读角色），连接时由 `/api/internal/doc-permissions` 判定。
 
+### 富文本 ⇄ Markdown 源码（模式切换）
+
+文档页右上角（协作通道那一栏的右侧）有「富文本 / Markdown 源码」切换，**只有持有写锁的人能切**；切换结果同步给所有在线的人（存进同一个 Yjs 文档的 `meta.mode`，刷新后保持）：
+
+1. **富文本模式**：Tiptap 编辑器，正文在 `Y.XmlFragment('default')` 里，多人实时协作（原功能不变）。
+2. **Markdown 源码模式**：左侧是 CodeMirror 6（`y-codemirror.next` 绑定同一个 Yjs 文档里的 `Y.Text('markdown')`），纯源码协同——多人同时改同一段不冲突；右侧是 `markdown-it` 实时预览（监听 Y.Text 变化即刷新）。
+3. **切换时转换**：富文本 → Markdown 用 `turndown`（标题 / 列表 / 引用 / 代码块 / 粗体 / 斜体 / 删除线 / 链接 / 分隔线）；Markdown → 富文本用 `markdown-it` 渲染成 HTML 再由 ProseMirror 解析写回 `Y.XmlFragment`，所以切回富文本后仍是可编辑的富文本节点。
+4. 写锁、只读角色、实时同步的规则在两种模式下完全一致（非持锁人的源码编辑器是只读的，模式切换按钮禁用）。
+5. 预览安全：`markdown-it` 设 `html: false`，源码里的原始 HTML 会被转义显示；`javascript:` 链接不生成可点链接。
+6. 存储仍是同一份 `doc_content.ydoc`（`bytea`）：`default`（富文本）+ `markdown`（源码）+ `meta`（模式）都存在这份 Yjs 状态里。
+
 ## 接口与数据
 
 - 网站：`POST /api/auth/login`、`POST /api/auth/logout`、`GET /api/me/profile`、`GET /api/me/projects`、`GET /api/me/projects/{projectId}`、`GET /api/tenants/{tenantId}/documents`、`GET /api/tenants/{tenantId}/documents/{documentId}`、`POST /api/tenants/{tenantId}/documents/{documentId}/locks`、`DELETE /api/tenants/{tenantId}/documents/{documentId}/locks`、`POST /api/internal/doc-permissions`（服务间）、`GET /api/health`。
@@ -96,7 +107,9 @@ cd web && npm install && npm run dev
 - 接口曲线（curl）：未登录 401、登录、我的项目统计、项目详情、文档详情、领锁 / 幂等 / 冲突 / 放锁、`doc-permissions` 三种角色。
 - 协作核心（Node 客户端模拟，`yjs` + `@hocuspocus/provider`）：**PASS 9 / FAIL 0** —— 两个可写客户端并发插入合并一致、只读成员写入被挡、断线重连正文仍在、无 token 被拒、跨企业成员被拒。
 - 浏览器端到端（headless Chrome 四标签页，脚本 `/tmp/tako-e2e.mjs`）：**PASS 28 / FAIL 0** —— 登录 → 我的项目 → 项目文档 → 文档页；写锁互斥、实时同步、只读拦截、写锁交接、刷新持久化、只读成员、错误密码、退出登录、无控制台报错。
-- 前端 `npm run typecheck`（vue-tsc）与 `npm run build` 均通过。
+- Markdown 模式端到端（headless Chrome 双标签页，脚本 `/tmp/tako-md-e2e.mjs`）：**PASS 20 / FAIL 0** —— 富文本转源码（标题/列表/引用）、markdown-it 预览、第二标签页自动跟随模式且只读、源码实时同步、只读拦截、原始 HTML 转义（不执行 onerror）、写锁交接后 B 改源码、切回富文本（新标题/列表成为富文本节点、A 自动跟随）、刷新持久化、无控制台报错。
+- Markdown 源码并发（Node 双客户端，`/tmp/tako-collab-test/md-test.mjs`）：**PASS 5 / FAIL 0** —— 两个可写客户端在同一位置并发写 `Y.Text`，收敛一致且两段都在；只读成员重连读到完整源码。
+- 前端 `npm run typecheck`（vue-tsc）与 `npm run build` 均通过（含 CodeMirror / y-codemirror.next / markdown-it / turndown）。
 
 ## 已知简化与边界（竖切一内，诚实记录）
 
@@ -105,6 +118,7 @@ cd web && npm install && npm run dev
 - `POST /api/auth/refresh` 未实现；sa-token 会话存在网站进程内存，**重启网站后需要重新登录**。
 - `/api/me/projects` 对 owner / deputy 也开放（D6），只返回他参加的项目；控制台 24 页 CRUD、成员管理、网关与虚拟 Key、DSH 客户端与策略插件、Agent 写文档（D34 退二版）都不在这条竖切里。
 - 没有做块级存储 / 导出 / 评论、没有 Redis / 多实例 / SSO / 知识库 / MCP。
+- 双模式共存于同一 Yjs 文档的两个字段，切换模式时用源字段覆盖目标字段；只覆盖 StarterKit 用到的格式（下划线转成纯文本，图片 / 表格 / 任务列表等不支持）。模式由持锁人统一切换，不支持两个人一个看富文本一个改源码同时写（内容会以最后一次转换的字段为准）。
 
 ## 下一步（按已定顺序）
 

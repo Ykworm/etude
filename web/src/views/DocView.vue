@@ -1,14 +1,24 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import { Collaboration } from '@tiptap/extension-collaboration'
 import { CollaborationCaret } from '@tiptap/extension-collaboration-caret'
+import { DOMParser as PMDOMParser } from '@tiptap/pm/model'
+import { prosemirrorToYXmlFragment } from '@tiptap/y-tiptap'
 import { HocuspocusProvider } from '@hocuspocus/provider'
 import * as Y from 'yjs'
+import { basicSetup } from 'codemirror'
+import { Compartment, EditorState } from '@codemirror/state'
+import { EditorView } from '@codemirror/view'
+import { markdown } from '@codemirror/lang-markdown'
+import { yCollab } from 'y-codemirror.next'
 import AppHeader from '../components/AppHeader.vue'
 import { api, ApiError, session, type DocumentDetail } from '../api'
+import { htmlToMarkdown, renderMarkdown } from '../markdown'
+
+type EditMode = 'rich' | 'markdown'
 
 const route = useRoute()
 const docId = String(route.params.documentId)
@@ -35,8 +45,16 @@ function hashCode(text: string): number {
   return h
 }
 
-// 协作文档：每个标签页一个 Y.Doc + HocuspocusProvider，鉴权用当前登录令牌
+// 协作文档：同一个 Y.Doc 里放三样东西
+// - 'default'：富文本正文（Y.XmlFragment，Tiptap 读写）
+// - 'markdown'：Markdown 源码（Y.Text，CodeMirror 读写；纯源码协同，多人同时改不冲突）
+// - 'meta'：文档级设置（编辑模式 rich / markdown，所有在线的人同步看到）
 const ydoc = new Y.Doc()
+const mdText = ydoc.getText('markdown')
+const meta = ydoc.getMap<EditMode>('meta')
+// 模式切换时的批量写入用独立 origin，避免被 Markdown 编辑器的撤销栈回退掉
+const CONVERT_ORIGIN = Symbol('tako-mode-switch')
+
 const provider = new HocuspocusProvider({
   url: collabUrl,
   name: docId,
@@ -75,15 +93,126 @@ const isMine = computed(
 )
 const canEdit = computed(() => isMine.value)
 
-watch(
-  [editor, canEdit],
-  () => {
-    if (editor.value) {
-      editor.value.setEditable(canEdit.value)
+// ---------- 编辑模式：富文本 / Markdown 源码 ----------
+const mode = ref<EditMode>(meta.get('mode') === 'markdown' ? 'markdown' : 'rich')
+const previewHtml = ref('')
+const cmHost = ref<HTMLElement | null>(null)
+let cmView: EditorView | null = null
+let cmUndo: Y.UndoManager | null = null
+let previewObserver: (() => void) | null = null
+const editableComp = new Compartment()
+const readOnlyComp = new Compartment()
+
+function refreshPreview() {
+  previewHtml.value = renderMarkdown(mdText.toString())
+}
+
+function mountMarkdown() {
+  if (cmView || !cmHost.value) return
+  refreshPreview()
+  cmUndo = new Y.UndoManager(mdText)
+  const state = EditorState.create({
+    doc: mdText.toString(),
+    extensions: [
+      basicSetup,
+      markdown(),
+      EditorView.lineWrapping,
+      editableComp.of(EditorView.editable.of(canEdit.value)),
+      readOnlyComp.of(EditorState.readOnly.of(!canEdit.value)),
+      yCollab(mdText, provider.awareness, { undoManager: cmUndo }),
+    ],
+  })
+  cmView = new EditorView({ state, parent: cmHost.value })
+  previewObserver = () => refreshPreview()
+  mdText.observe(previewObserver)
+}
+
+function unmountMarkdown() {
+  if (previewObserver) {
+    mdText.unobserve(previewObserver)
+    previewObserver = null
+  }
+  if (cmView) {
+    cmView.destroy()
+    cmView = null
+  }
+  if (cmUndo) {
+    cmUndo.destroy()
+    cmUndo = null
+  }
+  previewHtml.value = ''
+}
+
+function syncEditability() {
+  if (editor.value) {
+    editor.value.setEditable(canEdit.value && mode.value === 'rich')
+  }
+  if (cmView) {
+    cmView.dispatch({
+      effects: [
+        editableComp.reconfigure(EditorView.editable.of(canEdit.value)),
+        readOnlyComp.reconfigure(EditorState.readOnly.of(!canEdit.value)),
+      ],
+    })
+  }
+}
+
+async function applyMode() {
+  if (mode.value === 'markdown') {
+    await nextTick()
+    mountMarkdown()
+  } else {
+    unmountMarkdown()
+  }
+  syncEditability()
+}
+
+/**
+ * 切换编辑模式（只有持锁的人能切）：
+ * - 富文本 → Markdown：把当前富文本转成 Markdown 写进 Y.Text('markdown')
+ * - Markdown → 富文本：把 Y.Text('markdown') 渲染成 HTML，解析成 ProseMirror 文档写回 Y.XmlFragment('default')
+ * 两样东西写在同一个 Yjs 事务里，并同步 meta.mode，其他在线的人自动跟着切。
+ */
+function switchMode(target: EditMode) {
+  if (target === mode.value || !isMine.value || !editor.value) return
+  actionError.value = ''
+  if (target === 'markdown') {
+    const source = htmlToMarkdown(editor.value.getHTML())
+    ydoc.transact(() => {
+      mdText.delete(0, mdText.length)
+      mdText.insert(0, source)
+    }, CONVERT_ORIGIN)
+    ydoc.transact(() => {
+      meta.set('mode', 'markdown')
+    }, CONVERT_ORIGIN)
+  } else {
+    const html = renderMarkdown(mdText.toString())
+    const container = window.document.createElement('div')
+    container.innerHTML = html
+    const pmDoc = PMDOMParser.fromSchema(editor.value.schema).parse(container)
+    // 注意：替换 Y.XmlFragment 与改 meta.mode 必须分成两个事务。
+    // 合在一起时 meta 观察者会在富文本绑定把 Yjs 变化画到编辑器之前就触发 setEditable，
+    // 绑定会拿旧的编辑器内容回写 Yjs，把刚转换好的正文又盖回去。
+    ydoc.transact(() => {
+      prosemirrorToYXmlFragment(pmDoc, ydoc.getXmlFragment('default'))
+    }, CONVERT_ORIGIN)
+    ydoc.transact(() => {
+      meta.set('mode', 'rich')
+    }, CONVERT_ORIGIN)
+  }
+}
+
+const metaObserver = () => {
+  // 等本次 Yjs 事务的所有观察者跑完（尤其是富文本绑定把新正文画到编辑器），
+  // 再切换视图/可编辑状态，避免拿旧内容回写 Yjs。
+  queueMicrotask(() => {
+    const next: EditMode = meta.get('mode') === 'markdown' ? 'markdown' : 'rich'
+    if (next !== mode.value) {
+      mode.value = next
+      void applyMode()
     }
-  },
-  { immediate: true },
-)
+  })
+}
 
 const lockText = computed(() => {
   if (!doc.value) return ''
@@ -106,6 +235,8 @@ const connectionText = computed(() => {
 })
 
 let pollTimer: number | undefined
+
+watch([editor, canEdit], syncEditability, { immediate: true })
 
 async function loadDoc(silent = false) {
   if (!tenantId) {
@@ -168,10 +299,15 @@ onMounted(() => {
       loadDoc(true)
     }
   }, 3000)
+  meta.observe(metaObserver)
+  mode.value = meta.get('mode') === 'markdown' ? 'markdown' : 'rich'
+  void applyMode()
 })
 
 onBeforeUnmount(() => {
   if (pollTimer) window.clearInterval(pollTimer)
+  meta.unobserve(metaObserver)
+  unmountMarkdown()
   editor.value?.destroy()
   provider.destroy()
   ydoc.destroy()
@@ -248,11 +384,60 @@ onBeforeUnmount(() => {
               <span class="dot" :class="connection === 'synced' ? 'dot-ok' : 'dot-warn'"></span>
               <span>协作通道：{{ connectionText }}</span>
               <span class="sep">·</span>
-              <span>{{ canEdit ? '编辑中（可改，正文由文档引擎实时合并）' : '只读（不能修改正文）' }}</span>
+              <span>{{ mode === 'markdown' ? 'Markdown 源码' : '富文本' }} · {{ canEdit ? '编辑中' : '只读' }}</span>
+              <div class="mode-switch" role="tablist" aria-label="编辑模式">
+                <button
+                  type="button"
+                  class="seg"
+                  :class="{ active: mode === 'rich' }"
+                  :disabled="!isMine || actionBusy"
+                  :title="isMine ? '切到富文本编辑器' : '先点右上「开始编辑」领取写锁后才能切换模式'"
+                  @click="switchMode('rich')"
+                >
+                  富文本
+                </button>
+                <button
+                  type="button"
+                  class="seg"
+                  :class="{ active: mode === 'markdown' }"
+                  :disabled="!isMine || actionBusy"
+                  :title="isMine ? '切到 Markdown 源码协同（左侧源码 / 右侧预览）' : '先点右上「开始编辑」领取写锁后才能切换模式'"
+                  @click="switchMode('markdown')"
+                >
+                  Markdown 源码
+                </button>
+              </div>
             </div>
-            <EditorContent :editor="editor" class="doc-editor" />
-            <p v-if="canEdit" class="editor-hint">
+
+            <div v-show="mode === 'rich'">
+              <EditorContent :editor="editor" class="doc-editor" />
+            </div>
+
+            <div v-if="mode === 'markdown'" class="md-editor">
+              <div class="md-pane">
+                <div class="md-pane-head">
+                  <span>Markdown 源码</span>
+                  <span class="muted">{{ canEdit ? '可编辑（Y.Text 协同）' : '只读' }}</span>
+                </div>
+                <div ref="cmHost" class="md-cm-host"></div>
+              </div>
+              <div class="md-pane">
+                <div class="md-pane-head">
+                  <span>预览</span>
+                  <span class="muted">markdown-it 实时渲染</span>
+                </div>
+                <div class="md-preview" v-html="previewHtml"></div>
+              </div>
+            </div>
+
+            <p v-if="canEdit && mode === 'rich'" class="editor-hint">
               现在可以打字了；再开一个标签页用另一账号打开同一份文档，能看到你正在编辑、光标与修改实时出现。
+            </p>
+            <p v-else-if="canEdit" class="editor-hint">
+              现在可以在左侧改 Markdown 源码，右侧预览实时更新；另一个标签页能看到你的输入。切回「富文本」会把源码转回富文本正文。
+            </p>
+            <p v-else-if="mode === 'markdown'" class="editor-hint">
+              Markdown 源码只读（演示：持锁的人改了源码，你这边左侧源码和右侧预览都会实时更新）
             </p>
             <p v-else class="editor-hint">
               正文只读（演示：用不同账号的两个标签页同时打开同一文档，可以观察写锁与实时同步）
@@ -264,6 +449,7 @@ onBeforeUnmount(() => {
               <h3>写锁状态</h3>
               <div class="kv"><span>持有者</span><b>{{ isMine ? `你（${lock?.holderName ?? ''}）` : (lock?.holderName ?? '未锁定') }}</b></div>
               <div class="kv"><span>锁定时间</span><b>{{ lock?.lockedAt ?? '—' }}</b></div>
+              <div class="kv"><span>编辑模式</span><b>{{ mode === 'markdown' ? 'Markdown 源码' : '富文本' }}</b></div>
               <div class="kv"><span>协作通道</span><b>{{ connectionText }}</b></div>
               <div class="kv"><span>我的角色</span><b>{{ doc.myRole }}</b></div>
               <p class="side-note">可编辑 {{ doc.editableCount }} 人 · 只读 {{ doc.readonlyCount }} 人</p>
@@ -274,7 +460,8 @@ onBeforeUnmount(() => {
                 <li>再开一个浏览器标签页，登录另一个账号（例如 苏婉青）。</li>
                 <li>两个标签页打开同一份文档；只有持有写锁的人能编辑。</li>
                 <li>先由 A 点「开始编辑」修改一段；B 的点「开始编辑」会被拦下（写锁被占用）。</li>
-                <li>A 点「结束编辑」后 B 领锁继续改；两人的修改都保留，刷新或重连后正文仍在。</li>
+                <li>持锁的人把模式切到「Markdown 源码」：正文转成 Markdown 放进 Y.Text，左边源码、右边预览；另一个人自动跟着切。</li>
+                <li>A 点「结束编辑」后 B 领锁继续改；切回「富文本」后内容仍是富文本；刷新或重连后正文仍在。</li>
               </ol>
             </div>
           </aside>

@@ -1137,3 +1137,23 @@ if (!Tako.hasRole('owner', 'deputy')) {
 - 测试预期两处修正（非实现缺陷）：我的项目默认按创建时间倒序；`/api/me/projects` 对 owner 开放在 D6 口径下只返回他参加的项目（陈立只有 P-2002）。
 
 **已知简化（竖切一内，已在 README 记录）**：写锁只约束网页端按钮，文档服务按项目角色判只读、不逐条拦写锁；`updated_at` / `updated_by` 不随协作编辑更新；`/api/auth/refresh` 未做；sa-token 会话在进程内存，重启网站需重新登录。
+
+## 第 16 轮（2026-12-24）：入库 git + 体验修补 + Markdown 源码协同（富文本 ⇄ Markdown 切换）
+
+**用户要求**：① 先 commit；② Markdown 用「纯 Markdown 源码协同」方案（整篇源码放一个 `Y.Text`，CodeMirror / Monaco 绑定，marked / markdown-it 实时预览）；③ 保留富文本编辑器；④ 支持用户切换富文本或 Markdown。
+
+**入库 git**（此前仓库不是 git 仓库）：`git init -b main`，新增 `.gitignore`（`node_modules/`、`server/target/`、`web/dist/`、`.deploy-site/`、`docs/reference/` 约 588MB 外部参考资料、`.DS_Store` 等）。基线提交 `32da0f5`「竖切一：最小 IAM + 在线文档」。本轮的 Markdown 功能另起一个提交。
+
+**体验修补（用户反馈）**：
+- 用户直接打开 `http://127.0.0.1:8090/` 得到 `{"error":{"code":"50000","message":"服务内部错误"}}`：网站是纯接口服务没有页面，`NoResourceFoundException` 落进了兜底 `Exception` 分支返回 500。修：`GlobalExceptionHandler` 单独处理 `NoResourceFoundException` → `404` + `40401 接口不存在`；新增 `HomeController` 把 `/` 302 到 `tako.frontend-url`（默认 `http://127.0.0.1:5174`），`application.yml` 加 `tako.frontend-url`。已重新打包、重启、验证（`/` 302、`/favicon.ico` 404 `40401`、`/api/health` 200、登录冒烟正常）。
+- 登录页预填默认账号：`LoginView.vue` 的 `account` / `password` 默认 `lin.zhiyuan` / `tako1234`，打开直接点「登 录」即可；演示账号列表仍可点选切换。
+
+**Markdown 源码协同 + 模式切换**：
+- 依赖（`web/package.json`，精确版本）：`codemirror`、`@codemirror/state`、`@codemirror/view`、`@codemirror/commands`、`@codemirror/language`、`@codemirror/lang-markdown`、`@codemirror/autocomplete`、`@codemirror/search`、`y-codemirror.next 0.3.6`、`markdown-it 15.2.1`、`turndown 7.2.5`、`@tiptap/y-tiptap 3.3.3`；dev 加 `@types/markdown-it`、`@types/turndown`。
+- **同一个 `Y.Doc` 三个字段**：`default`（`Y.XmlFragment`，Tiptap 富文本，原样保留）、`markdown`（`Y.Text`，Markdown 源码）、`meta`（`Y.Map`，`mode: 'rich' | 'markdown'`，文档级、所有在线的人同步）。都存进同一份 `doc_content.ydoc`，不改表结构。
+- 新增 `web/src/markdown.ts`：`renderMarkdown`（markdown-it，`html: false` + `linkify`）、`htmlToMarkdown`（turndown，自定义规则：删除线 `~~`、下划线转纯文本、列表项压成紧凑写法 `- 一` / `1. 一`）。
+- `web/src/views/DocView.vue`：状态栏（`.editor-bar`）右侧加「富文本 / Markdown 源码」分段切换（只有持锁人可用，非持锁人禁用）；Markdown 模式用 CodeMirror 6 + `yCollab(mdText, provider.awareness, { undoManager })` 绑定 `Y.Text('markdown')`，左侧源码、右侧 `markdown-it` 实时预览（监听 `Y.Text` 变化）；可编辑性用 Compartment（`EditorView.editable` / `EditorState.readOnly`）随写锁切换；隐藏的 Tiptap 编辑器用 `v-show` 保留（提供 schema 与同步）；侧栏加「编辑模式」一行；提示与验证步骤补 Markdown 说明。样式在 `web/src/style.css`（`.mode-switch`、`.md-editor`、`.md-pane`、`.md-preview` 等）。
+- **切换转换**：富文本 → Markdown：`editor.getHTML()` → turndown → 覆盖 `Y.Text('markdown')`；Markdown → 富文本：`markdown-it` 渲染 HTML → 造一个 `div` 塞进去 → `PMDOMParser.fromSchema(editor.schema).parse(div)` → `prosemirrorToYXmlFragment(pmDoc, ydoc.getXmlFragment('default'))` 写回。模式切换写入用独立 origin `CONVERT_ORIGIN`，避免被 Markdown 编辑器撤销栈回退。
+- **踩坑（真问题）**：一开始把「替换 `Y.XmlFragment`」和「`meta.set('mode','rich')`」放在同一个 `ydoc.transact` 里，结果刚写进去的新正文马上又变回旧的。原因：事务清理阶段先跑 meta 观察者，观察者同步调 `editor.setEditable(...)` 触发富文本绑定回写，此时富文本绑定还没把 Yjs 变化画到 ProseMirror，于是拿**旧的编辑器内容** `updateYFragment` 把新正文盖回去了。修法两处：① 替换 `Y.XmlFragment` 与改 `meta.mode` 拆成两个事务；② `meta.observe` 回调里用 `queueMicrotask` 延后到本次 Yjs 所有观察者（含富文本绑定）跑完再切视图。
+- **验收**：`npm run typecheck`、`npm run build` 通过；Markdown 端到端 `/tmp/tako-md-e2e.mjs`（headless Chrome 双标签页）**PASS 20 / FAIL 0**（富文本→源码、预览、第二标签页自动跟随且只读、源码实时同步、只读拦截、原始 HTML 转义不执行 onerror、写锁交接后 B 改源码、切回富文本含新标题/列表且 A 自动跟随、刷新持久化、无控制台报错）；原富文本端到端 `/tmp/tako-e2e.mjs` 回归 **PASS 28 / FAIL 0**；Markdown 并发测试 `/tmp/tako-collab-test/md-test.mjs`（两可写客户端并发写同一 `Y.Text`）**PASS 5 / FAIL 0**（收敛一致、两段都在、只读成员重连读到完整源码）。
+- 收尾：DOC-3001 清回种子正文并重启文档服务；README 补「富文本 ⇄ Markdown 源码」小节、验收与边界说明（双模式两字段互相覆盖、仅支持 StarterKit 用到的格式、模式由持锁人切换）。

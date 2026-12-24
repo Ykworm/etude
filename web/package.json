@@ -10,6 +10,13 @@
     "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "6.20.4",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-markdown": "6.5.3",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/search": "6.7.3",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.4",
     "@hocuspocus/provider": "4.11.0",
     "@tiptap/core": "3.35.3",
     "@tiptap/extension-collaboration": "3.35.3",
@@ -17,11 +24,18 @@
     "@tiptap/pm": "3.35.3",
     "@tiptap/starter-kit": "3.35.3",
     "@tiptap/vue-3": "3.35.3",
+    "@tiptap/y-tiptap": "3.3.3",
+    "codemirror": "6.0.2",
+    "markdown-it": "15.2.1",
+    "turndown": "7.2.5",
     "vue": "3.5.48",
     "vue-router": "4.6.5",
+    "y-codemirror.next": "0.3.6",
     "yjs": "13.6.33"
   },
   "devDependencies": {
+    "@types/markdown-it": "14.2.0",
+    "@types/turndown": "5.0.6",
     "@vitejs/plugin-vue": "6.1.2",
     "typescript": "5.9.3",
     "vite": "8.4.5",
