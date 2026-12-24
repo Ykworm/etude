@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import AppHeader from '../components/AppHeader.vue'
+import AppShell from '../components/AppShell.vue'
 import Modal from '../components/Modal.vue'
 import Pager from '../components/Pager.vue'
 import { api, session } from '../api'
@@ -250,8 +250,7 @@ onMounted(loadAll)
 </script>
 
 <template>
-  <div>
-    <AppHeader />
+  <AppShell>
     <main class="container">
       <div class="page-head">
         <div>
@@ -464,5 +463,5 @@ onMounted(loadAll)
         </button>
       </template>
     </Modal>
-  </div>
+  </AppShell>
 </template>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import AppHeader from '../components/AppHeader.vue'
+import AppShell from '../components/AppShell.vue'
 import { api, session } from '../api'
 import { errText, type Settings } from '../console'
 import { toast } from '../feedback'
@@ -92,8 +92,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div>
-    <AppHeader />
+  <AppShell>
     <main class="container">
       <div class="page-head">
         <div>
@@ -186,5 +185,5 @@ onMounted(load)
         </div>
       </template>
     </main>
-  </div>
+  </AppShell>
 </template>

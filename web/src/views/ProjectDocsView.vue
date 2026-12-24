@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import AppHeader from '../components/AppHeader.vue'
+import AppShell from '../components/AppShell.vue'
 import { api, ApiError, type ProjectDetail } from '../api'
 
 const route = useRoute()
@@ -44,8 +44,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div>
-    <AppHeader />
+  <AppShell>
     <main class="container">
       <div class="crumbs">
         <RouterLink to="/projects">我的项目</RouterLink>
@@ -105,5 +104,5 @@ onMounted(load)
         </div>
       </template>
     </main>
-  </div>
+  </AppShell>
 </template>

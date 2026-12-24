@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import AppHeader from '../components/AppHeader.vue'
+import AppShell from '../components/AppShell.vue'
 import { api, ApiError, type ProjectsResponse } from '../api'
 
 const router = useRouter()
@@ -29,8 +29,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div>
-    <AppHeader />
+  <AppShell>
     <main class="container">
       <div class="page-head">
         <div>
@@ -103,5 +102,5 @@ onMounted(load)
         </div>
       </template>
     </main>
-  </div>
+  </AppShell>
 </template>

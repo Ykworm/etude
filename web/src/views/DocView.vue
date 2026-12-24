@@ -15,7 +15,7 @@ import { Compartment, EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { markdown } from '@codemirror/lang-markdown'
 import { yCollab } from 'y-codemirror.next'
-import AppHeader from '../components/AppHeader.vue'
+import AppShell from '../components/AppShell.vue'
 import { api, ApiError, hydrateFileImages, session, uploadDocumentImage, type DocumentDetail } from '../api'
 import { htmlToMarkdown, renderMarkdown } from '../markdown'
 
@@ -524,8 +524,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div>
-    <AppHeader />
+  <AppShell>
     <main class="container container-wide">
       <div class="crumbs">
         <RouterLink to="/projects">我的项目</RouterLink>
@@ -724,5 +723,5 @@ onBeforeUnmount(() => {
         </div>
       </template>
     </main>
-  </div>
+  </AppShell>
 </template>

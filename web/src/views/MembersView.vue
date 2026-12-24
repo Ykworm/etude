@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import AppHeader from '../components/AppHeader.vue'
+import AppShell from '../components/AppShell.vue'
 import Modal from '../components/Modal.vue'
 import Pager from '../components/Pager.vue'
 import MemberDetailPanel from '../components/MemberDetailPanel.vue'
@@ -307,8 +307,7 @@ onMounted(loadInitial)
 </script>
 
 <template>
-  <div>
-    <AppHeader />
+  <AppShell>
     <main class="container">
       <div class="page-head">
         <div>
@@ -709,5 +708,5 @@ onMounted(loadInitial)
       @submit-move="submitMove"
       @update-dept-id="setMoveDept"
     />
-  </div>
+  </AppShell>
 </template>

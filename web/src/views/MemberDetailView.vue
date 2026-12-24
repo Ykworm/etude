@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import AppHeader from '../components/AppHeader.vue'
+import AppShell from '../components/AppShell.vue'
 import MemberDetailPanel from '../components/MemberDetailPanel.vue'
 import MemberActionDialogs from '../components/MemberActionDialogs.vue'
 import { api, session } from '../api'
@@ -97,8 +97,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div>
-    <AppHeader />
+  <AppShell>
     <main class="container">
       <div class="page-head">
         <div>
@@ -155,5 +154,5 @@ onMounted(() => {
         @update-dept-id="setMoveDept"
       />
     </main>
-  </div>
+  </AppShell>
 </template>

@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import AppHeader from '../components/AppHeader.vue'
+import AppShell from '../components/AppShell.vue'
 </script>
 
 <template>
-  <div>
-    <AppHeader />
+  <AppShell>
     <main class="container">
       <div class="card pad forbidden-card">
         <div class="forbidden-icon">!</div>
@@ -13,5 +12,5 @@ import AppHeader from '../components/AppHeader.vue'
         <RouterLink class="btn btn-primary" to="/projects">返回我的项目</RouterLink>
       </div>
     </main>
-  </div>
+  </AppShell>
 </template>
