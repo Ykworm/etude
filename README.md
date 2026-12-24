@@ -17,6 +17,7 @@
 | `web/` | Vue 3 前端：登录 / 我的项目 / 项目文档 / 文档协作页（Tiptap 富文本 + CodeMirror 6 Markdown 源码） |
 | `docs/`、`prototype/`、`HANDOFF` | 方案、原型、发布脚本；与前四者互不影响 |
 | `docs/05-开发规范.md` | 网站分层、MyBatis-Plus、统一返回体、文件接口包装；`AGENTS.md` 引用这份规范 |
+| `docs/06-未来规划.md` | v2 及以后的阶段规划草案（云端执行打地基、持续运行 Agent、成熟与规模化） |
 
 ## 端口约定
 
