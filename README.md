@@ -88,7 +88,7 @@ cd web && npm install && npm run dev
 
 文档页右上角（协作通道那一栏的右侧）有「富文本 / Markdown 源码」切换，**只有持有写锁的人能切**；切换结果同步给所有在线的人（存进同一个 Yjs 文档的 `meta.mode`，刷新后保持）：
 
-1. **富文本模式**：Tiptap 编辑器，正文在 `Y.XmlFragment('default')` 里，多人实时协作（原功能不变）。
+1. **富文本模式**：Tiptap 编辑器，正文在 `Y.XmlFragment('default')` 里，多人实时协作（原功能不变）。编辑器上方有一排工具栏：撤销 / 重做、正文 / H1 / H2 / H3、加粗 / 斜体 / 下划线 / 删除线 / 行内代码、引用 / 无序列表 / 有序列表 / 代码块 / 分隔线、链接（只接受 `http(s)://`、`mailto:`）/ 清除格式；按钮随光标所在位置高亮，未持锁时整排禁用。
 2. **Markdown 源码模式**：左侧是 CodeMirror 6（`y-codemirror.next` 绑定同一个 Yjs 文档里的 `Y.Text('markdown')`），纯源码协同——多人同时改同一段不冲突；右侧是 `markdown-it` 实时预览（监听 Y.Text 变化即刷新）。
 3. **切换时转换**：富文本 → Markdown 用 `turndown`（标题 / 列表 / 引用 / 代码块 / 粗体 / 斜体 / 删除线 / 链接 / 分隔线）；Markdown → 富文本用 `markdown-it` 渲染成 HTML 再由 ProseMirror 解析写回 `Y.XmlFragment`，所以切回富文本后仍是可编辑的富文本节点。
 4. 写锁、只读角色、实时同步的规则在两种模式下完全一致（非持锁人的源码编辑器是只读的，模式切换按钮禁用）。
@@ -109,6 +109,7 @@ cd web && npm install && npm run dev
 - 浏览器端到端（headless Chrome 四标签页，脚本 `/tmp/tako-e2e.mjs`）：**PASS 28 / FAIL 0** —— 登录 → 我的项目 → 项目文档 → 文档页；写锁互斥、实时同步、只读拦截、写锁交接、刷新持久化、只读成员、错误密码、退出登录、无控制台报错。
 - Markdown 模式端到端（headless Chrome 双标签页，脚本 `/tmp/tako-md-e2e.mjs`）：**PASS 20 / FAIL 0** —— 富文本转源码（标题/列表/引用）、markdown-it 预览、第二标签页自动跟随模式且只读、源码实时同步、只读拦截、原始 HTML 转义（不执行 onerror）、写锁交接后 B 改源码、切回富文本（新标题/列表成为富文本节点、A 自动跟随）、刷新持久化、无控制台报错。
 - Markdown 源码并发（Node 双客户端，`/tmp/tako-collab-test/md-test.mjs`）：**PASS 5 / FAIL 0** —— 两个可写客户端在同一位置并发写 `Y.Text`，收敛一致且两段都在；只读成员重连读到完整源码。
+- 富文本工具栏端到端（headless Chrome，脚本 `/tmp/tako-toolbar-e2e.mjs`）：**PASS 21 / FAIL 0** —— 18 个按钮显示与只读禁用、加粗/斜体/下划线/删除线、H2、无序列表、代码块、引用、分隔线、清除格式、链接合法/非法协议、撤销/重做、切 Markdown 隐藏且切回可用、无控制台报错。
 - 前端 `npm run typecheck`（vue-tsc）与 `npm run build` 均通过（含 CodeMirror / y-codemirror.next / markdown-it / turndown）。
 
 ## 已知简化与边界（竖切一内，诚实记录）

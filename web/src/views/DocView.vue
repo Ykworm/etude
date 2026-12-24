@@ -173,6 +173,84 @@ async function applyMode() {
  * - Markdown → 富文本：把 Y.Text('markdown') 渲染成 HTML，解析成 ProseMirror 文档写回 Y.XmlFragment('default')
  * 两样东西写在同一个 Yjs 事务里，并同步 meta.mode，其他在线的人自动跟着切。
  */
+// ---------- 富文本工具栏 ----------
+function isActive(name: string, attrs?: Record<string, unknown>): boolean {
+  const e = editor.value
+  return !!e && e.isActive(name, attrs)
+}
+
+function setBlock(kind: 'paragraph' | 1 | 2 | 3) {
+  const e = editor.value
+  if (!e || !canEdit.value) return
+  if (kind === 'paragraph') {
+    e.chain().focus().setParagraph().run()
+  } else {
+    e.chain().focus().toggleHeading({ level: kind }).run()
+  }
+}
+
+function toggleMark(kind: 'bold' | 'italic' | 'underline' | 'strike' | 'code') {
+  const e = editor.value
+  if (!e || !canEdit.value) return
+  const chain = e.chain().focus()
+  if (kind === 'bold') chain.toggleBold()
+  else if (kind === 'italic') chain.toggleItalic()
+  else if (kind === 'underline') chain.toggleUnderline()
+  else if (kind === 'strike') chain.toggleStrike()
+  else chain.toggleCode()
+  chain.run()
+}
+
+function toggleBlock(kind: 'blockquote' | 'bulletList' | 'orderedList' | 'codeBlock') {
+  const e = editor.value
+  if (!e || !canEdit.value) return
+  const chain = e.chain().focus()
+  if (kind === 'blockquote') chain.toggleBlockquote()
+  else if (kind === 'bulletList') chain.toggleBulletList()
+  else if (kind === 'orderedList') chain.toggleOrderedList()
+  else chain.toggleCodeBlock()
+  chain.run()
+}
+
+function insertHr() {
+  const e = editor.value
+  if (!e || !canEdit.value) return
+  e.chain().focus().setHorizontalRule().run()
+}
+
+function editLink() {
+  const e = editor.value
+  if (!e || !canEdit.value) return
+  const prev = (e.getAttributes('link')?.href as string | undefined) ?? ''
+  const input = window.prompt('链接地址（留空则取消链接）', prev)
+  if (input === null) return
+  const href = input.trim()
+  if (!href) {
+    e.chain().focus().extendMarkRange('link').unsetLink().run()
+    return
+  }
+  if (!/^(https?:\/\/|mailto:)/i.test(href)) {
+    actionError.value = '链接地址要以 http://、https:// 或 mailto: 开头'
+    return
+  }
+  actionError.value = ''
+  e.chain().focus().extendMarkRange('link').setLink({ href }).run()
+}
+
+function clearFormat() {
+  const e = editor.value
+  if (!e || !canEdit.value) return
+  e.chain().focus().unsetAllMarks().clearNodes().run()
+}
+
+function undoEdit() {
+  editor.value?.commands.undo()
+}
+
+function redoEdit() {
+  editor.value?.commands.redo()
+}
+
 function switchMode(target: EditMode) {
   if (target === mode.value || !isMine.value || !editor.value) return
   actionError.value = ''
@@ -410,6 +488,40 @@ onBeforeUnmount(() => {
             </div>
 
             <div v-show="mode === 'rich'">
+              <div class="rich-toolbar" role="toolbar" aria-label="富文本工具栏">
+                <div class="tb-group">
+                  <button type="button" class="tb-btn" title="撤销 (Ctrl/⌘+Z)" :disabled="!canEdit" @click="undoEdit">撤销</button>
+                  <button type="button" class="tb-btn" title="重做 (Ctrl/⌘+Shift+Z)" :disabled="!canEdit" @click="redoEdit">重做</button>
+                </div>
+                <span class="tb-sep"></span>
+                <div class="tb-group">
+                  <button type="button" class="tb-btn" :class="{ active: isActive('paragraph') }" title="正文段落" :disabled="!canEdit" @click="setBlock('paragraph')">正文</button>
+                  <button type="button" class="tb-btn" :class="{ active: isActive('heading', { level: 1 }) }" title="一级标题" :disabled="!canEdit" @click="setBlock(1)">H1</button>
+                  <button type="button" class="tb-btn" :class="{ active: isActive('heading', { level: 2 }) }" title="二级标题" :disabled="!canEdit" @click="setBlock(2)">H2</button>
+                  <button type="button" class="tb-btn" :class="{ active: isActive('heading', { level: 3 }) }" title="三级标题" :disabled="!canEdit" @click="setBlock(3)">H3</button>
+                </div>
+                <span class="tb-sep"></span>
+                <div class="tb-group">
+                  <button type="button" class="tb-btn tb-glyph" :class="{ active: isActive('bold') }" title="加粗 (Ctrl/⌘+B)" :disabled="!canEdit" @click="toggleMark('bold')"><b>B</b></button>
+                  <button type="button" class="tb-btn tb-glyph" :class="{ active: isActive('italic') }" title="斜体 (Ctrl/⌘+I)" :disabled="!canEdit" @click="toggleMark('italic')"><i>I</i></button>
+                  <button type="button" class="tb-btn tb-glyph" :class="{ active: isActive('underline') }" title="下划线 (Ctrl/⌘+U)" :disabled="!canEdit" @click="toggleMark('underline')"><u>U</u></button>
+                  <button type="button" class="tb-btn tb-glyph" :class="{ active: isActive('strike') }" title="删除线" :disabled="!canEdit" @click="toggleMark('strike')"><s>S</s></button>
+                  <button type="button" class="tb-btn" :class="{ active: isActive('code') }" title="行内代码" :disabled="!canEdit" @click="toggleMark('code')">行内代码</button>
+                </div>
+                <span class="tb-sep"></span>
+                <div class="tb-group">
+                  <button type="button" class="tb-btn" :class="{ active: isActive('blockquote') }" title="引用" :disabled="!canEdit" @click="toggleBlock('blockquote')">引用</button>
+                  <button type="button" class="tb-btn" :class="{ active: isActive('bulletList') }" title="无序列表" :disabled="!canEdit" @click="toggleBlock('bulletList')">• 列表</button>
+                  <button type="button" class="tb-btn" :class="{ active: isActive('orderedList') }" title="有序列表" :disabled="!canEdit" @click="toggleBlock('orderedList')">1. 列表</button>
+                  <button type="button" class="tb-btn" :class="{ active: isActive('codeBlock') }" title="代码块" :disabled="!canEdit" @click="toggleBlock('codeBlock')">代码块</button>
+                  <button type="button" class="tb-btn" title="分隔线" :disabled="!canEdit" @click="insertHr">分隔线</button>
+                </div>
+                <span class="tb-sep"></span>
+                <div class="tb-group">
+                  <button type="button" class="tb-btn" :class="{ active: isActive('link') }" title="链接" :disabled="!canEdit" @click="editLink">链接</button>
+                  <button type="button" class="tb-btn" title="清除格式（去掉加粗、斜体、标题、列表等）" :disabled="!canEdit" @click="clearFormat">清除格式</button>
+                </div>
+              </div>
               <EditorContent :editor="editor" class="doc-editor" />
             </div>
 

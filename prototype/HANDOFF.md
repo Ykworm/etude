@@ -1157,3 +1157,15 @@ if (!Tako.hasRole('owner', 'deputy')) {
 - **踩坑（真问题）**：一开始把「替换 `Y.XmlFragment`」和「`meta.set('mode','rich')`」放在同一个 `ydoc.transact` 里，结果刚写进去的新正文马上又变回旧的。原因：事务清理阶段先跑 meta 观察者，观察者同步调 `editor.setEditable(...)` 触发富文本绑定回写，此时富文本绑定还没把 Yjs 变化画到 ProseMirror，于是拿**旧的编辑器内容** `updateYFragment` 把新正文盖回去了。修法两处：① 替换 `Y.XmlFragment` 与改 `meta.mode` 拆成两个事务；② `meta.observe` 回调里用 `queueMicrotask` 延后到本次 Yjs 所有观察者（含富文本绑定）跑完再切视图。
 - **验收**：`npm run typecheck`、`npm run build` 通过；Markdown 端到端 `/tmp/tako-md-e2e.mjs`（headless Chrome 双标签页）**PASS 20 / FAIL 0**（富文本→源码、预览、第二标签页自动跟随且只读、源码实时同步、只读拦截、原始 HTML 转义不执行 onerror、写锁交接后 B 改源码、切回富文本含新标题/列表且 A 自动跟随、刷新持久化、无控制台报错）；原富文本端到端 `/tmp/tako-e2e.mjs` 回归 **PASS 28 / FAIL 0**；Markdown 并发测试 `/tmp/tako-collab-test/md-test.mjs`（两可写客户端并发写同一 `Y.Text`）**PASS 5 / FAIL 0**（收敛一致、两段都在、只读成员重连读到完整源码）。
 - 收尾：DOC-3001 清回种子正文并重启文档服务；README 补「富文本 ⇄ Markdown 源码」小节、验收与边界说明（双模式两字段互相覆盖、仅支持 StarterKit 用到的格式、模式由持锁人切换）。
+
+## 第 17 轮（2026-12-24）：富文本编辑器加工具栏
+
+**用户反馈**：富文本编辑器应该有很多功能，请显示出来（此前 Tiptap 只配了 StarterKit，没有任何工具栏 UI，只能靠快捷键）。
+
+**改了什么**：
+- `web/src/views/DocView.vue`：富文本模式（`v-show="mode === 'rich'"` 的容器内）加 `.rich-toolbar` 工具栏，18 个按钮分六组：撤销 / 重做；正文 / H1 / H2 / H3；加粗 / 斜体 / 下划线 / 删除线 / 行内代码；引用 / 无序列表 / 有序列表 / 代码块 / 分隔线；链接 / 清除格式。按钮 `:disabled="!canEdit"`（未领写锁整排禁用）；激活态用 `editor.isActive(...)`（@tiptap/vue-3 的 Editor 把 state 做成响应式，事务后自动刷新）；不配额外扩展，全部用 StarterKit 自带的 Bold / Italic / Underline / Strike / Code / Heading / Blockquote / List / CodeBlock / HorizontalRule / Link；撤销 / 重做走 Collaboration 的 `editor.commands.undo()/redo()`（Yjs 撤销栈）。
+- 链接用 `window.prompt` 取地址，只接受 `http://`、`https://`、`mailto:`，否则在 `actionError` 横幅提示、不建链接；留空取消链接。
+- `web/src/style.css`：`.rich-toolbar`、`.tb-group`、`.tb-sep`、`.tb-btn`（含 `.active` / `:disabled` / `.tb-glyph`）样式。
+
+**验收**：`npm run typecheck`、`npm run build` 通过；富文本工具栏端到端 `/tmp/tako-toolbar-e2e.mjs`（headless Chrome）**PASS 21 / FAIL 0**：工具栏显示（18 个按钮）、未领锁禁用 / 领锁可用、加粗产生 `<strong>` 且按钮高亮、再点取消加粗、H2 生成二级标题、无序列表回车造两项并空项退回、斜体/下划线/删除线、非法 `javascript:` 链接被拦 + 合法 https 链接生成 `<a>`、代码块、清除格式 + 引用、分隔线、撤销/重做、切 Markdown 工具隐藏、切回富文本工具栏回来且格式正常、无 JS 异常。另用 headless 截图目视确认排版正常（工具栏在文档卡片顶部，窄宽度自动换行）。
+- 收尾：DOC-3001 清回种子正文并重启文档服务；README 补工具栏与验收说明。
