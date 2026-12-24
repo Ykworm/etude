@@ -116,6 +116,25 @@ public class ProviderModelHandler {
     return new ModelListVO(all.subList(from, to), new PageVO(pageNo, size, all.size()));
   }
 
+  /** 列出本企业启用密钥覆盖的全部模型，不做角色校验。 */
+  public List<ModelVO> listCoveredModels(String tenantId) {
+    Set<String> covered = coveredModels(tenantId);
+    Map<String, GatewayService.GatewayModelDetail> details = new HashMap<>();
+    for (GatewayService.GatewayModelDetail detail : gatewayService.listModelDetails()) {
+      details.put(detail.provider() + "/" + detail.name(), detail);
+    }
+    List<ModelVO> all = new ArrayList<>();
+    for (GatewayService.GatewayModel model : gatewayService.listModels()) {
+      String id = model.provider() + "/" + model.name();
+      if (!covered.contains(id) && !covered.contains(model.provider() + "/*")) {
+        continue;
+      }
+      all.add(toModelVO(model, details.get(id)));
+    }
+    all.sort((a, b) -> a.name().compareToIgnoreCase(b.name()));
+    return all;
+  }
+
   private ProviderModelDiscoverVO discoverWithTemporaryKey(
       String tenantId, String provider, String value) {
     String gatewayName =

@@ -46,4 +46,22 @@
     where tenant_id = #{tenantId}
       and dept_id = #{deptId}
   </select>
+
+  <select id="listClientProjects" resultType="com.tako.server.entity.ClientProjectRow">
+    select p.id, p.name, coalesce(p.description, '') as description, p.status,
+           coalesce(p.dept_id, '') as dept_id, coalesce(d.name, '') as dept_name,
+           pm.project_role as project_role,
+           (select count(*) from document doc where doc.project_id = p.id) as doc_count
+    from project p
+    join project_member pm on pm.project_id = p.id and pm.member_id = #{memberId}
+    left join department d on d.id = p.dept_id
+    where p.tenant_id = #{tenantId}
+    <if test="q != null and q != ''">
+      and p.name ilike concat('%', #{q}, '%')
+    </if>
+    <if test="status != null and status != ''">
+      and p.status = #{status}
+    </if>
+    order by p.created_at desc, p.id asc
+  </select>
 </mapper>

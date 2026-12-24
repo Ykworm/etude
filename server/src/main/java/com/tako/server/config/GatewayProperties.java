@@ -9,6 +9,8 @@ import org.springframework.stereotype.Component;
 public class GatewayProperties {
 
   private String baseUrl = "http://127.0.0.1:8080";
+  /** 下发给客户端的推理入口根地址；空则回退 {@link #baseUrl}。 */
+  private String publicUrl = "";
   private String apiKey = "";
   private String setupToken = "";
   private String adminUser = "";
@@ -22,6 +24,30 @@ public class GatewayProperties {
 
   public void setBaseUrl(String baseUrl) {
     this.baseUrl = baseUrl;
+  }
+
+  public String getPublicUrl() {
+    return publicUrl;
+  }
+
+  public void setPublicUrl(String publicUrl) {
+    this.publicUrl = publicUrl;
+  }
+
+  /** 客户端推理入口：优先 publicUrl，否则用管理接口同一根地址。 */
+  public String resolvePublicUrl() {
+    if (publicUrl != null && !publicUrl.isBlank()) {
+      return trimTrailingSlash(publicUrl);
+    }
+    return trimTrailingSlash(baseUrl == null ? "" : baseUrl);
+  }
+
+  private static String trimTrailingSlash(String value) {
+    String url = value.trim();
+    while (url.endsWith("/")) {
+      url = url.substring(0, url.length() - 1);
+    }
+    return url;
   }
 
   public String getApiKey() {

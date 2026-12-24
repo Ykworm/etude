@@ -5,10 +5,12 @@ import com.tako.server.dto.ProviderKeyDiscoverRequest;
 import com.tako.server.dto.ProviderKeyStatusRequest;
 import com.tako.server.dto.ProviderKeyUpdateRequest;
 import com.tako.server.vo.ModelListVO;
+import com.tako.server.vo.ModelVO;
 import com.tako.server.vo.ProviderModelDiscoverVO;
 import com.tako.server.vo.ProviderKeyDeletedVO;
 import com.tako.server.vo.ProviderKeyListVO;
 import com.tako.server.vo.ProviderKeyVO;
+import java.util.List;
 
 /** 企业控制台的供应商密钥与可用模型。 */
 public interface ProviderKeyService {
@@ -34,4 +36,7 @@ public interface ProviderKeyService {
 
   /** 查询本企业启用密钥所覆盖的可用模型分页列表。 */
   ModelListVO listModels(String tenantId, String q, Integer page, Integer pageSize);
+
+  /** 列出本企业启用密钥覆盖的全部可用模型，不做控制台管理员校验。 */
+  List<ModelVO> listCoveredModels(String tenantId);
 }

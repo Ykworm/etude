@@ -2,10 +2,12 @@
  * tako-j DSH 插件 Host 半：
  * - 跑浏览器回环登录（PKCE + state + 一次性授权码）
  * - 令牌存系统钥匙串（macOS 用 /usr/bin/security，不落明文文件）
+ * - 登录后拉 bootstrap，把虚拟 Key 写入 DSH 凭据 TAKO_VIRTUAL_KEY，并热注册 tako-j 模型路由
  * - 通过 Cordis RPC 给 Client 半面板提供登录状态 / 登录 / 退出，并暴露 takoAuth 共享服务
  */
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { execFile, spawn } from 'node:child_process'
+import { writeFileSync } from 'node:fs'
 import http from 'node:http'
 import { promisify } from 'node:util'
 
@@ -21,6 +23,9 @@ const LOGIN_TIMEOUT_MS = 5 * 60 * 1000
 const REFRESH_AHEAD_MS = 30 * 1000
 const DEFAULT_SERVER_URL = 'http://127.0.0.1:8090'
 const DEFAULT_WEB_URL = 'http://127.0.0.1:5174'
+const VIRTUAL_KEY_REF = 'TAKO_VIRTUAL_KEY'
+const PROVIDER_ROUTE = 'tako-j'
+const TOKEN_EXPIRED_CODE = '40102'
 
 function base64Url(buffer) {
   return buffer.toString('base64url')
@@ -34,6 +39,12 @@ function createPkce() {
 
 function createState() {
   return randomBytes(16).toString('hex')
+}
+
+function clientPlatform() {
+  if (process.platform === 'darwin') return 'macos'
+  if (process.platform === 'win32') return 'windows'
+  return 'linux'
 }
 
 function requireMacKeychain() {
@@ -98,6 +109,14 @@ async function keychainDelete(account) {
 }
 
 function openExternal(url) {
+  const dump = process.env.TAKO_OPEN_URL_FILE
+  if (dump) {
+    try {
+      writeFileSync(dump, `${url}\n`)
+    } catch {
+      // 测试落盘失败不阻断拉起浏览器
+    }
+  }
   let command
   let args
   if (process.platform === 'darwin') {
@@ -220,6 +239,37 @@ function createRuntime(rawConfig) {
     '',
   )
   let loginInFlight = null
+  let credentials = null
+  let piAiProviders = null
+  let pendingVirtualKey = ''
+  let agentDefaultModel = null
+  let providerHandle = null
+  let workspace = null
+  let workspaceError = ''
+  let workspaceInFlight = null
+  let workspaceQueued = false
+
+  function requestError(payload, status) {
+    const error = new Error(
+      payload && typeof payload.message === 'string' ? payload.message : `请求失败（HTTP ${status}）`,
+    )
+    error.code = payload && typeof payload.code === 'string' ? payload.code : ''
+    error.httpStatus = status
+    return error
+  }
+
+  async function parseResult(res) {
+    let payload = null
+    try {
+      payload = await res.json()
+    } catch {
+      payload = null
+    }
+    if (!res.ok || !payload || payload.code !== '0') {
+      throw requestError(payload, res.status)
+    }
+    return payload.data
+  }
 
   async function postJson(path, body) {
     let res
@@ -234,20 +284,25 @@ function createRuntime(rawConfig) {
         `连接 tako-j 服务失败（${serverUrl}）：${error instanceof Error ? error.message : String(error)}`,
       )
     }
-    let payload = null
+    return parseResult(res)
+  }
+
+  async function getJson(path, accessToken, deviceId) {
+    let res
     try {
-      payload = await res.json()
-    } catch {
-      payload = null
+      res = await fetch(`${serverUrl}${path}`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'X-Device-Id': deviceId,
+        },
+      })
+    } catch (error) {
+      throw new Error(
+        `连接 tako-j 服务失败（${serverUrl}）：${error instanceof Error ? error.message : String(error)}`,
+      )
     }
-    if (!res.ok || !payload || payload.code !== '0') {
-      const message =
-        payload && typeof payload.message === 'string'
-          ? payload.message
-          : `请求失败（HTTP ${res.status}）`
-      throw new Error(message)
-    }
-    return payload.data
+    return parseResult(res)
   }
 
   async function getDeviceId() {
@@ -295,7 +350,196 @@ function createRuntime(rawConfig) {
       expiresAt: session.expiresAt ?? null,
       expired: typeof session.expiresAt === 'number' ? session.expiresAt <= Date.now() : false,
       storage: process.platform === 'darwin' ? 'macos-keychain' : 'unsupported',
+      workspace: workspaceSummary(),
+      workspaceError,
     }
+  }
+
+  function workspaceSummary() {
+    if (!workspace) return null
+    const models = Array.isArray(workspace.models) ? workspace.models : []
+    return {
+      gatewayUrl: workspace.gatewayUrl || '',
+      syncedAt: workspace.syncedAt || '',
+      virtualKey: workspace.virtualKey
+        ? {
+            name: workspace.virtualKey.name || '',
+            status: workspace.virtualKey.status || '',
+            configured: Boolean(workspace.virtualKey.value),
+          }
+        : null,
+      models: models.map((model) => ({
+        id: model.id,
+        name: model.name || model.id,
+        vendorId: model.vendorId || '',
+      })),
+      defaultModel: currentDefaultSelection(),
+    }
+  }
+
+  function currentDefaultSelection() {
+    if (!agentDefaultModel || typeof agentDefaultModel.currentSelection !== 'function') return null
+    try {
+      return agentDefaultModel.currentSelection()
+    } catch {
+      return null
+    }
+  }
+
+  function toProviderModels(models) {
+    return (Array.isArray(models) ? models : [])
+      .filter((model) => model && model.id)
+      .map((model) => {
+        const item = { id: String(model.id), name: String(model.name || model.id) }
+        if (typeof model.contextLen === 'number' && model.contextLen > 0) {
+          item.contextWindow = Math.round(model.contextLen * 10000)
+        }
+        return item
+      })
+  }
+
+  async function fetchBootstrap() {
+    const session = await readSession()
+    if (!session) throw new Error('尚未登录 tako-j')
+    const accessToken = await getAccessToken()
+    if (!accessToken) throw new Error('尚未登录 tako-j')
+    try {
+      return await getJson('/api/client/bootstrap', accessToken, session.deviceId)
+    } catch (error) {
+      if (error && error.code === TOKEN_EXPIRED_CODE) {
+        await refreshTokens()
+        const next = await readSession()
+        if (!next) throw error
+        return await getJson('/api/client/bootstrap', next.accessToken, next.deviceId)
+      }
+      throw error
+    }
+  }
+
+  async function applyWorkspace(bootstrap) {
+    workspace = bootstrap
+    workspaceError = ''
+    const value =
+      bootstrap && bootstrap.virtualKey && typeof bootstrap.virtualKey.value === 'string'
+        ? bootstrap.virtualKey.value.trim()
+        : ''
+    if (value) pendingVirtualKey = value
+    if (pendingVirtualKey && credentials && typeof credentials.set === 'function') {
+      await credentials.set(VIRTUAL_KEY_REF, pendingVirtualKey)
+    }
+    const models = toProviderModels(bootstrap && bootstrap.models)
+    const gatewayUrl = bootstrap && bootstrap.gatewayUrl ? String(bootstrap.gatewayUrl).replace(/\/+$/, '') : ''
+    if (piAiProviders && gatewayUrl && models.length > 0) {
+      const profile = {
+        displayName: 'tako-j',
+        api: 'openai-completions',
+        baseURL: `${gatewayUrl}/v1`,
+        apiKeyEnv: VIRTUAL_KEY_REF,
+        models,
+      }
+      if (providerHandle && typeof providerHandle.replace === 'function') {
+        providerHandle.replace(profile)
+      } else if (typeof piAiProviders.register === 'function') {
+        providerHandle = piAiProviders.register(PROVIDER_ROUTE, profile)
+      }
+    }
+    await followDefaultIfAlreadyTako(models)
+  }
+
+  async function followDefaultIfAlreadyTako(models) {
+    const current = currentDefaultSelection()
+    if (!current || current.provider !== PROVIDER_ROUTE || !agentDefaultModel) return
+    const ids = models.map((model) => model.id)
+    if (ids.includes(current.model) || ids.length === 0) return
+    await agentDefaultModel.saveSelection({
+      provider: PROVIDER_ROUTE,
+      model: ids[0],
+      reasoningEffort: current.reasoningEffort,
+    })
+  }
+
+  async function clearWorkspace() {
+    if (providerHandle) {
+      try {
+        providerHandle()
+      } catch {
+        // 注销失败不阻断退出
+      }
+      providerHandle = null
+    }
+    if (credentials && typeof credentials.unset === 'function') {
+      try {
+        await credentials.unset(VIRTUAL_KEY_REF)
+      } catch {
+        // 凭据本来就没有时忽略
+      }
+    }
+    pendingVirtualKey = ''
+    workspace = null
+    workspaceError = ''
+  }
+
+  async function syncWorkspace() {
+    if (workspaceInFlight) {
+      workspaceQueued = true
+      return workspaceInFlight
+    }
+    workspaceInFlight = (async () => {
+      const session = await readSession()
+      if (!session) {
+        await clearWorkspace()
+        return null
+      }
+      try {
+        const bootstrap = await fetchBootstrap()
+        await applyWorkspace(bootstrap)
+        return workspaceSummary()
+      } catch (error) {
+        workspaceError = error instanceof Error ? error.message : '拉取 tako-j 配置失败'
+        throw error
+      }
+    })()
+    try {
+      return await workspaceInFlight
+    } finally {
+      workspaceInFlight = null
+      if (workspaceQueued) {
+        workspaceQueued = false
+        syncWorkspace().catch(() => {})
+      }
+    }
+  }
+
+  async function setDefaultModel(payload) {
+    if (!agentDefaultModel || typeof agentDefaultModel.saveSelection !== 'function') {
+      throw new Error('当前 DSH 不能改默认模型')
+    }
+    const models = workspace && Array.isArray(workspace.models) ? workspace.models : []
+    const requested = payload && payload.model ? String(payload.model) : ''
+    const model = requested || (models[0] && models[0].id) || ''
+    if (!model) throw new Error('还没有可用的 tako-j 模型')
+    if (models.length > 0 && !models.some((item) => item.id === model)) {
+      throw new Error(`模型不在当前可见列表里：${model}`)
+    }
+    const selection = { provider: PROVIDER_ROUTE, model }
+    if (payload && payload.reasoningEffort) selection.reasoningEffort = payload.reasoningEffort
+    await agentDefaultModel.saveSelection(selection)
+    return status()
+  }
+
+  function bindCredentials(next) {
+    credentials = next
+    if (pendingVirtualKey && credentials && typeof credentials.set === 'function') {
+      credentials.set(VIRTUAL_KEY_REF, pendingVirtualKey).catch(() => {})
+    }
+  }
+
+  function bindPiAiProviders(next) {
+    piAiProviders = next
+  }
+
+  function bindAgentDefaultModel(next) {
+    agentDefaultModel = next
   }
 
   async function login() {
@@ -319,6 +563,7 @@ function createRuntime(rawConfig) {
           code,
           deviceId,
           codeVerifier: verifier,
+          platform: clientPlatform(),
         })
         const session = {
           version: 1,
@@ -330,6 +575,11 @@ function createRuntime(rawConfig) {
           user: data.user ?? null,
         }
         await writeSession(session)
+        try {
+          await syncWorkspace()
+        } catch {
+          // 登录已成功；配置拉取失败留给面板展示 workspaceError
+        }
         return await status()
       } finally {
         await callback.close()
@@ -342,7 +592,7 @@ function createRuntime(rawConfig) {
     }
   }
 
-  async function refresh() {
+  async function refreshTokens() {
     const session = await readSession()
     if (!session) throw new Error('尚未登录 tako-j')
     const data = await postJson('/api/client/auth/refresh', {
@@ -357,6 +607,16 @@ function createRuntime(rawConfig) {
       user: data.user ?? session.user ?? null,
     }
     await writeSession(next)
+    return next
+  }
+
+  async function refresh() {
+    await refreshTokens()
+    try {
+      await syncWorkspace()
+    } catch {
+      // 刷新令牌已成功
+    }
     return status()
   }
 
@@ -373,6 +633,7 @@ function createRuntime(rawConfig) {
       }
     }
     await keychainDelete(KEYCHAIN_ACCOUNT_SESSION)
+    await clearWorkspace()
     return status()
   }
 
@@ -380,14 +641,25 @@ function createRuntime(rawConfig) {
     const session = await readSession()
     if (!session) return null
     if (typeof session.expiresAt === 'number' && session.expiresAt <= Date.now() + REFRESH_AHEAD_MS) {
-      await refresh()
+      await refreshTokens()
       const next = await readSession()
       return next ? next.accessToken : null
     }
     return session.accessToken
   }
 
-  const service = { status, login, logout, refresh, getAccessToken }
+  const service = {
+    status,
+    login,
+    logout,
+    refresh,
+    getAccessToken,
+    syncWorkspace,
+    setDefaultModel,
+    bindCredentials,
+    bindPiAiProviders,
+    bindAgentDefaultModel,
+  }
 
   async function handleRpc(method, payload) {
     try {
@@ -396,6 +668,8 @@ function createRuntime(rawConfig) {
       if (method === 'logout') return { ok: true, value: await logout() }
       if (method === 'refresh') return { ok: true, value: await refresh() }
       if (method === 'accessToken') return { ok: true, value: await getAccessToken() }
+      if (method === 'bootstrap') return { ok: true, value: await syncWorkspace() }
+      if (method === 'setDefaultModel') return { ok: true, value: await setDefaultModel(payload) }
       return {
         ok: false,
         error: { code: 'tako-j/unknown-method', message: `未知方法：${String(method)}`, details: {} },
@@ -424,5 +698,17 @@ export function apply(ctx, config) {
   }
   ctx.inject(['connection', 'webServer'], (scope) => {
     scope.connection.rpc.handle(RPC_CHANNEL, (method, payload) => runtime.handleRpc(method, payload))
+  })
+  ctx.inject(['credentials'], (scope) => {
+    runtime.service.bindCredentials(scope.credentials)
+    runtime.service.syncWorkspace().catch(() => {})
+  })
+  ctx.inject(['piAiProviders'], (scope) => {
+    runtime.service.bindPiAiProviders(scope.piAiProviders)
+    runtime.service.syncWorkspace().catch(() => {})
+  })
+  ctx.inject(['agentDefaultModel'], (scope) => {
+    runtime.service.bindAgentDefaultModel(scope.agentDefaultModel)
+    runtime.service.syncWorkspace().catch(() => {})
   })
 }

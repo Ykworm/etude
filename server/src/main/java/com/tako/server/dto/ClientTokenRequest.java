@@ -19,6 +19,10 @@ public class ClientTokenRequest {
   @Size(max = BizConstants.CLIENT_PKCE_VALUE_MAX_LENGTH, message = "codeVerifier 过长")
   private String codeVerifier;
 
+  /** 客户端平台，如 macos / windows / linux；可空。 */
+  @Size(max = BizConstants.CLIENT_PLATFORM_MAX_LENGTH, message = "platform 过长")
+  private String platform;
+
   public String getCode() {
     return code;
   }
@@ -41,5 +45,13 @@ public class ClientTokenRequest {
 
   public void setCodeVerifier(String codeVerifier) {
     this.codeVerifier = codeVerifier;
+  }
+
+  public String getPlatform() {
+    return platform;
+  }
+
+  public void setPlatform(String platform) {
+    this.platform = platform;
   }
 }

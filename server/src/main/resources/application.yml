@@ -4,6 +4,10 @@ server:
 spring:
   application:
     name: tako-server
+  # 本地开发凭据从仓库根目录 .env 读（`.env` 不入库，模板见根目录 `.env.example`）。
+  # 支持在 server/ 或仓库根目录下启动；文件是 properties 格式（KEY=value），不是 bash export 语法。
+  config:
+    import: optional:file:./.env[.properties],optional:file:../.env[.properties]
   datasource:
     url: jdbc:postgresql://127.0.0.1:55432/tako
     username: tako
@@ -52,6 +56,7 @@ tako:
   # 模型网关（Bifrost）管理接口：凭据只存在服务端，不下发客户端、不写日志
   gateway:
     base-url: ${TAKO_GATEWAY_URL:http://127.0.0.1:8080}
+    public-url: ${TAKO_GATEWAY_PUBLIC_URL:}
     api-key: ${TAKO_GATEWAY_API_KEY:}
     setup-token: ${TAKO_GATEWAY_SETUP_TOKEN:}
     admin-user: ${TAKO_GATEWAY_ADMIN_USER:}
