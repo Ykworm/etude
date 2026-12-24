@@ -251,14 +251,33 @@ public class GatewayServiceImpl implements GatewayService {
     List<GatewayLogRow> rows = new ArrayList<>();
     for (JsonNode node : root.path("logs")) {
       String timestamp = node.path("timestamp").asText("");
-      long tokens =
-          node.has("total_tokens")
-              ? node.path("total_tokens").asLong(0)
-              : node.path("tokens").asLong(0);
+      long tokens = logTokens(node);
       String model = node.path("model").asText(node.path("model_id").asText(""));
       rows.add(new GatewayLogRow(timestamp, tokens, model));
     }
     return rows;
+  }
+
+  /**
+   * 读取一条网关日志的令牌数。Bifrost v2.9.2 的 {@code /api/logs} 把令牌数放在
+   * {@code token_usage.total_tokens}；同时兼容顶层 {@code total_tokens} / {@code tokens} 的旧结构。
+   */
+  static long logTokens(JsonNode node) {
+    JsonNode usage = node.path("token_usage");
+    if (usage.isObject()) {
+      if (usage.hasNonNull("total_tokens")) {
+        return usage.path("total_tokens").asLong(0);
+      }
+      long prompt = usage.path("prompt_tokens").asLong(0);
+      long completion = usage.path("completion_tokens").asLong(0);
+      if (prompt > 0 || completion > 0) {
+        return prompt + completion;
+      }
+    }
+    if (node.hasNonNull("total_tokens")) {
+      return node.path("total_tokens").asLong(0);
+    }
+    return node.path("tokens").asLong(0);
   }
 
   @Override
