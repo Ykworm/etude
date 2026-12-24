@@ -94,8 +94,11 @@ interface ApiResult<T> {
 }
 
 const TOKEN_KEY = 'tako_token'
+const REFRESH_KEY = 'tako_refresh'
 const USER_KEY = 'tako_user'
 const SUCCESS_CODE = '0'
+const LOGIN_PATH = '/api/auth/login'
+const REFRESH_PATH = '/api/auth/refresh'
 
 function readUser(): UserInfo | null {
   const raw = sessionStorage.getItem(USER_KEY)
@@ -108,22 +111,38 @@ function readUser(): UserInfo | null {
 }
 
 // 用 sessionStorage：同一个浏览器的不同标签页可以登录不同账号，方便演示「两个人同时编辑」
-export const session = reactive<{ token: string | null; user: UserInfo | null }>({
+export const session = reactive<{
+  token: string | null
+  refreshToken: string | null
+  user: UserInfo | null
+}>({
   token: sessionStorage.getItem(TOKEN_KEY),
+  refreshToken: sessionStorage.getItem(REFRESH_KEY),
   user: readUser(),
 })
 
 export function saveSession(login: LoginResponse): void {
   session.token = login.accessToken
+  session.refreshToken = login.refreshToken
   session.user = login.user
   sessionStorage.setItem(TOKEN_KEY, login.accessToken)
+  sessionStorage.setItem(REFRESH_KEY, login.refreshToken)
   sessionStorage.setItem(USER_KEY, JSON.stringify(login.user))
+}
+
+function saveTokens(accessToken: string, refreshToken: string): void {
+  session.token = accessToken
+  session.refreshToken = refreshToken
+  sessionStorage.setItem(TOKEN_KEY, accessToken)
+  sessionStorage.setItem(REFRESH_KEY, refreshToken)
 }
 
 export function clearSession(): void {
   session.token = null
+  session.refreshToken = null
   session.user = null
   sessionStorage.removeItem(TOKEN_KEY)
+  sessionStorage.removeItem(REFRESH_KEY)
   sessionStorage.removeItem(USER_KEY)
 }
 
@@ -141,7 +160,7 @@ export class ApiError extends Error {
 }
 
 function redirectIfUnauthorized(path: string, status: number): void {
-  if (status === 401 && path !== '/api/auth/login') {
+  if (status === 401 && path !== LOGIN_PATH) {
     clearSession()
     if (window.location.pathname !== '/login') {
       window.location.href = '/login'
@@ -164,10 +183,75 @@ async function parseResult<T>(path: string, res: Response): Promise<T> {
     const code = body?.code ?? String(res.status)
     const message = body?.message ?? `请求失败（HTTP ${res.status}）`
     const details = body?.details ?? null
-    redirectIfUnauthorized(path, res.status)
     throw new ApiError(code, res.status, message, details)
   }
   return body.data
+}
+
+interface RefreshResponse {
+  accessToken: string
+  refreshToken: string
+  tokenType: string
+  expiresIn: number
+}
+
+let refreshInFlight: Promise<boolean> | null = null
+
+async function refreshSession(): Promise<boolean> {
+  if (!refreshInFlight) {
+    refreshInFlight = doRefresh().finally(() => {
+      refreshInFlight = null
+    })
+  }
+  return refreshInFlight
+}
+
+async function doRefresh(): Promise<boolean> {
+  const refreshToken = session.refreshToken
+  if (!refreshToken) {
+    return false
+  }
+  try {
+    const res = await fetch(REFRESH_PATH, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    })
+    const data = await parseResult<RefreshResponse>(REFRESH_PATH, res)
+    saveTokens(data.accessToken, data.refreshToken)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function canRetryAfterRefresh(path: string): boolean {
+  return path !== LOGIN_PATH && path !== REFRESH_PATH
+}
+
+async function send<T>(path: string, init: RequestInit, retry: boolean): Promise<T> {
+  const res = await fetch(path, init)
+  try {
+    return await parseResult<T>(path, res)
+  } catch (error) {
+    if (
+      retry &&
+      error instanceof ApiError &&
+      error.status === 401 &&
+      canRetryAfterRefresh(path) &&
+      (await refreshSession())
+    ) {
+      const headers = new Headers(init.headers)
+      if (session.token) {
+        headers.set('Authorization', `Bearer ${session.token}`)
+      }
+      return send<T>(path, { ...init, headers }, false)
+    }
+    if (error instanceof ApiError) {
+      redirectIfUnauthorized(path, error.status)
+    }
+    throw error
+  }
 }
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -178,8 +262,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (session.token) {
     headers.set('Authorization', `Bearer ${session.token}`)
   }
-  const res = await fetch(path, { ...init, headers })
-  return parseResult<T>(path, res)
+  return send<T>(path, { ...init, headers }, true)
 }
 
 /** 上传文档图片（multipart/form-data）。不走 api()：它会强制 JSON Content-Type，FormData 不能那样发。 */
@@ -195,12 +278,7 @@ export async function uploadDocumentImage(
   const form = new FormData()
   form.append('file', file)
   const path = `/api/tenants/${tenantId}/documents/${documentId}/images`
-  const res = await fetch(path, {
-    method: 'POST',
-    headers,
-    body: form,
-  })
-  return parseResult<ImageUploadResult>(path, res)
+  return send<ImageUploadResult>(path, { method: 'POST', headers, body: form }, true)
 }
 
 /** 提交 multipart/form-data（例如批量导入成员）。api() 会强制 JSON Content-Type，FormData 不能那样发。 */
@@ -213,8 +291,7 @@ export async function uploadForm<T>(
   if (session.token) {
     headers.set('Authorization', `Bearer ${session.token}`)
   }
-  const res = await fetch(path, { method: 'POST', headers, body: form })
-  return parseResult<T>(path, res)
+  return send<T>(path, { method: 'POST', headers, body: form }, true)
 }
 
 const fileSrcCache = new Map<string, Promise<string>>()

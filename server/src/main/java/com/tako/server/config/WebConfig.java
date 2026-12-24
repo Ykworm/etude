@@ -8,7 +8,7 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * 统一走 sa-token 登录校验：/api/** 都要登录，登录接口、服务间接口、健康检查、图片读取除外。
+ * 统一走 sa-token 登录校验：/api/** 都要登录，登录/刷新接口、服务间接口、健康检查、图片读取除外。
  * 权限判定（角色、项目成员、只读）由各接口在业务层自己判。
  * /api/files/** 靠随机文件 ID 不可枚举访问；读图接口返回 JSON 包装，前端再还原成图片。
  */
@@ -23,6 +23,7 @@ public class WebConfig implements WebMvcConfigurer {
         .addPathPatterns("/api/**")
         .excludePathPatterns(
             "/api/auth/login",
+            "/api/auth/refresh",
             "/api/client/auth/token",
             "/api/client/auth/refresh",
             "/api/client/auth/logout",

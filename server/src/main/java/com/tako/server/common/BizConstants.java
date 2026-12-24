@@ -138,4 +138,10 @@ public final class BizConstants {
   public static final int CLIENT_PKCE_VALUE_MAX_LENGTH = 128;
   public static final int CLIENT_STATE_MAX_LENGTH = 128;
   public static final String CLIENT_TOKEN_TYPE = "Bearer";
+
+  public static final String WEB_REFRESH_TOKEN_PREFIX = "rt_";
+  public static final int WEB_ACCESS_TOKEN_TTL_SECONDS = 86400;
+  public static final int WEB_REFRESH_TOKEN_TTL_SECONDS = 604800;
+  public static final String WEB_TOKEN_TYPE = "Bearer";
+  public static final int WEB_REFRESH_TOKEN_MAX_LENGTH = 128;
 }
