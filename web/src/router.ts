@@ -10,6 +10,7 @@ import AdminsView from './views/AdminsView.vue'
 import LoginSyncView from './views/LoginSyncView.vue'
 import SettingsView from './views/SettingsView.vue'
 import ModelsView from './views/ModelsView.vue'
+import VirtualKeysView from './views/VirtualKeysView.vue'
 import ForbiddenView from './views/ForbiddenView.vue'
 import { session } from './api'
 import { canUseConsole, homePath } from './access'
@@ -37,6 +38,12 @@ const router = createRouter({
       path: '/console/members/:memberId',
       name: 'console-member-detail',
       component: MemberDetailView,
+      meta: { console: true },
+    },
+    {
+      path: '/console/virtual-keys',
+      name: 'console-virtual-keys',
+      component: VirtualKeysView,
       meta: { console: true },
     },
     {

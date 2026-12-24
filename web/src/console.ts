@@ -11,6 +11,25 @@ export interface VirtualKey {
   rotatedAt?: string | null
 }
 
+export interface VirtualKeyItem {
+  memberId: string
+  memberName: string
+  account: string
+  deptId?: string | null
+  deptName?: string | null
+  name: string
+  status: string
+  value?: string | null
+  createdAt?: string | null
+  expiresAt?: string | null
+  rotatedAt?: string | null
+}
+
+export interface VirtualKeyList {
+  items: VirtualKeyItem[]
+  page: PageInfo
+}
+
 export interface MemberUsage {
   from: string
   to: string

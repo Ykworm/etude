@@ -31,6 +31,7 @@
     ] },
     { key: 'org', label: '成员与组织', roles: OWNER_DEPUTY, items: [
       { code: 'A-02', title: '成员', file: 'admin/a-02-members.html' },
+      { code: 'A-22', title: '虚拟 Key', file: 'admin/a-22-virtual-keys.html' },
       { code: 'A-05', title: '部门', file: 'admin/a-05-departments.html' },
       { code: 'A-06', title: '管理员', file: 'admin/a-06-admins.html' },
       { code: 'A-07', title: '登录与同步', file: 'admin/a-07-login-sync.html' }
@@ -177,7 +178,7 @@
       g.items.forEach(function (it) {
         if (it.roles && it.roles.indexOf(session.role) === -1) return;
         html += '<a class="nav-item" data-code="' + it.code + '" href="' + rootPrefix() + it.file + '">';
-        html += '<span class="nav-code">' + it.code + '</span><span class="nav-title">' + esc(it.title) + '</span>';
+        html += '<span class="nav-title">' + esc(it.title) + '</span>';
         html += '</a>';
       });
       html += '</div></div>';

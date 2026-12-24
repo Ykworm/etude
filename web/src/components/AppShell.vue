@@ -39,6 +39,7 @@ const navGroups = computed<NavGroup[]>(() => {
       label: '成员与组织',
       items: [
         { to: '/console/members', label: '成员', active: pathIs('/console/members') },
+        { to: '/console/virtual-keys', label: '虚拟 Key', active: pathIs('/console/virtual-keys') },
         { to: '/console/departments', label: '部门', active: pathIs('/console/departments') },
         { to: '/console/admins', label: '管理员', active: pathIs('/console/admins') },
         { to: '/console/login-sync', label: '登录与同步', active: pathIs('/console/login-sync') },

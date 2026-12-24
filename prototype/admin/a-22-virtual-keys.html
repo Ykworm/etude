@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>虚拟 Key · Tako-j 企业控制台</title>
+<link rel="stylesheet" href="../assets/app.css">
+<style>
+.vk-value { font-size: 12px; word-break: break-all; }
+</style>
+</head>
+<body data-page="A-22">
+<main id="content">
+  <div class="page-head">
+    <div>
+      <div class="page-title">虚拟 Key</div>
+      <div class="page-desc">查看本企业成员的虚拟 Key，复制后交给对应成员。操作只改内存数据，刷新后恢复。</div>
+    </div>
+  </div>
+  <div id="vk-table"></div>
+</main>
+
+<script src="../data/mock.js"></script>
+<script src="../assets/layout.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+(function () {
+  document.addEventListener('tako:ready', init);
+
+  function init() {
+    if (!Tako.hasRole('owner', 'deputy')) {
+      document.getElementById('vk-table').innerHTML = Tako.noPermission();
+      return;
+    }
+    var members = MOCK.help.entMembers(Tako.session().enterpriseId || 'E-1001');
+    Tako.table(document.getElementById('vk-table'), {
+      data: members,
+      pageSize: 10,
+      search: { placeholder: '搜索姓名 / 账号 / Key 名', keys: ['name', 'account', 'vkName'] },
+      columns: [
+        { key: 'name', title: '成员', width: '14%', render: function (m) { return Tako.esc(m.name); } },
+        { key: 'account', title: '账号', width: '12%', render: function (m) { return '<span class="mono">' + Tako.esc(m.account) + '</span>'; } },
+        { key: 'deptId', title: '部门', width: '12%', render: function (m) { return Tako.esc(MOCK.help.deptName(m.deptId)); } },
+        { key: 'vkeyName', title: 'Key 名', width: '16%', render: function (m) { return '<span class="mono">' + Tako.esc(m.vkey.name) + '</span>'; } },
+        { key: 'vkeyStatus', title: '状态', width: '10%', render: function (m) { return Tako.statusTag(m.vkey.status); } },
+        { key: 'vkeyValue', title: '虚拟 Key', render: function (m) {
+          return m.vkey.value ? '<span class="mono vk-value">' + Tako.esc(m.vkey.value) + '</span>' : '<span class="faint">—</span>';
+        } },
+        { key: 'ops', title: '操作', align: 'right', render: function (m) {
+          if (!m.vkey.value) return '<span class="faint">—</span>';
+          return '<button class="link-btn" data-copy="' + Tako.esc(m.id) + '">复制</button>';
+        } }
+      ]
+    });
+    document.getElementById('vk-table').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-copy]');
+      if (!btn) return;
+      var id = btn.getAttribute('data-copy');
+      var member = members.filter(function (m) { return m.id === id; })[0];
+      if (!member || !member.vkey.value) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(member.vkey.value).then(function () {
+          Tako.toast('已复制「' + member.name + '」的虚拟 Key', 'success');
+        }).catch(function () {
+          Tako.toast('复制失败，请手动选择后复制', 'warning');
+        });
+      } else {
+        Tako.toast('已复制「' + member.name + '」的虚拟 Key', 'success');
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

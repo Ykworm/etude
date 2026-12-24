@@ -46,6 +46,7 @@
      source        'manual' | 'wecom' | 'feishu' | 'import'（来源）
      vkey          虚拟 Key：{ status: '已开通'|'停用中'|'已停用',
                              name: 'bf-E1001-M1001',   // 网关里的 Key 名
+                             value,                    // 演示用明文；停用中 / 已停用为 null
                              createdAt, expiresAt, rotatedAt }
      lastLoginAt   最近登录 'YYYY-MM-DD HH:mm'，可为 null
      createdAt     加入时间
@@ -200,13 +201,24 @@
     { id: 'M-1011', enterpriseId: 'E-1001', name: '曹铭轩', account: 'cao.mingxuan', email: 'cao.mingxuan@xingyun.example', phone: '138-0101-0011', deptId: 'D-1003', role: 'member', status: '正常', source: 'wecom', vkey: vkey('已停用', '2026-11-12', '2026-12-12', null), lastLoginAt: '2026-11-08 17:26', createdAt: '2026-11-12' },
     { id: 'M-1012', enterpriseId: 'E-1001', name: '吴倩文', account: 'wu.qianwen', email: 'wu.qianwen@xingyun.example', phone: '138-0101-0012', deptId: 'D-1002', role: 'member', status: '停用中', source: 'manual', vkey: vkey('停用中', '2026-11-20', '2027-05-20', null), lastLoginAt: '2026-12-03 09:30', createdAt: '2026-11-20' }
   ];
-  // 给每个虚拟 Key 补上网关里的名字（IAM 按租户编号和成员编号生成）
-  members.forEach(function (m) { m.vkey.name = 'bf-' + m.enterpriseId.replace('-', '') + '-' + m.id.replace('-', ''); });
   // 其他两家企业各有一名主管理员，平台后台用
   members.push(
     { id: 'M-2001', enterpriseId: 'E-1002', name: '魏子谦', account: 'weiziqian', email: 'weiziqian@langang.example', phone: '139-0202-0001', deptId: null, role: 'owner', status: '正常', source: 'manual', vkey: vkey('已开通', '2026-12-20', '2027-06-20', null), lastLoginAt: '2026-12-21 10:18', createdAt: '2026-12-20' },
     { id: 'M-3001', enterpriseId: 'E-1003', name: '程屹', account: 'chengyi', email: 'chengyi@fengling.example', phone: '137-0303-0001', deptId: null, role: 'owner', status: '已停用', source: 'manual', vkey: vkey('已停用', '2026-05-11', '2026-11-11', null), lastLoginAt: '2026-11-10 15:02', createdAt: '2026-05-11' }
   );
+  // 给每个虚拟 Key 补上网关里的名字（IAM 按租户编号和成员编号生成）
+  members.forEach(function (m) { m.vkey.name = 'bf-' + m.enterpriseId.replace('-', '') + '-' + m.id.replace('-', ''); });
+  // 原型演示用的虚拟 Key 明文。实施时从网关现读，网站不落库。
+  members.forEach(function (m) {
+    if (m.vkey.status !== '已开通') {
+      m.vkey.value = null;
+      m.vkName = m.vkey.name;
+      return;
+    }
+    var seed = (m.enterpriseId + m.id).replace(/-/g, '').toLowerCase();
+    m.vkey.value = 'sk-bf-demo' + seed + '000000000000000000000000000000'.slice(0, Math.max(0, 32 - seed.length));
+    m.vkName = m.vkey.name;
+  });
 
   /* ---------- 项目（4 个，各有负责人 / 成员 / 只读） ---------- */
   var projects = [

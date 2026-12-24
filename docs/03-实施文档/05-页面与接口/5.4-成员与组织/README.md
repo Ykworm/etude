@@ -1,6 +1,6 @@
 ## 5.4 成员与组织
 
-本节覆盖企业控制台「成员与组织」下的七个页面：A-02 成员、A-03 添加成员、A-04 成员详情、A-05 部门、A-06 管理员、A-07 登录与同步、A-21 企业设置。共 31 个功能点。
+本节覆盖企业控制台「成员与组织」下的页面：A-02 成员、A-03 添加成员、A-04 成员详情、A-22 虚拟 Key、A-05 部门、A-06 管理员、A-07 登录与同步、A-21 企业设置。共 32 个功能点。
 
 通用约定（不再逐块重复）：
 
@@ -19,6 +19,7 @@
 | A-02 成员 | [A-02-成员.md](A-02-成员.md) |
 | A-03 添加成员 | [A-03-添加成员.md](A-03-添加成员.md) |
 | A-04 成员详情 | [A-04-成员详情.md](A-04-成员详情.md) |
+| A-22 虚拟 Key | [A-22-虚拟Key.md](A-22-虚拟Key.md) |
 | A-05 部门 | [A-05-部门.md](A-05-部门.md) |
 | A-06 管理员 | [A-06-管理员.md](A-06-管理员.md) |
 | A-07 登录与同步 | [A-07-登录与同步.md](A-07-登录与同步.md) |
@@ -31,6 +32,7 @@
 | A-02 | 成员 | 6 | `GET /api/tenants/{tenantId}/members`、`POST /api/tenants/{tenantId}/members/{memberId}/deactivate`、`POST /api/tenants/{tenantId}/members/{memberId}/activate`、`POST /api/tenants/{tenantId}/members/{memberId}/rotate-key`、`POST /api/tenants/{tenantId}/members/{memberId}/department`、`GET /api/tenants/{tenantId}/members/{memberId}`、`GET /api/tenants/{tenantId}/members/{memberId}/projects` | owner、deputy |
 | A-03 | 添加成员 | 2 | `POST /api/tenants/{tenantId}/members`、`POST /api/tenants/{tenantId}/members/import` | owner、deputy |
 | A-04 | 成员详情 | 3 | `GET /api/tenants/{tenantId}/members/{memberId}`、`GET /api/tenants/{tenantId}/members/{memberId}/projects` | owner、deputy |
+| A-22 | 虚拟 Key | 1 | `GET /api/tenants/{tenantId}/virtual-keys` | owner、deputy |
 | A-05 | 部门 | 8 | `GET /api/tenants/{tenantId}/departments`、`POST /api/tenants/{tenantId}/departments`、`GET /api/tenants/{tenantId}/departments/{departmentId}`、`PATCH /api/tenants/{tenantId}/departments/{departmentId}`、`DELETE /api/tenants/{tenantId}/departments/{departmentId}`、`GET /api/tenants/{tenantId}/members?deptId=`、`GET /api/tenants/{tenantId}/departments/{departmentId}/quota`、`PATCH /api/tenants/{tenantId}/department-quotas/{quotaId}` | owner、deputy |
 | A-06 | 管理员 | 3 | `GET /api/tenants/{tenantId}/admins`、`POST /api/tenants/{tenantId}/admins`、`DELETE /api/tenants/{tenantId}/admins/{memberId}` | owner、deputy（任命与撤销仅 owner） |
 | A-07 | 登录与同步 | 7 | `GET /api/tenants/{tenantId}/login-methods`、`PATCH /api/tenants/{tenantId}/login-methods/{methodId}`、`GET /api/tenants/{tenantId}/sync-config`、`PATCH /api/tenants/{tenantId}/sync-config`、`GET /api/tenants/{tenantId}/sync-logs`、`POST /api/tenants/{tenantId}/sync-config/run` | owner、deputy |

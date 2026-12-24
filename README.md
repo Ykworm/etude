@@ -2,7 +2,7 @@
 
 本仓库有两层内容：
 
-- **方案与原型**（`docs/`、`prototype/`）：总体方案、实施文档（120 个功能点）、24 页控制台原型、公网站点 `https://0cn1o2xjn5lyj.space.mcode.cn`。
+- **方案与原型**（`docs/`、`prototype/`）：总体方案、实施文档（121 个功能点）、25 页控制台原型、公网站点 `https://0cn1o2xjn5lyj.space.mcode.cn`。
 - **第一版代码**（`db/`、`server/`、`doc-service/`、`web/`）：已跑通登录、我的项目、在线文档协作，以及企业控制台里的成员与组织、模型供应商密钥、企业 / 部门月度额度。文档支持**富文本与 Markdown 源码两种编辑模式**，可在页面里切换；富文本里可以**上传图片**（内嵌在网站里的图片存储，不另起文件服务）。进度见 `docs/08-实施进度.md`。
 
 技术栈按方案第 13 节：Java 21 + Spring Boot 3 + MyBatis-Plus + sa-token、PostgreSQL 17、Node + Hocuspocus（Yjs）+ Tiptap、Vue 3 + TypeScript + Vite。部署不用容器（Docker 只用来起本机开发用的 PostgreSQL）。
@@ -14,7 +14,7 @@
 | `db/init.sql` | 最小表（租户 / 成员 / 项目 / 项目成员 / 文档 / 写锁 / 文档正文 / 图片对象 / 供应商密钥归属）+ 种子数据 |
 | `server/` | Spring Boot 3 网站：登录、我的项目、项目文档、写锁、文档图片、成员与组织、供应商密钥、企业 / 部门额度、`POST /api/internal/doc-permissions` |
 | `doc-service/` | 在线文档服务（Hocuspocus）：协作通道 WS、权限回调、正文落 PostgreSQL；`scripts/seed-docs.mjs` 写种子正文 |
-| `web/` | Vue 3 前端：登录 / 我的项目 / 文档协作页，以及企业控制台（成员、部门、管理员、登录与同步、模型、企业设置） |
+| `web/` | Vue 3 前端：登录 / 我的项目 / 文档协作页，以及企业控制台（成员、虚拟 Key、部门、管理员、登录与同步、模型、企业设置） |
 | `docs/`、`prototype/`、`HANDOFF` | 方案、原型、发布脚本；与前四者互不影响 |
 | `docs/05-开发规范.md` | 网站分层、MyBatis-Plus、统一返回体、文件接口包装；`AGENTS.md` 引用这份规范 |
 | `docs/07-Agent沙箱凭据隔离与出口代理安全.md` | 云端沙箱与 Always-on Agent 的凭据隔离、出口代理注入模型：威胁模型、攻击链、防线与验收清单（讨论稿） |

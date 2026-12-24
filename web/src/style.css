@@ -1679,6 +1679,12 @@ h3 {
   user-select: all;
 }
 
+.vk-value {
+  display: inline-block;
+  max-width: 280px;
+  padding: 4px 8px;
+}
+
 .created-panel {
   display: flex;
   flex-direction: column;
