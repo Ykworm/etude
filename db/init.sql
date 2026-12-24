@@ -2,7 +2,7 @@
 -- 仅包含本切片需要的表；成员/部门/管理员/额度等管理表后续切片再补。
 -- 所有演示账号的密码都是 tako1234（BCrypt，cost 10）。
 
-DROP TABLE IF EXISTS doc_content, doc_lock, document, project_member, project, member, tenant CASCADE;
+DROP TABLE IF EXISTS file_object, doc_content, doc_lock, document, project_member, project, member, tenant CASCADE;
 
 CREATE TABLE tenant (
   id          varchar(32) PRIMARY KEY,
@@ -66,6 +66,22 @@ CREATE TABLE doc_content (
   ydoc        bytea       NOT NULL,
   updated_at  timestamptz NOT NULL DEFAULT now()
 );
+
+-- 文档图片：内嵌在网站里的文件存储（不另起文件服务进程），图片二进制直接存库。
+-- id 是带前缀的随机串（F- + 32 位十六进制），读图接口不校验登录、靠不可枚举的 ID 访问。
+CREATE TABLE file_object (
+  id          varchar(40)  PRIMARY KEY,
+  tenant_id   varchar(32)  NOT NULL REFERENCES tenant (id),
+  document_id varchar(32)  NOT NULL REFERENCES document (id) ON DELETE CASCADE,
+  name        varchar(200) NOT NULL,
+  mime        varchar(64)  NOT NULL,
+  size_bytes  integer      NOT NULL,
+  content     bytea        NOT NULL,
+  created_by  varchar(32)  NOT NULL REFERENCES member (id),
+  created_at  timestamptz  NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_file_object_document ON file_object (document_id);
 
 -- ---------- 种子数据 ----------
 INSERT INTO tenant (id, name, status) VALUES

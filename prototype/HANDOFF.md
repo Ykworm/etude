@@ -1169,3 +1169,109 @@ if (!Tako.hasRole('owner', 'deputy')) {
 
 **验收**：`npm run typecheck`、`npm run build` 通过；富文本工具栏端到端 `/tmp/tako-toolbar-e2e.mjs`（headless Chrome）**PASS 21 / FAIL 0**：工具栏显示（18 个按钮）、未领锁禁用 / 领锁可用、加粗产生 `<strong>` 且按钮高亮、再点取消加粗、H2 生成二级标题、无序列表回车造两项并空项退回、斜体/下划线/删除线、非法 `javascript:` 链接被拦 + 合法 https 链接生成 `<a>`、代码块、清除格式 + 引用、分隔线、撤销/重做、切 Markdown 工具隐藏、切回富文本工具栏回来且格式正常、无 JS 异常。另用 headless 截图目视确认排版正常（工具栏在文档卡片顶部，窄宽度自动换行）。
 - 收尾：DOC-3001 清回种子正文并重启文档服务；README 补工具栏与验收说明。
+
+## 第 18 轮（2026-12-24）：文档图片——内嵌存储（不另起文件服务）
+
+**用户问**：「现在不支持图片？」→ 我给了两条路（外链贴图 / 上传图片）→ 用户：「能否开启一个很小的开源的文件服务支持这种图片存储」→ 再补「或者内嵌一个」。
+
+**选型结论**：不另起独立文件服务进程，也不引 Spring Content 这类内嵌库，图片存储直接内嵌进现有 Spring Boot 网站 + PostgreSQL（`file_object` 表存 `bytea`）：
+- 少一个进程 / 端口 / 启动顺序 / 健康检查（独立开源小服务如 dufs / minio 都要多守一个东西，部署也不用容器）；
+- Spring Content 3.0.17 虽然是现成的「内嵌开源库」（`spring-content-jpa-boot-starter` / `spring-content-fs-boot-starter`），但要额外引 JPA / Spring Data，且它自带的 REST 端点不经过现有 sa-token 登录校验，还得再包一层，反而更重；
+- 自写两个接口（上传 + 读图）与现有 JdbcTemplate 风格一致，零新依赖。
+
+**后端改动**：
+- `db/init.sql`：新增 `file_object(id, tenant_id, document_id, name, mime, size_bytes, content bytea, created_by, created_at)` + `idx_file_object_document`，加入 DROP 列表（表数 7 → 8）；已在运行中的开发库用 `CREATE TABLE IF NOT EXISTS` 单独补建（没有整脚本 DROP 重建，DOC-3004 用户正文未动）。
+- `Store.java`：加 `FileObject` 记录 + `insertFile` / `findFile`。
+- `DocumentController.java`：`POST /api/tenants/{tenantId}/documents/{documentId}/images`（multipart 字段 `file`）——登录 + 同文档 `access()` 判可写（只读 `40302`）；空 `40004`（400）、超 5MB `40002`（413）、非 PNG/JPEG/GIF/WebP `40003`（415）；**类型按文件头魔数判定**（不信客户端 Content-Type，不接受 SVG）；文件 ID 为 `F-` + 32 位随机十六进制；返回 `{ id, url: "/api/files/F-…", name, mime, size }`；文件名去掉路径/控制字符、截到 120 字符。
+- 新增 `FileController.java`：`GET /api/files/{fileId}`——**不校验登录**（`<img src>` 带不了 `Authorization` 头，前端令牌在 `sessionStorage`），靠随机 ID 不可枚举；响应 `Content-Type` 用库里存的 mime、带 `X-Content-Type-Options: nosniff`、`Cache-Control: public, max-age=31536000, immutable`；不存在 `40401`。
+- `WebConfig.java`：`SaInterceptor` 的 `excludePathPatterns` 加 `/api/files/**`（第一版上线后读图仍 401 的原因就是这条，补上后 200）。
+- `application.yml`：`spring.servlet.multipart.max-file-size: 6MB` / `max-request-size: 8MB`（控制器自己判 5MB）；`GlobalExceptionHandler` 加 `MaxUploadSizeExceededException` → 413 `40002`。
+
+**前端改动**：
+- 依赖 `@tiptap/extension-image@3.35.3`（与其它 Tiptap 同版本，精确版本）。
+- `web/src/api.ts`：新增 `uploadDocumentImage(tenantId, documentId, file)`（multipart，不能走 `api()`，它会强制 JSON Content-Type）与 `ImageUploadResult`。
+- `web/src/views/DocView.vue`：编辑器 extensions 加 `Image.configure({ allowBase64: false })`；工具栏最后一组加「图片」按钮（`!canEdit || uploadingImage` 禁用；隐藏 `<input type="file" accept="image/png,image/jpeg,image/gif,image/webp">`）；选文件后先在前端拦类型与 5MB，再上传 → `editor.chain().focus().setImage({ src, alt: name })` 插入；失败写 `actionError` 横幅。切 Markdown 时 turndown 默认规则输出 `![alt](src)`；切回富文本时 markdown-it 渲染的 `<img>` 由 ProseMirror 解析回 image 节点。
+- `web/src/style.css`：`.image-file-input{display:none}`、正文 `.tiptap img` 与 `.md-preview img` `max-width:100%`、选中图片描边。
+
+**验收**：
+- `npm run typecheck`、`npm run build` 通过；后端 `mvn package` 通过。
+- curl：201 上传 + 公开 GET 200 `image/png` 70 字节 `nosniff` + 字节一致；只读 403 `40302`；跨企业 404 `40402`；SVG 415 `40003`；5.5MB 413 `40002`；缺文件 400 `40004`；未知 ID 404 `40401`；未登录上传 401 `40101`。
+- 浏览器端到端 `/tmp/tako-image-e2e.mjs`（headless Chrome 三标签页）：**PASS 21 / FAIL 0**——「图片」按钮未领锁禁用 / 领锁可用；真实鼠标点击弹出文件选择（`Page.fileChooserOpened` 拦截 + `DOM.setFileInputFiles`）；上传后正文出现 `/api/files/F-…` 图片节点并加载、alt 是原文件名、无错误横幅；读图 200/`image/png`/`nosniff`；第二标签页（苏婉青）不刷新看到图片且按钮禁用；切 Markdown 源码含 `![tako-test.png](/api/files/F-…)`、预览加载、B 自动跟随；切回富文本图片节点还在、B 跟随；刷新后仍在且写锁还在；SVG 与 5.5MB 被前端拦下；只读成员（韩思成）能看到图、按钮禁用、绕过界面调上传接口得 403 `40302`；三标签页无 JS 异常。
+- 回归：`/tmp/tako-toolbar-e2e.mjs` 21/0、`/tmp/tako-md-e2e.mjs` 20/0、`/tmp/tako-e2e.mjs` 28/0。
+- 截图 `/tmp/tako-image.png` 目视：工具栏多出「图片」按钮、图片节点在正文里。
+- 收尾：DOC-3001 清回种子（1467 字节，Yjs 编码随 clientID 略有差异）、删掉测试上传的 `file_object` 行、`doc_lock` 只剩用户自己在 DOC-3004 的锁；文档服务已重启。README 补「图片（内嵌存储）」小节、接口、错误码、验收与边界。
+
+**踩坑**：
+- 读图接口第一次实测 401：`WebConfig` 的 `SaInterceptor` 拦了整个 `/api/**`，而 `FileController` 里没有 `StpUtil.checkLogin()` 之外的放行；在 `excludePathPatterns` 加 `/api/files/**` 后 200。
+- headless 里用 `Runtime.evaluate` 调 `button.click()` 打不开文件选择（没有用户激活）→ 端到端脚本改用 `Input.dispatchMouseEvent` 真实点按钮坐标，配合 `Page.setInterceptFileChooserDialog` 才能拿到 `Page.fileChooserOpened` 的 `backendNodeId`，再 `DOM.setFileInputFiles`。
+- 刷新后写锁仍在（存在库里），端到端脚本一开始把「结束编辑」按钮误当成「开始编辑」点掉，导致后面的图片按钮变禁用；改成只在按钮文字是「开始编辑」时才领锁。
+
+**已知边界**（同步写进 README）：只支持工具栏上传 PNG/JPEG/GIF/WebP ≤ 5MB，不支持粘贴/拖拽上传与外链图片节点；删除正文图片不删 `file_object` 行（无孤儿清理、无管理界面）；上传判「对文档可写」、不强制写锁（与正文一致）；读图不校验登录（随机 ID 不可枚举）。
+
+## 第 19 轮（2026-12-24）：写锁互斥 → 多人同时编辑
+
+**用户反馈**：发来 DOC-3004 的截图——林知远 14:20 领的写锁一直没放（写锁不随关页释放），另一个账号（陈立，P-2002 负责人）打开只读到「文档正被『林知远』编辑，写锁释放后才能开始编辑」，问「奇怪了 不是可以一起编辑吗」。我解释：竖切一把写锁做成成员之间也互斥（前端 `canEdit = isMine`、`DocView.vue:96`），WS 层（`doc-service/src/server.ts:113`）本来就只按角色判只读。用户拍板：**改成多人同时编辑**。
+
+**改动（只改前端 `web/src/views/DocView.vue` + `style.css`；后端、doc-service 没动）**：
+- 编辑权改成按角色：`canEdit = computed(() => !!doc.value?.canWrite)`（企业 owner/deputy 或项目负责人/成员）；只读角色仍然只读。删掉 `isMine` / `lock` / `lockText` / `lockClass` / `startEdit` / `stopEdit` / `actionBusy` 及页头「开始编辑 / 结束编辑」按钮（`.doc-actions`）。
+- 页头徽标改成「可编辑 / 只读」（`permissionText` / `permissionClass`）；横幅：只读角色照旧提示，可写角色提示「可以直接编辑；可写成员可以多人同时编辑同一份文档，修改实时合并」。
+- 模式切换（富文本 ⇄ Markdown）不再要求持锁：可写成员都能切（`switchMode` 与两个分段按钮的禁用条件从 `!isMine` 改成 `!canEdit`；只读禁用）；切换后依旧经 `meta.mode` 让所有在线成员自动跟随。
+- 侧栏「写锁状态」卡改成「协作状态」：编辑模式 / 协作通道 / 我的角色 / 我的权限（可编辑（多人同时）/ 只读）+ **在线协作者**（Yjs awareness：`provider.awareness.on('change', refreshOnlineUsers)`，按 名称|颜色 去重，显示 `在线 N 人：● 林知远 ● 苏婉青`）；「怎么验证多人编辑」步骤改写为同时编辑的流程。`style.css` 加 `.online-user` / `.online-dot`。
+- 后端不动：`POST/DELETE .../locks` 与 `doc_lock` 表保留（第二版 Agent 写入 / 旧调用），详情接口照旧返回 `lock`，网页端不再用；DOC-3004 上旧的锁行没动（不再影响编辑）。`canWrite` 本来就在详情接口里，doc-service 的 `doc-permissions` 判 `canWrite` 也早已按角色，前端与 WS 层现在一致。
+- 未改 `docs/01–03` 方案 / 实施文档（里面仍写着「同一份文档同一时间只有一个写者」/ FEAT-A-15-5/6 写锁流程）——本轮只落代码与 README / HANDOFF，要不要回写方案等用户定。
+
+**验收**：`npm run typecheck`、`npm run build` 通过；新端到端脚本 `/tmp/tako-multi-e2e.mjs`（headless Chrome 三标签页：林知远=可写负责人、苏婉青=可写成员、韩思成=只读）：**PASS 24 / FAIL 0**——
+- 两个可写账号打开 DOC-3001 即可编辑（contenteditable=true），页面无「开始编辑 / 结束编辑」按钮、徽标「可编辑」、工具栏 19/19 可用、模式切换可用；侧栏在线协作者从 1 人变 2 人（林知远、苏婉青）。
+- 两人同时打字（各自在正文段落里 `Input.insertText`）→ 两边都出现两段文字（Yjs 合并）；B 用工具栏加粗 → A 实时看到 `<strong>B粗体</strong>`。
+- A 点「图片」上传测试 PNG（真实鼠标点击 + `Page.fileChooserOpened`）→ A 插入 `/api/files/F-…` 且加载、B 实时看到。
+- A 切「Markdown 源码」→ B 自动跟随且 `contenteditable=true`（以前只读）；源码含并发文字与 `![tako-test.png](/api/files/F-…)`；B 在源码里打字 A 实时看到；**B 切回「富文本」** → A 自动跟随、B 写的源码进富文本、图片节点还在。
+- 再切 Markdown，两人同时改源码 → 两边收敛（两段都在）；A 切回富文本 → B 跟随且两段都在。
+- 只读成员韩思成：徽标「只读」、不可编辑、工具栏与模式切换全禁用、能看到别人修改；绕过界面直接调上传接口 403 `40302`。
+- B 刷新后仍可编辑，两人文字与图片都在；三个标签页无 JS 异常 / console.error。
+
+**踩坑（都是测试脚本的，不是产品缺陷）**：
+- 旧写锁流程的端到端脚本（`/tmp/tako-e2e.mjs` / `md` / `toolbar` / `image`）按「点开始编辑领写锁」写的，现在没有那个按钮，已不适用（保留作历史）。
+- 测试里点正文 y+30 会落进 H1 标题里，导致并发文字插进标题、还把 B 的「【B同时写】」岔开成不连续串；改成点正文第一段 `<p>` 中间。
+- 加粗测试一开始「点工具栏加粗 → 又点编辑器定位 → 打字」，点击编辑器会清掉 toggle 状态 → 改成先定位光标、再点加粗、直接 `Input.insertText`。
+- 正文里有图片后，ProseMirror 会多渲染一个 `<img class="ProseMirror-separator" alt="">`（空段落占位），测试选择器 `querySelector('.tiptap img')` 会选中它（naturalWidth=0）；改成 `img[src^="/api/files/"]`。
+- 收尾：DOC-3001 清回种子、删除测试上传的 `file_object` 行、文档服务重启；DOC-3004 的用户写锁与正文未动。
+
+## 第 20 轮（2026-12-24）：图片支持直接粘贴（富文本 + Markdown 源码）
+
+**用户问**：「不能直接粘贴图片吗」——此前只有工具栏「图片」选文件，⌘/Ctrl+V 粘贴截图不会上传。
+
+**改动（只改 `web/src/views/DocView.vue`，README 同步）**：
+- 图片上传逻辑抽成 `uploadAndInsertImage(file)`（工具栏选文件与粘贴共用）；新增 `imageFileError`、`clipboardImageFiles(event)`（从 `clipboardData.items` 里取 `kind=file` 且 `type` 以 `image/` 开头的文件）。
+- **富文本**：`useEditor` 加 `editorProps.handlePaste: (_view, event) => handleRichPaste(event)`；剪贴板有图片 → `preventDefault()` 拦下默认粘贴，依次上传并 `setImage({ src, alt: 文件名 })` 插到光标处（多张依次插）；没有图片返回 `false`，普通文字 / HTML 粘贴照旧走 ProseMirror。
+- **Markdown 源码**：`mountMarkdown` 时在 `cmView.dom` 上用**捕获阶段**监听 `paste`（`handleMarkdownPaste`），剪贴板有图片 → `preventDefault()` + `stopImmediatePropagation()` 拦下 CodeMirror 自己的粘贴，上传后在光标处 `dispatch` 插入 `![文件名](/api/files/F-…)` 并把光标移到后面；`unmountMarkdown` 时移除监听。
+- 只读角色：`canEdit=false` 直接放行（不会上传/插入）；前端类型/5MB 校验与工具栏选文件一致；失败仍写 `actionError` 横幅。
+- 编辑提示文案补一句「也可以直接粘贴截图 / 图片（自动上传并插入）」。
+
+**验收**：`npm run typecheck`、`npm run build` 通过；新脚本 `/tmp/tako-paste-e2e.mjs`（headless Chrome 三标签页）：**PASS 13 / FAIL 0**——
+- 富文本里在段落中合成 `ClipboardEvent('paste', { clipboardData: DataTransfer+File png })`：事件被 `preventDefault` 接住；上传后正文出现 `/api/files/F-…` 图片节点且 naturalWidth>0，alt 是原文件名；`GET` 该地址 200 `image/png` 70 字节；第二标签页（苏婉青）实时看到。
+- 粘贴普通文字（`text/plain`）：文字照常粘进正文（我们的 handler 返回 false，由 ProseMirror 处理）。
+- 切 Markdown 源码 → 在 `.cm-content` 合成粘贴图片 → 源码出现 `![md-shot.png](/api/files/F-…)`、右侧预览两张图都加载、B 的源码同步；切回富文本两个图片节点都在（alt：md-shot.png / paste-shot.png）。
+- 只读成员（韩思成）粘贴图片：不上传、不插入（图片数量不变、事件未被 preventDefault）。
+- 工具栏「图片」按钮仍可用；无 JS 异常 / console.error。
+
+**测试说明**：headless 没法真正往系统剪贴板塞图，用 `new DataTransfer()` + `File` 构造 `ClipboardEvent('paste', { clipboardData })` 合成事件派发到 `.tiptap` / `.cm-content`，走的是与真实粘贴完全相同的监听路径（`handlePaste` / 捕获阶段 paste 监听）。第一次断言把「粘贴普通文字时 `defaultPrevented=true`」误判为失败——那是 ProseMirror 自己处理文字粘贴时调的 `preventDefault`，并非图片逻辑拦截，断言改为「文字确实粘进正文」。
+
+**未做（边界）**：拖拽上传（把图片文件拖进编辑区）仍不支持；粘贴网页上复制的 `<img>`（剪贴板是 HTML 不是图片文件）不走上传、由编辑器默认解析。
+
+## 第 21 轮（2026-12-24）：文档页布局放大 + Markdown 源码/预览分隔线可拖动
+
+**用户要求**：「编辑器的面板要放大；预览与编辑之间的分割线要能左右移动」（附了 1900 宽屏截图：主容器 1120px 居中，两侧大片空白，Markdown 左右两栏等宽且分隔线不可拖）。
+
+**改动（前端 `web/src/views/DocView.vue` + `web/src/style.css`）**：
+- 文档页 `<main class="container container-wide">`；`style.css` 新增 `.container-wide { max-width: min(1760px, 96vw); }`（其它页面 `.container` 仍 1120px）。侧栏仍 280px，编辑卡片在 1920 视口下 1418px。
+- 高度放大：`.doc-editor .tiptap` 从 `min-height: 440px` → `max(480px, 62vh)`；`.md-cm-host` / `.md-preview` 从 `height: 520px` → `clamp(520px, 66vh, 920px)`。
+- Markdown 分栏从等宽 grid 改成 `grid-template-columns: minmax(0, var(--md-split, 50%)) 10px minmax(0, 1fr)`：中间插入 `.md-splitter`（`role=separator`，`cursor: col-resize`，`touch-action: none`，带中缝小竖条 + hover 高亮）；删掉 `.md-pane + .md-pane` 的左边框（改由 separator 两侧边框）。
+- 拖动逻辑（`DocView.vue`）：`mdSplit` ref 初始从 `localStorage['tako_md_split']` 读（20–80 之间有效，否则 50）；`startMdSplit(event)` 在 `pointerdown` 记录 `.md-editor` 的 rect，`window` 上监听 `pointermove` 算百分比（`Math.min(80, Math.max(20, Math.round(pct)))`）、`pointerup` / `pointercancel` 结束时写回 localStorage；拖动中给 `.md-editor` 加 `md-resizing`（`user-select: none; cursor: col-resize`）避免选中文字；每次移动调 `cmView?.requestMeasure()` 让 CodeMirror 重排。双击分隔线 `resetMdSplit` 回到 50%。拖动比例是本地偏好（localStorage），不写进 Yjs 文档。
+
+**验收**：`npm run typecheck`、`npm run build` 通过；新脚本 `/tmp/tako-layout-e2e.mjs`（headless Chrome 1920×1080）：**PASS 17 / FAIL 0**——
+- 主容器 1760px（class 含 `container-wide`）、编辑卡片 1418px、侧栏 280px、富文本编辑区高 616px（原 440）。
+- Markdown 初始等宽 ratio 0.5（左 708 / 右 698）、`.md-cm-host` 与 `.md-preview` 高 655px、分隔线宽 10px。
+- CDP 真实鼠标拖动：右拖 240px 左栏 708→949（ratio 0.67）、拖动中无选区、localStorage 写入 67；拖过头夹在 0.80、往左拖过头夹在 0.20；双击恢复 0.50（stored=50）；拖到 0.65 后刷新页面仍是 0.65（Markdown 模式也还在）。
+- 拖动后在 Markdown 源码里输入文字成功、预览仍正常渲染（高 ≥ 600）、切回富文本正常、无 JS 异常 / console.error。
+- 宽屏截图 `/tmp/tako-layout.png` 目视确认：两栏明显变大、中间分隔线可见。
+- 收尾：DOC-3001 清回种子正文、文档服务重启（截图脚本连过一次，Yjs 重编码，内容仍是种子）。README「富文本 ⇄ Markdown」补布局说明、验收补布局条目；HANDOFF 记本轮。

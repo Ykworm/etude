@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
@@ -42,6 +43,12 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(NoResourceFoundException.class)
   public ResponseEntity<Map<String, Object>> handleNoResource(NoResourceFoundException e) {
     return ResponseEntity.status(404).body(error("40401", "接口不存在", null));
+  }
+
+  /** multipart 超过 spring.servlet.multipart.max-file-size（6MB）时在进控制器之前就抛出来。 */
+  @ExceptionHandler(MaxUploadSizeExceededException.class)
+  public ResponseEntity<Map<String, Object>> handleUploadTooLarge(MaxUploadSizeExceededException e) {
+    return ResponseEntity.status(413).body(error("40002", "图片不能超过 5MB", Map.of("maxMb", 5)));
   }
 
   @ExceptionHandler(Exception.class)

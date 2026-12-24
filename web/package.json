@@ -21,6 +21,7 @@
     "@tiptap/core": "3.35.3",
     "@tiptap/extension-collaboration": "3.35.3",
     "@tiptap/extension-collaboration-caret": "3.35.3",
+    "@tiptap/extension-image": "3.35.3",
     "@tiptap/pm": "3.35.3",
     "@tiptap/starter-kit": "3.35.3",
     "@tiptap/vue-3": "3.35.3",

@@ -12,6 +12,11 @@ spring:
       maximum-pool-size: 5
   jackson:
     time-zone: Asia/Shanghai
+  servlet:
+    multipart:
+      # 文档图片上传：控制器上限 5MB；这里留一点余量，超过的由 MaxUploadSizeExceededException 兜成 413
+      max-file-size: 6MB
+      max-request-size: 8MB
 
 # sa-token：第一版会话存在网站进程内存（方案 §11、§13）
 sa-token:

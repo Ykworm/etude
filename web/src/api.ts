@@ -151,3 +151,51 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   return (await res.json()) as T
 }
+
+export interface ImageUploadResult {
+  id: string
+  url: string
+  name: string
+  mime: string
+  size: number
+}
+
+/** 上传文档图片（multipart/form-data）。不走 api()：它会强制 JSON Content-Type，FormData 不能那样发。 */
+export async function uploadDocumentImage(
+  tenantId: string,
+  documentId: string,
+  file: File,
+): Promise<ImageUploadResult> {
+  const headers = new Headers()
+  if (session.token) {
+    headers.set('Authorization', `Bearer ${session.token}`)
+  }
+  const form = new FormData()
+  form.append('file', file)
+  const res = await fetch(`/api/tenants/${tenantId}/documents/${documentId}/images`, {
+    method: 'POST',
+    headers,
+    body: form,
+  })
+  if (!res.ok) {
+    let code = String(res.status)
+    let message = `上传失败（HTTP ${res.status}）`
+    try {
+      const body = (await res.json()) as { error?: { code?: string; message?: string } }
+      if (body.error) {
+        code = body.error.code ?? code
+        message = body.error.message ?? message
+      }
+    } catch {
+      // 非 JSON 错误体，用默认文案
+    }
+    if (res.status === 401) {
+      clearSession()
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login'
+      }
+    }
+    throw new ApiError(code, res.status, message)
+  }
+  return (await res.json()) as ImageUploadResult
+}

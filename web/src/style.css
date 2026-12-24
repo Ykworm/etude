@@ -152,6 +152,11 @@ h3 {
   padding: 22px 24px 60px;
 }
 
+/* 文档编辑页用宽容器：大屏上把编辑器面板放大（两侧不再留大片空白） */
+.container-wide {
+  max-width: min(1760px, 96vw);
+}
+
 .page-head {
   display: flex;
   align-items: flex-start;
@@ -616,21 +621,56 @@ h3 {
   opacity: 1;
 }
 
-/* Markdown 源码协同：左源码 / 右预览 */
+/* Markdown 源码协同：左源码 / 右预览，中间分隔线可左右拖动（--md-split 由 DocView 写入） */
 .md-editor {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, var(--md-split, 50%)) 10px minmax(0, 1fr);
   border-bottom: 1px solid var(--line-soft);
+}
+
+.md-editor.md-resizing,
+.md-editor.md-resizing * {
+  user-select: none;
+  cursor: col-resize;
+}
+
+.md-splitter {
+  cursor: col-resize;
+  background: #f1f5fa;
+  border-left: 1px solid var(--line-soft);
+  border-right: 1px solid var(--line-soft);
+  touch-action: none;
+  position: relative;
+}
+
+.md-splitter::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2px;
+  height: 34px;
+  border-radius: 2px;
+  background: var(--line);
+  transform: translate(-50%, -50%);
+}
+
+.md-splitter:hover,
+.md-splitter:active,
+.md-splitter.dragging {
+  background: var(--primary-soft);
+}
+
+.md-splitter:hover::after,
+.md-splitter:active::after,
+.md-splitter.dragging::after {
+  background: var(--primary);
 }
 
 .md-pane {
   min-width: 0;
   display: flex;
   flex-direction: column;
-}
-
-.md-pane + .md-pane {
-  border-left: 1px solid var(--line-soft);
 }
 
 .md-pane-head {
@@ -653,7 +693,7 @@ h3 {
 }
 
 .md-cm-host {
-  height: 520px;
+  height: clamp(520px, 66vh, 920px);
   overflow: hidden;
 }
 
@@ -673,7 +713,7 @@ h3 {
 }
 
 .md-preview {
-  height: 520px;
+  height: clamp(520px, 66vh, 920px);
   overflow: auto;
   padding: 14px 18px 24px;
   font-size: 14.5px;
@@ -815,8 +855,45 @@ h3 {
   padding: 6px 0;
 }
 
+.image-file-input {
+  display: none;
+}
+
+.online-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 8px;
+  white-space: nowrap;
+}
+
+.online-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.doc-editor .tiptap img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+  margin: 8px 0;
+}
+
+.doc-editor .tiptap img.ProseMirror-selectednode {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.md-preview img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
 .doc-editor .tiptap {
-  min-height: 440px;
+  min-height: max(480px, 62vh);
   padding: 16px 22px 26px;
   outline: none;
   font-size: 15px;

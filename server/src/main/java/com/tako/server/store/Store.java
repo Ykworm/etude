@@ -59,6 +59,18 @@ public class Store {
       String updatedAt,
       Lock lock) {}
 
+  /** 文档图片（内嵌文件存储）：content 是图片二进制。 */
+  public record FileObject(
+      String id,
+      String tenantId,
+      String documentId,
+      String name,
+      String mime,
+      int size,
+      byte[] content,
+      String createdBy,
+      String createdAt) {}
+
   private static final RowMapper<Member> MEMBER_MAPPER =
       (rs, i) ->
           new Member(
@@ -217,6 +229,50 @@ public class Store {
   public int deleteLock(String documentId, String holderId) {
     return jdbc.update(
         "delete from doc_lock where document_id = ? and holder_id = ?", documentId, holderId);
+  }
+
+  public void insertFile(
+      String id,
+      String tenantId,
+      String documentId,
+      String name,
+      String mime,
+      byte[] content,
+      String createdBy) {
+    jdbc.update(
+        "insert into file_object (id, tenant_id, document_id, name, mime, size_bytes, content, created_by)"
+            + " values (?, ?, ?, ?, ?, ?, ?, ?)",
+        id,
+        tenantId,
+        documentId,
+        name,
+        mime,
+        content.length,
+        content,
+        createdBy);
+  }
+
+  public FileObject findFile(String id) {
+    List<FileObject> list =
+        jdbc.query(
+            """
+            select id, tenant_id, document_id, name, mime, size_bytes, content, created_by,
+                   to_char(created_at AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM-DD HH24:MI:SS') as created_at
+            from file_object where id = ?
+            """,
+            (rs, i) ->
+                new FileObject(
+                    rs.getString("id"),
+                    rs.getString("tenant_id"),
+                    rs.getString("document_id"),
+                    rs.getString("name"),
+                    rs.getString("mime"),
+                    rs.getInt("size_bytes"),
+                    rs.getBytes("content"),
+                    rs.getString("created_by"),
+                    rs.getString("created_at")),
+            id);
+    return list.isEmpty() ? null : list.get(0);
   }
 
   /** 项目里可编辑（负责人/成员）与只读的人数，供「正在编辑的人」卡片的底部说明。 */

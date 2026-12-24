@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
+import { Image } from '@tiptap/extension-image'
 import { Collaboration } from '@tiptap/extension-collaboration'
 import { CollaborationCaret } from '@tiptap/extension-collaboration-caret'
 import { DOMParser as PMDOMParser } from '@tiptap/pm/model'
@@ -15,7 +16,7 @@ import { EditorView } from '@codemirror/view'
 import { markdown } from '@codemirror/lang-markdown'
 import { yCollab } from 'y-codemirror.next'
 import AppHeader from '../components/AppHeader.vue'
-import { api, ApiError, session, type DocumentDetail } from '../api'
+import { api, ApiError, session, uploadDocumentImage, type DocumentDetail } from '../api'
 import { htmlToMarkdown, renderMarkdown } from '../markdown'
 
 type EditMode = 'rich' | 'markdown'
@@ -29,7 +30,6 @@ const doc = ref<DocumentDetail | null>(null)
 const loading = ref(true)
 const loadError = ref('')
 const actionError = ref('')
-const actionBusy = ref(false)
 const connection = ref<'connecting' | 'synced' | 'failed'>('connecting')
 const connectionError = ref('')
 
@@ -78,20 +78,40 @@ const provider = new HocuspocusProvider({
 })
 provider.awareness?.setLocalStateField('user', { name: userName, color })
 
+// 在线协作者（Yjs awareness：每个打开的标签页上报自己的名字与颜色；同名同色只显示一次）
+type OnlineUser = { name: string; color: string }
+const onlineUsers = ref<OnlineUser[]>([])
+function refreshOnlineUsers() {
+  const seen = new Map<string, OnlineUser>()
+  provider.awareness?.getStates().forEach((value) => {
+    const u = (value as { user?: { name?: string; color?: string } } | undefined)?.user
+    if (!u?.name) return
+    const c = typeof u.color === 'string' && u.color ? u.color : '#2f6fb5'
+    seen.set(`${u.name}|${c}`, { name: u.name, color: c })
+  })
+  onlineUsers.value = [...seen.values()]
+}
+provider.awareness?.on('change', refreshOnlineUsers)
+refreshOnlineUsers()
+
 const editor = useEditor({
   editable: false,
+  editorProps: {
+    handlePaste: (_view, event) => handleRichPaste(event),
+  },
   extensions: [
     StarterKit.configure({ undoRedo: false }),
+    Image.configure({ allowBase64: false }),
     Collaboration.configure({ document: ydoc, field: 'default', provider }),
     CollaborationCaret.configure({ provider, user: { name: userName, color } }),
   ],
 })
 
-const lock = computed(() => doc.value?.lock ?? null)
-const isMine = computed(
-  () => !!lock.value && lock.value.holderType === 'member' && lock.value.holderId === session.user?.id,
-)
-const canEdit = computed(() => isMine.value)
+// 编辑权按项目角色判定（doc.canWrite：企业 owner/deputy 或项目负责人/成员），不再互斥于写锁：
+// 可写成员可以多人同时编辑同一份文档（冲突由 Yjs 合并）；只读角色只能看。
+const canEdit = computed(() => !!doc.value?.canWrite)
+const permissionText = computed(() => (canEdit.value ? '可编辑' : '只读'))
+const permissionClass = computed(() => (canEdit.value ? 'badge-ok' : 'badge-muted'))
 
 // ---------- 编辑模式：富文本 / Markdown 源码 ----------
 const mode = ref<EditMode>(meta.get('mode') === 'markdown' ? 'markdown' : 'rich')
@@ -102,6 +122,46 @@ let cmUndo: Y.UndoManager | null = null
 let previewObserver: (() => void) | null = null
 const editableComp = new Compartment()
 const readOnlyComp = new Compartment()
+
+// ---------- Markdown 源码 / 预览 分栏宽度（拖动分隔线调整，20%~80%，存 localStorage） ----------
+const MD_SPLIT_KEY = 'tako_md_split'
+function readMdSplit(): number {
+  const raw = Number(window.localStorage.getItem(MD_SPLIT_KEY))
+  return Number.isFinite(raw) && raw >= 20 && raw <= 80 ? raw : 50
+}
+const mdSplit = ref<number>(readMdSplit())
+const mdResizing = ref(false)
+
+function startMdSplit(event: PointerEvent) {
+  if (event.button !== 0) return
+  const host = (event.currentTarget as HTMLElement).parentElement
+  if (!host) return
+  event.preventDefault()
+  mdResizing.value = true
+  const rect = host.getBoundingClientRect()
+  const onMove = (e: PointerEvent) => {
+    const pct = ((e.clientX - rect.left) / rect.width) * 100
+    mdSplit.value = Math.min(80, Math.max(20, Math.round(pct)))
+    cmView?.requestMeasure()
+  }
+  const finish = () => {
+    mdResizing.value = false
+    window.removeEventListener('pointermove', onMove)
+    window.removeEventListener('pointerup', finish)
+    window.removeEventListener('pointercancel', finish)
+    window.localStorage.setItem(MD_SPLIT_KEY, String(mdSplit.value))
+    cmView?.requestMeasure()
+  }
+  window.addEventListener('pointermove', onMove)
+  window.addEventListener('pointerup', finish)
+  window.addEventListener('pointercancel', finish)
+}
+
+function resetMdSplit() {
+  mdSplit.value = 50
+  window.localStorage.setItem(MD_SPLIT_KEY, '50')
+  cmView?.requestMeasure()
+}
 
 function refreshPreview() {
   previewHtml.value = renderMarkdown(mdText.toString())
@@ -123,6 +183,8 @@ function mountMarkdown() {
     ],
   })
   cmView = new EditorView({ state, parent: cmHost.value })
+  // 捕获阶段拦粘贴：剪贴板里有图片时上传并插入 Markdown 图片语法（不让 CodeMirror 按文本处理）
+  cmView.dom.addEventListener('paste', handleMarkdownPaste, true)
   previewObserver = () => refreshPreview()
   mdText.observe(previewObserver)
 }
@@ -133,6 +195,7 @@ function unmountMarkdown() {
     previewObserver = null
   }
   if (cmView) {
+    cmView.dom.removeEventListener('paste', handleMarkdownPaste, true)
     cmView.destroy()
     cmView = null
   }
@@ -168,7 +231,7 @@ async function applyMode() {
 }
 
 /**
- * 切换编辑模式（只有持锁的人能切）：
+ * 切换编辑模式（可写成员都能切）：
  * - 富文本 → Markdown：把当前富文本转成 Markdown 写进 Y.Text('markdown')
  * - Markdown → 富文本：把 Y.Text('markdown') 渲染成 HTML，解析成 ProseMirror 文档写回 Y.XmlFragment('default')
  * 两样东西写在同一个 Yjs 事务里，并同步 meta.mode，其他在线的人自动跟着切。
@@ -243,6 +306,116 @@ function clearFormat() {
   e.chain().focus().unsetAllMarks().clearNodes().run()
 }
 
+// ---------- 图片（内嵌文件存储：POST .../images 拿 /api/files/F-… 地址，插成富文本图片节点） ----------
+const imageInput = ref<HTMLInputElement | null>(null)
+const uploadingImage = ref(false)
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
+const IMAGE_MAX_BYTES = 5 * 1024 * 1024
+
+function pickImage() {
+  if (!canEdit.value || uploadingImage.value) return
+  imageInput.value?.click()
+}
+
+function imageFileError(file: File): string {
+  if (!IMAGE_TYPES.includes(file.type)) return '只支持 PNG / JPEG / GIF / WebP 图片'
+  if (file.size > IMAGE_MAX_BYTES) return '图片不能超过 5MB'
+  return ''
+}
+
+/** 从剪贴板数据里挑出图片文件（截图、复制的图片都以 file 形式出现在 items 里）。 */
+function clipboardImageFiles(event: ClipboardEvent): File[] {
+  const files: File[] = []
+  const items = event.clipboardData?.items
+  if (!items) return files
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i]
+    if (item.kind === 'file' && item.type.startsWith('image/')) {
+      const file = item.getAsFile()
+      if (file) files.push(file)
+    }
+  }
+  return files
+}
+
+/** 上传一张图片并插到富文本光标处（工具栏选文件、粘贴共用）。 */
+async function uploadAndInsertImage(file: File) {
+  const err = imageFileError(file)
+  if (err) {
+    actionError.value = err
+    return
+  }
+  actionError.value = ''
+  uploadingImage.value = true
+  try {
+    const uploaded = await uploadDocumentImage(tenantId, docId, file)
+    if (!editor.value) return
+    editor.value.chain().focus().setImage({ src: uploaded.url, alt: uploaded.name }).run()
+  } catch (e) {
+    actionError.value = e instanceof ApiError ? e.message : '图片上传失败，请稍后重试'
+  } finally {
+    uploadingImage.value = false
+  }
+}
+
+async function onImagePicked(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = '' // 清掉选择，同一个文件能再次选
+  if (!file || !canEdit.value || !editor.value) return
+  await uploadAndInsertImage(file)
+}
+
+/** 富文本粘贴：剪贴板里有图片就拦下默认粘贴，上传后插成图片节点（多张依次插）。 */
+function handleRichPaste(event: ClipboardEvent): boolean {
+  if (!canEdit.value) return false
+  const files = clipboardImageFiles(event)
+  if (files.length === 0) return false
+  event.preventDefault()
+  void (async () => {
+    for (const file of files) {
+      await uploadAndInsertImage(file)
+    }
+  })()
+  return true
+}
+
+/** Markdown 源码粘贴：剪贴板里有图片就上传，并在光标处插入 `![文件名](/api/files/F-…)`。 */
+function handleMarkdownPaste(event: ClipboardEvent): void {
+  if (!canEdit.value || !cmView) return
+  const files = clipboardImageFiles(event)
+  if (files.length === 0) return
+  event.preventDefault()
+  event.stopImmediatePropagation()
+  void (async () => {
+    for (const file of files) {
+      const err = imageFileError(file)
+      if (err) {
+        actionError.value = err
+        continue
+      }
+      actionError.value = ''
+      uploadingImage.value = true
+      try {
+        const uploaded = await uploadDocumentImage(tenantId, docId, file)
+        if (!cmView) return
+        const alt = uploaded.name.replace(/[[\]\r\n]/g, ' ').trim() || 'image'
+        const md = `![${alt}](${uploaded.url})`
+        const sel = cmView.state.selection.main
+        cmView.dispatch({
+          changes: { from: sel.from, to: sel.to, insert: md },
+          selection: { anchor: sel.from + md.length },
+        })
+        cmView.focus()
+      } catch (e) {
+        actionError.value = e instanceof ApiError ? e.message : '图片上传失败，请稍后重试'
+      } finally {
+        uploadingImage.value = false
+      }
+    }
+  })()
+}
+
 function undoEdit() {
   editor.value?.commands.undo()
 }
@@ -252,7 +425,7 @@ function redoEdit() {
 }
 
 function switchMode(target: EditMode) {
-  if (target === mode.value || !isMine.value || !editor.value) return
+  if (target === mode.value || !canEdit.value || !editor.value) return
   actionError.value = ''
   if (target === 'markdown') {
     const source = htmlToMarkdown(editor.value.getHTML())
@@ -292,20 +465,6 @@ const metaObserver = () => {
   })
 }
 
-const lockText = computed(() => {
-  if (!doc.value) return ''
-  if (!doc.value.lock) return '未锁定'
-  if (isMine.value) return '你正在编辑'
-  if (doc.value.lock.holderType === 'agent') return 'Agent 写入中'
-  return '成员编辑中'
-})
-
-const lockClass = computed(() => {
-  if (!doc.value?.lock) return 'badge-muted'
-  if (isMine.value) return 'badge-ok'
-  return doc.value.lock.holderType === 'agent' ? 'badge-warn' : 'badge-info'
-})
-
 const connectionText = computed(() => {
   if (connection.value === 'synced') return '已连接'
   if (connection.value === 'failed') return '连接失败'
@@ -335,41 +494,6 @@ async function loadDoc(silent = false) {
   }
 }
 
-async function startEdit() {
-  actionBusy.value = true
-  actionError.value = ''
-  try {
-    await api(`/api/tenants/${tenantId}/documents/${docId}/locks`, {
-      method: 'POST',
-      body: JSON.stringify({ holderType: 'member' }),
-    })
-    await loadDoc(true)
-  } catch (e) {
-    if (e instanceof ApiError) {
-      const holderName = e.details?.holderName ? `「${String(e.details.holderName)}」` : ''
-      actionError.value = e.code === '40901' ? `文档正被${holderName}编辑，写锁释放后才能开始编辑` : e.message
-    } else {
-      actionError.value = '领取写锁失败，请稍后重试'
-    }
-    await loadDoc(true)
-  } finally {
-    actionBusy.value = false
-  }
-}
-
-async function stopEdit() {
-  actionBusy.value = true
-  actionError.value = ''
-  try {
-    await api(`/api/tenants/${tenantId}/documents/${docId}/locks`, { method: 'DELETE' })
-    await loadDoc(true)
-  } catch (e) {
-    actionError.value = e instanceof ApiError ? e.message : '释放写锁失败，请稍后重试'
-  } finally {
-    actionBusy.value = false
-  }
-}
-
 onMounted(() => {
   loadDoc()
   pollTimer = window.setInterval(() => {
@@ -385,6 +509,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   if (pollTimer) window.clearInterval(pollTimer)
   meta.unobserve(metaObserver)
+  provider.awareness?.off('change', refreshOnlineUsers)
   unmountMarkdown()
   editor.value?.destroy()
   provider.destroy()
@@ -395,7 +520,7 @@ onBeforeUnmount(() => {
 <template>
   <div>
     <AppHeader />
-    <main class="container">
+    <main class="container container-wide">
       <div class="crumbs">
         <RouterLink to="/projects">我的项目</RouterLink>
         <span>/</span>
@@ -414,31 +539,11 @@ onBeforeUnmount(() => {
       <template v-else-if="doc">
         <div class="doc-head">
           <div>
-            <h1>{{ doc.title }} <span class="badge" :class="lockClass">{{ lockText }}</span></h1>
+            <h1>{{ doc.title }} <span class="badge" :class="permissionClass">{{ permissionText }}</span></h1>
             <p class="sub">
               编号 {{ doc.id }} · 所属项目 {{ doc.projectName }} · 我的角色 {{ doc.myRole }} · 最近编辑
               {{ doc.updatedByName ?? '—' }} {{ doc.updatedAt }}
             </p>
-          </div>
-          <div class="doc-actions">
-            <button
-              v-if="isMine"
-              class="btn btn-primary"
-              type="button"
-              :disabled="actionBusy"
-              @click="stopEdit"
-            >
-              {{ actionBusy ? '处理中…' : '结束编辑' }}
-            </button>
-            <button
-              v-else
-              class="btn btn-primary"
-              type="button"
-              :disabled="actionBusy || !!lock || !doc.canWrite"
-              @click="startEdit"
-            >
-              {{ actionBusy ? '处理中…' : '开始编辑' }}
-            </button>
           </div>
         </div>
 
@@ -446,11 +551,8 @@ onBeforeUnmount(() => {
         <p v-if="!doc.canWrite" class="banner info">
           你是本项目的只读角色：可以查看正文、看到别人的实时修改，但不能编辑。
         </p>
-        <p v-else-if="lock && !isMine" class="banner warn">
-          文档正被「{{ lock.holderName }}」编辑（{{ lock.lockedAt }} 起），写锁释放后才能开始编辑。
-        </p>
-        <p v-else-if="!lock" class="banner info">
-          当前是只读视图：点击右上「开始编辑」领取写锁后，正文才能修改。
+        <p v-else class="banner info">
+          你是本项目的可写角色：可以直接编辑；可写成员可以多人同时编辑同一份文档，修改实时合并。
         </p>
         <p v-if="connection === 'failed'" class="banner error">
           协作通道连接失败{{ connectionError }}
@@ -462,14 +564,14 @@ onBeforeUnmount(() => {
               <span class="dot" :class="connection === 'synced' ? 'dot-ok' : 'dot-warn'"></span>
               <span>协作通道：{{ connectionText }}</span>
               <span class="sep">·</span>
-              <span>{{ mode === 'markdown' ? 'Markdown 源码' : '富文本' }} · {{ canEdit ? '编辑中' : '只读' }}</span>
+              <span>{{ mode === 'markdown' ? 'Markdown 源码' : '富文本' }} · {{ canEdit ? '可编辑' : '只读' }}</span>
               <div class="mode-switch" role="tablist" aria-label="编辑模式">
                 <button
                   type="button"
                   class="seg"
                   :class="{ active: mode === 'rich' }"
-                  :disabled="!isMine || actionBusy"
-                  :title="isMine ? '切到富文本编辑器' : '先点右上「开始编辑」领取写锁后才能切换模式'"
+                  :disabled="!canEdit"
+                  :title="canEdit ? '切到富文本编辑器' : '只读角色不能切换编辑模式'"
                   @click="switchMode('rich')"
                 >
                   富文本
@@ -478,8 +580,8 @@ onBeforeUnmount(() => {
                   type="button"
                   class="seg"
                   :class="{ active: mode === 'markdown' }"
-                  :disabled="!isMine || actionBusy"
-                  :title="isMine ? '切到 Markdown 源码协同（左侧源码 / 右侧预览）' : '先点右上「开始编辑」领取写锁后才能切换模式'"
+                  :disabled="!canEdit"
+                  :title="canEdit ? '切到 Markdown 源码协同（左侧源码 / 右侧预览）' : '只读角色不能切换编辑模式'"
                   @click="switchMode('markdown')"
                 >
                   Markdown 源码
@@ -519,13 +621,34 @@ onBeforeUnmount(() => {
                 <span class="tb-sep"></span>
                 <div class="tb-group">
                   <button type="button" class="tb-btn" :class="{ active: isActive('link') }" title="链接" :disabled="!canEdit" @click="editLink">链接</button>
+                  <button
+                    type="button"
+                    class="tb-btn"
+                    title="插入图片（PNG / JPEG / GIF / WebP，不超过 5MB）"
+                    :disabled="!canEdit || uploadingImage"
+                    @click="pickImage"
+                  >
+                    {{ uploadingImage ? '上传中…' : '图片' }}
+                  </button>
                   <button type="button" class="tb-btn" title="清除格式（去掉加粗、斜体、标题、列表等）" :disabled="!canEdit" @click="clearFormat">清除格式</button>
                 </div>
               </div>
+              <input
+                ref="imageInput"
+                type="file"
+                class="image-file-input"
+                accept="image/png,image/jpeg,image/gif,image/webp"
+                @change="onImagePicked"
+              />
               <EditorContent :editor="editor" class="doc-editor" />
             </div>
 
-            <div v-if="mode === 'markdown'" class="md-editor">
+            <div
+              v-if="mode === 'markdown'"
+              class="md-editor"
+              :class="{ 'md-resizing': mdResizing }"
+              :style="{ '--md-split': `${mdSplit}%` }"
+            >
               <div class="md-pane">
                 <div class="md-pane-head">
                   <span>Markdown 源码</span>
@@ -533,6 +656,16 @@ onBeforeUnmount(() => {
                 </div>
                 <div ref="cmHost" class="md-cm-host"></div>
               </div>
+              <div
+                class="md-splitter"
+                :class="{ dragging: mdResizing }"
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="拖动调整 Markdown 源码与预览的宽度"
+                title="拖动调整宽度，双击恢复等宽"
+                @pointerdown="startMdSplit"
+                @dblclick="resetMdSplit"
+              ></div>
               <div class="md-pane">
                 <div class="md-pane-head">
                   <span>预览</span>
@@ -543,37 +676,42 @@ onBeforeUnmount(() => {
             </div>
 
             <p v-if="canEdit && mode === 'rich'" class="editor-hint">
-              现在可以打字了；再开一个标签页用另一账号打开同一份文档，能看到你正在编辑、光标与修改实时出现。
+              现在可以直接打字，也可以直接粘贴截图 / 图片（自动上传并插入）；再开一个标签页用另一个可写账号打开同一份文档，两人可以同时改，光标与修改实时出现并合并。
             </p>
             <p v-else-if="canEdit" class="editor-hint">
-              现在可以在左侧改 Markdown 源码，右侧预览实时更新；另一个标签页能看到你的输入。切回「富文本」会把源码转回富文本正文。
+              现在可以在左侧改 Markdown 源码，右侧预览实时更新；也可以直接粘贴图片，会自动上传并在光标处插入 `![文件名](/api/files/F-…)`。其他在线成员同时也能改，输入实时合并。
             </p>
             <p v-else-if="mode === 'markdown'" class="editor-hint">
-              Markdown 源码只读（演示：持锁的人改了源码，你这边左侧源码和右侧预览都会实时更新）
+              Markdown 源码只读（演示：可写成员改了源码，你这边左侧源码和右侧预览都会实时更新）
             </p>
             <p v-else class="editor-hint">
-              正文只读（演示：用不同账号的两个标签页同时打开同一文档，可以观察写锁与实时同步）
+              正文只读（演示：可写成员改了正文，你会实时看到）
             </p>
           </div>
 
           <aside class="doc-side">
             <div class="card pad">
-              <h3>写锁状态</h3>
-              <div class="kv"><span>持有者</span><b>{{ isMine ? `你（${lock?.holderName ?? ''}）` : (lock?.holderName ?? '未锁定') }}</b></div>
-              <div class="kv"><span>锁定时间</span><b>{{ lock?.lockedAt ?? '—' }}</b></div>
+              <h3>协作状态</h3>
               <div class="kv"><span>编辑模式</span><b>{{ mode === 'markdown' ? 'Markdown 源码' : '富文本' }}</b></div>
               <div class="kv"><span>协作通道</span><b>{{ connectionText }}</b></div>
               <div class="kv"><span>我的角色</span><b>{{ doc.myRole }}</b></div>
+              <div class="kv"><span>我的权限</span><b>{{ canEdit ? '可编辑（多人同时）' : '只读' }}</b></div>
+              <p class="side-note">
+                在线 {{ onlineUsers.length }} 人：
+                <span v-for="u in onlineUsers" :key="u.name + u.color" class="online-user">
+                  <span class="online-dot" :style="{ background: u.color }"></span>{{ u.name }}
+                </span>
+              </p>
               <p class="side-note">可编辑 {{ doc.editableCount }} 人 · 只读 {{ doc.readonlyCount }} 人</p>
             </div>
             <div class="card pad">
               <h3>怎么验证「多人编辑」</h3>
               <ol class="side-steps">
-                <li>再开一个浏览器标签页，登录另一个账号（例如 苏婉青）。</li>
-                <li>两个标签页打开同一份文档；只有持有写锁的人能编辑。</li>
-                <li>先由 A 点「开始编辑」修改一段；B 的点「开始编辑」会被拦下（写锁被占用）。</li>
-                <li>持锁的人把模式切到「Markdown 源码」：正文转成 Markdown 放进 Y.Text，左边源码、右边预览；另一个人自动跟着切。</li>
-                <li>A 点「结束编辑」后 B 领锁继续改；切回「富文本」后内容仍是富文本；刷新或重连后正文仍在。</li>
+                <li>再开一个浏览器标签页，登录另一个可写账号（例如 苏婉青）。</li>
+                <li>两个标签页打开同一份文档——都能直接编辑，不需要「领写锁」。</li>
+                <li>A 和 B 同时打字：两边的输入会合并，互相实时看到（Yjs 自动合并冲突）。</li>
+                <li>任一人把模式切到「Markdown 源码」：正文转成 Markdown 放进 Y.Text；所有人自动跟着切，都能改源码，右边实时预览。</li>
+                <li>切回「富文本」后内容仍是富文本；刷新或重连后正文仍在。只读角色（例如 韩思成）能看、不能改。</li>
               </ol>
             </div>
           </aside>
