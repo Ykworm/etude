@@ -26,6 +26,7 @@ public final class TabularImportParser {
 
   public record Row(int rowNumber, String name, String account, String department, String email) {}
 
+  /** 解析上传的 CSV 或 XLSX 成员导入文件并校验表头。 */
   public static List<Row> parse(MultipartFile file) {
     if (file == null || file.isEmpty()) {
       throw badFormat("导入文件为空", Map.of("expectedColumns", BizConstants.IMPORT_COLUMNS));
@@ -53,6 +54,7 @@ public final class TabularImportParser {
     return toRows(table);
   }
 
+  /** 将二维单元格表校验表头并转换为强类型行记录。 */
   private static List<Row> toRows(List<List<String>> table) {
     List<int[]> indexes = new ArrayList<>();
     String[] header = null;
@@ -119,6 +121,7 @@ public final class TabularImportParser {
     return rows;
   }
 
+  /** 安全读取指定列并去首尾空白。 */
   private static String cell(List<String> cells, int index) {
     if (index >= cells.size() || cells.get(index) == null) {
       return "";
@@ -126,6 +129,7 @@ public final class TabularImportParser {
     return cells.get(index).trim();
   }
 
+  /** 解析 UTF-8（含 BOM）CSV 文本，支持双引号转义与换行。 */
   private static List<List<String>> parseCsv(byte[] bytes) {
     String text = new String(bytes, StandardCharsets.UTF_8);
     if (text.startsWith("\uFEFF")) {
@@ -171,6 +175,7 @@ public final class TabularImportParser {
     return rows;
   }
 
+  /** 去掉 CRLF 行尾残留的回车符。 */
   private static List<String> trimTrailingCr(List<String> fields) {
     if (!fields.isEmpty()) {
       int last = fields.size() - 1;
@@ -182,6 +187,7 @@ public final class TabularImportParser {
     return fields;
   }
 
+  /** 解析 XLSX 压缩包中的共享字符串与首个工作表。 */
   private static List<List<String>> parseXlsx(byte[] bytes) {
     try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(bytes))) {
       ZipEntry entry;
@@ -210,6 +216,7 @@ public final class TabularImportParser {
     }
   }
 
+  /** 读取输入流全部字节。 */
   private static byte[] readAll(InputStream in) throws IOException {
     ByteArrayOutputStream out = new ByteArrayOutputStream();
     byte[] buf = new byte[4096];
@@ -220,6 +227,7 @@ public final class TabularImportParser {
     return out.toByteArray();
   }
 
+  /** 创建禁用 DTD 与外部实体的安全 XML 读取器（防 XXE）。 */
   private static XMLStreamReader newReader(byte[] bytes) throws XMLStreamException {
     XMLInputFactory factory = XMLInputFactory.newInstance();
     factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
@@ -227,6 +235,7 @@ public final class TabularImportParser {
     return factory.createXMLStreamReader(new ByteArrayInputStream(bytes));
   }
 
+  /** 解析 XLSX 共享字符串表（xl/sharedStrings.xml）。 */
   private static List<String> parseSharedStrings(byte[] bytes) throws XMLStreamException {
     List<String> strings = new ArrayList<>();
     XMLStreamReader reader = newReader(bytes);
@@ -244,6 +253,7 @@ public final class TabularImportParser {
     return strings;
   }
 
+  /** 解析单个工作表 XML，按行列索引还原单元格文本。 */
   private static List<List<String>> parseWorksheet(byte[] bytes, List<String> sharedStrings)
       throws XMLStreamException {
     TreeMap<Integer, List<String>> rowsByNumber = new TreeMap<>(Comparator.naturalOrder());
@@ -329,6 +339,7 @@ public final class TabularImportParser {
     return index - 1;
   }
 
+  /** 构造导入格式错误异常（HTTP 400）。 */
   private static BusinessException badFormat(String message, Map<String, Object> details) {
     return new BusinessException(ErrorCodes.BAD_REQUEST, 400, message, details);
   }

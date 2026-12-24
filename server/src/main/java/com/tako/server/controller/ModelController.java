@@ -20,6 +20,7 @@ public class ModelController {
     this.providerKeyService = providerKeyService;
   }
 
+  /** 查询本企业启用密钥所覆盖的可用模型列表。 */
   @GetMapping
   public Result<ModelListVO> list(
       @PathVariable String tenantId,

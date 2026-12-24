@@ -3,16 +3,28 @@
 给 DSH 用的 tako-j 插件，第一版先放在本 worktree 里，后面再拆成独立仓库。
 
 - 设计/讨论：`docs/09-DSH客户端登录/讨论.md`、`docs/09-DSH客户端登录/方案.md`
-- 当前状态：最小验证版本 —— 侧边栏多一个 `tako-j` 图标，点开主面板里有一个「点我」按钮，点了弹 alert。
+- 当前状态：登录流程第一版 —— 面板点「登录 tako-j」→ 拉起浏览器登录网页 → 确认授权 → 回环回调 → 换令牌 → 存 macOS 钥匙串；支持退出登录、刷新令牌。
+- 登录流程（Host 半 `index.js`）：
+  1. 从钥匙串（service `tako-j-login`，account `device`）取设备 ID，没有就生成 UUID 存进去
+  2. 生成 PKCE（S256）的 `code_verifier` / `code_challenge` 和随机 `state`
+  3. 在本机 `127.0.0.1` 随机端口起回环 HTTP 服务等 `/callback`
+  4. 拉起系统浏览器打开 `${webUrl}/login?deviceId=…&redirectUri=…&state=…&codeChallenge=…&codeChallengeMethod=S256`
+  5. 用户登录并在网页确认授权后，浏览器跳回 `127.0.0.1:<port>/callback?code=ac_…&state=…`
+  6. Host 半校验 `state` 后调 `POST /api/client/auth/token`（授权码 + deviceId + code_verifier）
+  7. 拿到 `accessToken` / `refreshToken` 后整条 JSON 存进钥匙串（account `session`），不写明文文件
+  8. 退出登录调 `POST /api/client/auth/logout` 并删除钥匙串里的 session（device 保留）
+- 存储：macOS 登录钥匙串（通过 `/usr/bin/security` 存取，读写不弹框）；其他平台暂未实现
+- 配置：默认 `serverUrl=http://127.0.0.1:8090`、`webUrl=http://127.0.0.1:5174`，可用环境变量 `TAKO_SERVER_URL` / `TAKO_WEB_URL` 或 cordis 配置覆盖
+- 给其他插件的服务：Host 半 `ctx.provide('takoAuth', { status, login, logout, refresh, getAccessToken })`；Client 半走 RPC 通道 `/tako-j-auth`（方法 `status` / `login` / `logout` / `refresh` / `accessToken`）
 - 文件：
   - `package.json`：`dsh.bundle.patch` + `dsh.client` 声明；`engines.dsh` 对齐本机 DSH `^0.3.0-rc.5`
   - `cordis.patch.yml`：把 `tako-j-plugin` 插进 profile
-  - `index.js`：Host 半（空壳，让 Loader 挂上这个包）
-  - `client.js`：Client 半（`window.__ModuleLoader__.load`，注册 `sidebar.panellist` 图标和 `main` 面板）
+  - `index.js`：Host 半（回环登录、PKCE、钥匙串、RPC、`takoAuth` 服务）
+  - `client.js`：Client 半（`window.__ModuleLoader__.load`，注册 `sidebar.panellist` 图标和 `main` 登录面板）
 - 安装（DSH Desktop 要先完全退出）：
   ```sh
   D="/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh"
   "$D" plugin --profile desktop add link:$PWD
   ```
 - 卸载：`"$D" plugin --profile desktop remove tako-j-plugin`
-- 开发检查：测试 profile `tako-test`（`"$D" tako-test`，http://127.0.0.1:3080）验证过加载和 alert。
+- 开发检查：测试 profile `tako-test`（`"$D" tako-test`，http://127.0.0.1:3080）验证插件加载与登录面板。

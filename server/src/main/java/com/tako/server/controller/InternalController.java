@@ -24,6 +24,7 @@ public class InternalController {
     this.docPermissionService = docPermissionService;
   }
 
+  /** 在线文档服务回调校验员工令牌与文档读写权限。 */
   @PostMapping("/doc-permissions")
   public Result<DocPermissionVO> docPermissions(
       @RequestHeader(value = "X-Service-Credential", required = false) String headerCredential,

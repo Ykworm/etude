@@ -23,11 +23,13 @@ public class TenantSettingsController {
     this.orgSettingsService = orgSettingsService;
   }
 
+  /** 查询企业基础设置与成员/部门/项目统计。 */
   @GetMapping
   public Result<SettingsVO> get(@PathVariable String tenantId) {
     return Result.ok(orgSettingsService.getSettings(tenantId));
   }
 
+  /** 更新企业名称与标识，同步更新网关 Customer 名称。 */
   @PatchMapping
   public Result<SettingsVO> update(
       @PathVariable String tenantId, @Valid @RequestBody SettingsUpdateRequest request) {

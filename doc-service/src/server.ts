@@ -35,6 +35,7 @@ type DocContext = {
 };
 
 const database = new Database({
+  /** 从 PostgreSQL doc_content 表加载文档的 Yjs 二进制状态。 */
   async fetch({ documentName }) {
     const { rows } = await pool.query<{ ydoc: Buffer }>(
       'select ydoc from doc_content where document_id = $1',
@@ -42,6 +43,7 @@ const database = new Database({
     );
     return rows.length ? new Uint8Array(rows[0].ydoc) : null;
   },
+  /** 将合并后的 Yjs 二进制状态幂等写回 PostgreSQL doc_content 表。 */
   async store({ documentName, state }) {
     await pool.query(
       `insert into doc_content (document_id, ydoc, updated_at)
@@ -52,6 +54,7 @@ const database = new Database({
   },
 });
 
+/** 回调网站内部接口校验员工令牌及对目标文档的读写权限。 */
 async function checkDocumentPermission(
   token: string,
   documentName: string,
@@ -92,6 +95,7 @@ const server = new Server<DocContext>({
   debounce: 800,
   maxDebounce: 4000,
   extensions: [database],
+  /** 新建协作连接时实时向网站鉴权，并按 canWrite 控制只读状态。 */
   async onAuthenticate({ token, documentName, connectionConfig }) {
     if (!documentName.startsWith('DOC-')) {
       throw new Error('文档不存在');
@@ -121,9 +125,11 @@ const server = new Server<DocContext>({
       canWrite: permission.canWrite,
     } satisfies DocContext;
   },
+  /** 服务监听就绪日志。 */
   async onListen({ port }) {
     console.log(`[tako-doc-service] 协作通道已启动 ws://127.0.0.1:${port}（权限回调 ${WEBSITE_URL}）`);
   },
+  /** 连接建立成功日志（记录成员名、角色与读写模式）。 */
   async onConnect({ documentName, context }) {
     console.log(
       `[doc-service] 连接 ${documentName} ← ${context?.userName ?? '?'}（${context?.role ?? '?'}，${context?.canWrite ? '可写' : '只读'}）`,
@@ -144,6 +150,7 @@ server.listen().then(() => {
   );
 });
 
+/** 优雅停机：依次关闭健康检查端口、Hocuspocus 实例与数据库连接池。 */
 const shutdown = async () => {
   health.close();
   await server.destroy();

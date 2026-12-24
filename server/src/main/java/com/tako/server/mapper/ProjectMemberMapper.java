@@ -8,7 +8,9 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface ProjectMemberMapper {
 
+  /** 查询成员在指定项目中的角色（负责人/成员/只读）。 */
   String selectRole(@Param("projectId") String projectId, @Param("memberId") String memberId);
 
+  /** 统计项目内可编辑与只读成员人数。 */
   ProjectRoleCountRow countByRole(@Param("projectId") String projectId);
 }

@@ -21,16 +21,19 @@ public class MeController {
     this.projectService = projectService;
   }
 
+  /** 获取当前登录成员的个人资料与所属企业/部门信息。 */
   @GetMapping("/profile")
   public Result<ProfileVO> profile() {
     return Result.ok(projectService.profile());
   }
 
+  /** 查询当前成员有权参加的线上项目列表与角色汇总。 */
   @GetMapping("/projects")
   public Result<ProjectListVO> projects() {
     return Result.ok(projectService.listMyProjects());
   }
 
+  /** 查询单个线上项目详情及其包含的在线文档列表。 */
   @GetMapping("/projects/{projectId}")
   public Result<ProjectDetailVO> project(@PathVariable String projectId) {
     return Result.ok(projectService.getMyProject(projectId));

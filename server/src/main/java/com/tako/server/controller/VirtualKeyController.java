@@ -20,6 +20,7 @@ public class VirtualKeyController {
     this.virtualKeyAdminService = virtualKeyAdminService;
   }
 
+  /** 分页查询本企业成员虚拟 Key 列表（从网关现读明文）。 */
   @GetMapping
   public Result<VirtualKeyListVO> list(
       @PathVariable String tenantId,

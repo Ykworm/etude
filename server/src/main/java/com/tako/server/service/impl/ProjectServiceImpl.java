@@ -36,6 +36,7 @@ public class ProjectServiceImpl implements ProjectService {
     this.documentMapper = documentMapper;
   }
 
+  /** 返回当前成员的个人资料。 */
   @Override
   public ProfileVO profile() {
     MemberDO member = memberService.requireActive();
@@ -50,6 +51,7 @@ public class ProjectServiceImpl implements ProjectService {
         member.getSource());
   }
 
+  /** 查询当前成员参与的线上项目及角色分布统计。 */
   @Override
   public ProjectListVO listMyProjects() {
     MemberDO member = memberService.requireActive();
@@ -75,6 +77,7 @@ public class ProjectServiceImpl implements ProjectService {
         new ProjectSummaryVO(rows.size(), leadCount, memberCount, readonlyCount));
   }
 
+  /** 查询单个项目详情与文档列表（校验成员归属）。 */
   @Override
   public ProjectDetailVO getMyProject(String projectId) {
     MemberDO member = memberService.requireActive();
@@ -112,6 +115,7 @@ public class ProjectServiceImpl implements ProjectService {
         documents);
   }
 
+  /** 将项目查询行转换为列表展示对象。 */
   private static ProjectItemVO toItem(ProjectMemberRow row) {
     long docCount = row.getDocCount() == null ? 0L : row.getDocCount();
     return new ProjectItemVO(

@@ -130,4 +130,12 @@ public final class BizConstants {
   public static final int CLIENT_REDIRECT_URI_MAX_LENGTH = 512;
   public static final List<String> CLIENT_LOOPBACK_HOSTS =
       List.of("127.0.0.1", "localhost", "[::1]");
+  public static final String CLIENT_ACCESS_TOKEN_PREFIX = "at_";
+  public static final String CLIENT_REFRESH_TOKEN_PREFIX = "rt_";
+  public static final int CLIENT_ACCESS_TOKEN_TTL_SECONDS = 1800;
+  public static final int CLIENT_REFRESH_TOKEN_TTL_SECONDS = 2592000;
+  public static final String PKCE_METHOD_S256 = "S256";
+  public static final int CLIENT_PKCE_VALUE_MAX_LENGTH = 128;
+  public static final int CLIENT_STATE_MAX_LENGTH = 128;
+  public static final String CLIENT_TOKEN_TYPE = "Bearer";
 }

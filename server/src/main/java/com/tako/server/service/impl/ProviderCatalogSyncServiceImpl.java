@@ -28,11 +28,13 @@ public class ProviderCatalogSyncServiceImpl implements ProviderCatalogSyncServic
     this.gatewayService = gatewayService;
   }
 
+  /** 应用启动就绪后同步供应商目录到网关。 */
   @EventListener(ApplicationReadyEvent.class)
   public void onReady() {
     ensureAll();
   }
 
+  /** 遍历目录同步所有供应商（单条失败记警告日志不阻断启动）。 */
   @Override
   public void ensureAll() {
     for (ProviderCatalogEntry entry : catalog.all()) {
@@ -44,11 +46,13 @@ public class ProviderCatalogSyncServiceImpl implements ProviderCatalogSyncServic
     }
   }
 
+  /** 确保单个供应商已在网关注册且锁定地址对齐。 */
   @Override
   public void ensure(String provider) {
     sync(catalog.require(provider));
   }
 
+  /** 同步单个供应商到网关（区分内置供应商与自定义供应商）。 */
   private void sync(ProviderCatalogEntry entry) {
     if (entry.custom()) {
       ensureCustom(entry);
@@ -60,6 +64,7 @@ public class ProviderCatalogSyncServiceImpl implements ProviderCatalogSyncServic
     }
   }
 
+  /** 确保自定义供应商存在且 base_provider_type 与目录一致。 */
   private void ensureCustom(ProviderCatalogEntry entry) {
     JsonNode current = gatewayService.getProvider(entry.id());
     if (current == null) {
@@ -79,6 +84,7 @@ public class ProviderCatalogSyncServiceImpl implements ProviderCatalogSyncServic
     }
   }
 
+  /** 为锁定接口地址的供应商写入或校验网关 network_config.base_url。 */
   private void applyCatalogBaseUrl(ProviderCatalogEntry entry) {
     String current = currentBaseUrl(entry.id());
     if (current.isEmpty()) {

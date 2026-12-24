@@ -10,6 +10,7 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface DocumentMapper extends BaseMapper<DocumentDO> {
 
+  /** 查询成员在租户内可见的在线文档列表（管理员可看全租户）。 */
   List<DocumentRow> listVisible(
       @Param("tenantId") String tenantId,
       @Param("memberId") String memberId,
@@ -17,5 +18,6 @@ public interface DocumentMapper extends BaseMapper<DocumentDO> {
       @Param("projectId") String projectId,
       @Param("q") String q);
 
+  /** 查询文档元信息、所属项目与当前写锁状态。 */
   DocumentRow selectDetail(@Param("documentId") String documentId);
 }

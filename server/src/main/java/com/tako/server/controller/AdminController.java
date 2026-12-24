@@ -28,6 +28,7 @@ public class AdminController {
     this.memberAdminService = memberAdminService;
   }
 
+  /** 分页查询企业主管理员与副管理员列表。 */
   @GetMapping
   public Result<AdminListVO> list(
       @PathVariable String tenantId,
@@ -36,6 +37,7 @@ public class AdminController {
     return Result.ok(memberAdminService.listAdmins(tenantId, page, pageSize));
   }
 
+  /** 任命普通成员为副管理员（仅主管理员可操作）。 */
   @PostMapping
   public Result<MemberVO> appoint(
       @PathVariable String tenantId,
@@ -44,6 +46,7 @@ public class AdminController {
     return Result.ok(memberAdminService.appointAdmin(tenantId, request, idempotencyKey));
   }
 
+  /** 撤销副管理员身份，恢复为普通成员（仅主管理员可操作）。 */
   @DeleteMapping("/{memberId}")
   public ResponseEntity<Void> revoke(
       @PathVariable String tenantId, @PathVariable String memberId) {

@@ -11,69 +11,245 @@ import com.tako.server.common.BizConstants;
 import com.tako.server.common.BusinessException;
 import com.tako.server.common.ErrorCodes;
 import com.tako.server.dto.ClientAuthorizeRequest;
+import com.tako.server.dto.ClientLogoutRequest;
+import com.tako.server.dto.ClientRefreshRequest;
+import com.tako.server.dto.ClientTokenRequest;
 import com.tako.server.entity.MemberDO;
+import com.tako.server.entity.TenantDO;
+import com.tako.server.mapper.MemberMapper;
+import com.tako.server.mapper.TenantMapper;
 import com.tako.server.service.MemberService;
 import com.tako.server.vo.ClientAuthorizeVO;
+import com.tako.server.vo.ClientTokenVO;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Base64;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class ClientAuthServiceImplTest {
 
+  private static final String DEVICE_ID = "device-1";
+  private static final String REDIRECT_URI = "http://127.0.0.1:53682/callback";
+  private static final String CODE_VERIFIER = "tako-j-test-code-verifier-0123456789abcdefghij";
+  private static final String CODE_CHALLENGE = s256(CODE_VERIFIER);
+
+  private MemberDO member;
   private ClientAuthServiceImpl service;
 
   @BeforeEach
   void setUp() {
     MemberService memberService = mock(MemberService.class);
-    MemberDO member = new MemberDO();
+    MemberMapper memberMapper = mock(MemberMapper.class);
+    TenantMapper tenantMapper = mock(TenantMapper.class);
+    member = new MemberDO();
     member.setId("M-1004");
     member.setTenantId("E-1001");
+    member.setName("林知远");
+    member.setRole("member");
+    member.setDeptId("D-1001");
+    member.setSource("manual");
+    member.setStatus(BizConstants.MEMBER_STATUS_ACTIVE);
+    TenantDO tenant = new TenantDO();
+    tenant.setId("E-1001");
+    tenant.setStatus(BizConstants.TENANT_STATUS_ACTIVE);
     when(memberService.requireActive()).thenReturn(member);
-    service = new ClientAuthServiceImpl(memberService);
+    when(memberMapper.selectById("M-1004")).thenReturn(member);
+    when(tenantMapper.selectById("E-1001")).thenReturn(tenant);
+    service = new ClientAuthServiceImpl(memberService, memberMapper, tenantMapper);
   }
 
   @Test
   void authorizesLoopbackRedirectAndReturnsOneTimeCode() {
-    ClientAuthorizeRequest request = request("device-1", "http://127.0.0.1:53682/callback");
+    ClientAuthorizeRequest request = pkceRequest();
 
     ClientAuthorizeVO first = service.authorize(request);
     ClientAuthorizeVO second = service.authorize(request);
 
     assertTrue(first.code().startsWith(BizConstants.CLIENT_AUTH_CODE_PREFIX));
     assertEquals(BizConstants.CLIENT_AUTH_CODE_TTL_SECONDS, first.expiresIn());
-    assertEquals(
-        "http://127.0.0.1:53682/callback?code=" + first.code(), first.redirectUrl());
+    assertEquals(REDIRECT_URI + "?code=" + first.code() + "&state=state-1", first.redirectUrl());
     assertNotEquals(first.code(), second.code());
   }
 
   @Test
   void keepsExistingQueryWhenBuildingRedirectUrl() {
-    ClientAuthorizeVO vo =
-        service.authorize(request("device-1", "http://localhost:53682/callback?state=abc"));
+    ClientAuthorizeRequest request = pkceRequest();
+    request.setRedirectUri("http://localhost:53682/callback?state=abc");
+    request.setState(null);
+
+    ClientAuthorizeVO vo = service.authorize(request);
 
     assertEquals("http://localhost:53682/callback?state=abc&code=" + vo.code(), vo.redirectUrl());
   }
 
   @Test
   void rejectsNonLoopbackRedirectUri() {
-    assertBadRequest("https://evil.example.com/callback");
-    assertBadRequest("http://10.0.0.5:53682/callback");
-    assertBadRequest("http://127.0.0.1/callback");
-    assertBadRequest("http://127.0.0.1:53682/callback#frag");
-    assertBadRequest("not a uri");
+    assertBadRequest("redirectUri", "https://evil.example.com/callback");
+    assertBadRequest("redirectUri", "http://10.0.0.5:53682/callback");
+    assertBadRequest("redirectUri", "http://127.0.0.1/callback");
+    assertBadRequest("redirectUri", "http://127.0.0.1:53682/callback#frag");
+    assertBadRequest("redirectUri", "not a uri");
   }
 
-  private void assertBadRequest(String redirectUri) {
+  @Test
+  void rejectsInvalidPkceChallenge() {
+    ClientAuthorizeRequest method = pkceRequest();
+    method.setCodeChallengeMethod("plain");
+    BusinessException methodError =
+        assertThrows(BusinessException.class, () -> service.authorize(method));
+    assertEquals(ErrorCodes.BAD_REQUEST, methodError.getCode());
+
+    ClientAuthorizeRequest challenge = pkceRequest();
+    challenge.setCodeChallenge("short");
+    assertBadRequest("codeChallenge", challenge);
+  }
+
+  @Test
+  void exchangesCodeWithPkceAndIssuesTokens() {
+    ClientAuthorizeVO code = service.authorize(pkceRequest());
+
+    ClientTokenVO tokens = service.token(tokenRequest(code.code(), CODE_VERIFIER));
+
+    assertTrue(tokens.accessToken().startsWith(BizConstants.CLIENT_ACCESS_TOKEN_PREFIX));
+    assertTrue(tokens.refreshToken().startsWith(BizConstants.CLIENT_REFRESH_TOKEN_PREFIX));
+    assertEquals(BizConstants.CLIENT_ACCESS_TOKEN_TTL_SECONDS, tokens.expiresIn());
+    assertEquals("M-1004", tokens.user().id());
+    assertEquals("E-1001", tokens.user().enterpriseId());
+
+    BusinessException reused =
+        assertThrows(
+            BusinessException.class, () -> service.token(tokenRequest(code.code(), CODE_VERIFIER)));
+    assertEquals(ErrorCodes.UNAUTHORIZED, reused.getCode());
+    assertEquals(401, reused.getHttpStatus());
+  }
+
+  @Test
+  void rejectsWrongCodeVerifierWithoutIssuingTokens() {
+    ClientAuthorizeVO code = service.authorize(pkceRequest());
+
     BusinessException e =
         assertThrows(
-            BusinessException.class, () -> service.authorize(request("device-1", redirectUri)));
-    assertEquals(ErrorCodes.BAD_REQUEST, e.getCode());
-    assertEquals(400, e.getHttpStatus());
+            BusinessException.class,
+            () -> service.token(tokenRequest(code.code(), "wrong-verifier-0123456789abcdefghijklmn")));
+
+    assertEquals(ErrorCodes.UNAUTHORIZED, e.getCode());
+    assertEquals(401, e.getHttpStatus());
   }
 
-  private ClientAuthorizeRequest request(String deviceId, String redirectUri) {
-    ClientAuthorizeRequest request = new ClientAuthorizeRequest();
-    request.setDeviceId(deviceId);
+  @Test
+  void rejectsTokenForOtherDevice() {
+    ClientAuthorizeVO code = service.authorize(pkceRequest());
+    ClientTokenRequest request = tokenRequest(code.code(), CODE_VERIFIER);
+    request.setDeviceId("other-device");
+
+    BusinessException e =
+        assertThrows(BusinessException.class, () -> service.token(request));
+
+    assertEquals(ErrorCodes.UNAUTHORIZED, e.getCode());
+  }
+
+  @Test
+  void refreshesAndRotatesRefreshToken() {
+    ClientTokenVO tokens = service.token(tokenRequest(service.authorize(pkceRequest()).code(), CODE_VERIFIER));
+
+    ClientTokenVO refreshed = service.refresh(refreshRequest(tokens.refreshToken(), DEVICE_ID));
+
+    assertNotEquals(tokens.accessToken(), refreshed.accessToken());
+    assertNotEquals(tokens.refreshToken(), refreshed.refreshToken());
+    BusinessException reused =
+        assertThrows(
+            BusinessException.class,
+            () -> service.refresh(refreshRequest(tokens.refreshToken(), DEVICE_ID)));
+    assertEquals(ErrorCodes.UNAUTHORIZED, reused.getCode());
+
+    BusinessException otherDevice =
+        assertThrows(
+            BusinessException.class,
+            () -> service.refresh(refreshRequest(refreshed.refreshToken(), "other-device")));
+    assertEquals(ErrorCodes.UNAUTHORIZED, otherDevice.getCode());
+  }
+
+  @Test
+  void logoutRevokesRefreshToken() {
+    ClientTokenVO tokens = service.token(tokenRequest(service.authorize(pkceRequest()).code(), CODE_VERIFIER));
+
+    service.logout(logoutRequest(tokens.refreshToken(), DEVICE_ID));
+
+    BusinessException e =
+        assertThrows(
+            BusinessException.class,
+            () -> service.refresh(refreshRequest(tokens.refreshToken(), DEVICE_ID)));
+    assertEquals(ErrorCodes.UNAUTHORIZED, e.getCode());
+  }
+
+  @Test
+  void refreshRejectedWhenMemberDisabled() {
+    ClientTokenVO tokens = service.token(tokenRequest(service.authorize(pkceRequest()).code(), CODE_VERIFIER));
+    member.setStatus(BizConstants.MEMBER_STATUS_DISABLED);
+
+    BusinessException e =
+        assertThrows(
+            BusinessException.class,
+            () -> service.refresh(refreshRequest(tokens.refreshToken(), DEVICE_ID)));
+
+    assertEquals(ErrorCodes.STATUS_DENIED, e.getCode());
+    assertEquals(403, e.getHttpStatus());
+  }
+
+  private void assertBadRequest(String field, String redirectUri) {
+    ClientAuthorizeRequest request = pkceRequest();
     request.setRedirectUri(redirectUri);
+    assertBadRequest(field, request);
+  }
+
+  private void assertBadRequest(String field, ClientAuthorizeRequest request) {
+    BusinessException e = assertThrows(BusinessException.class, () -> service.authorize(request));
+    assertEquals(ErrorCodes.BAD_REQUEST, e.getCode());
+    assertEquals(400, e.getHttpStatus());
+    assertEquals(field, e.getDetails().get("field"));
+  }
+
+  private ClientAuthorizeRequest pkceRequest() {
+    ClientAuthorizeRequest request = new ClientAuthorizeRequest();
+    request.setDeviceId(DEVICE_ID);
+    request.setRedirectUri(REDIRECT_URI);
+    request.setCodeChallenge(CODE_CHALLENGE);
+    request.setCodeChallengeMethod("S256");
+    request.setState("state-1");
     return request;
+  }
+
+  private ClientTokenRequest tokenRequest(String code, String verifier) {
+    ClientTokenRequest request = new ClientTokenRequest();
+    request.setCode(code);
+    request.setDeviceId(DEVICE_ID);
+    request.setCodeVerifier(verifier);
+    return request;
+  }
+
+  private ClientRefreshRequest refreshRequest(String refreshToken, String deviceId) {
+    ClientRefreshRequest request = new ClientRefreshRequest();
+    request.setRefreshToken(refreshToken);
+    request.setDeviceId(deviceId);
+    return request;
+  }
+
+  private ClientLogoutRequest logoutRequest(String refreshToken, String deviceId) {
+    ClientLogoutRequest request = new ClientLogoutRequest();
+    request.setRefreshToken(refreshToken);
+    request.setDeviceId(deviceId);
+    return request;
+  }
+
+  private static String s256(String verifier) {
+    try {
+      byte[] digest =
+          MessageDigest.getInstance("SHA-256")
+              .digest(verifier.getBytes(StandardCharsets.US_ASCII));
+      return Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
+    } catch (Exception e) {
+      throw new IllegalStateException(e);
+    }
   }
 }

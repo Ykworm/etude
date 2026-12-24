@@ -46,6 +46,7 @@ public class AuthServiceImpl implements AuthService {
     this.passwordEncoder = passwordEncoder;
   }
 
+  /** 校验账号密码、成员及企业状态并创建网页登录会话。 */
   @Override
   public LoginVO login(LoginRequest request) {
     String account = request.getAccount().trim();
@@ -89,6 +90,7 @@ public class AuthServiceImpl implements AuthService {
         user);
   }
 
+  /** 注销当前登录会话。 */
   @Override
   public LogoutVO logout() {
     StpUtil.logout();

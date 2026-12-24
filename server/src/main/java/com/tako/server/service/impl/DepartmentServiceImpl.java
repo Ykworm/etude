@@ -69,6 +69,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     this.transactionTemplate = transactionTemplate;
   }
 
+  /** 查询企业下全部门列表。 */
   @Override
   public DepartmentListVO listDepartments(String tenantId) {
     guard.requireConsoleAdmin(tenantId);
@@ -82,6 +83,7 @@ public class DepartmentServiceImpl implements DepartmentService {
         new PageVO(BizConstants.DEFAULT_PAGE, BizConstants.DEFAULT_PAGE_SIZE, items.size()));
   }
 
+  /** 查询单个部门详情（含乐观锁版本号）。 */
   @Override
   public DepartmentVO getDepartment(String tenantId, String departmentId) {
     guard.requireConsoleAdmin(tenantId);
@@ -93,6 +95,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     return toDepartmentVO(row, row.getVersion());
   }
 
+  /** 从网关 Team 读取部门月度额度与本月已用量。 */
   @Override
   public DepartmentQuotaVO getQuota(String tenantId, String departmentId) {
     guard.requireConsoleAdmin(tenantId);
@@ -115,6 +118,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     return buildQuota(teamId, departmentId, DateTimes.currentPeriod(), quota, used);
   }
 
+  /** 幂等创建部门。 */
   @Override
   public DepartmentVO createDepartment(
       String tenantId, DepartmentCreateRequest request, String idempotencyKey) {
@@ -125,6 +129,7 @@ public class DepartmentServiceImpl implements DepartmentService {
         () -> doCreateDepartment(tenantId, request));
   }
 
+  /** 校验部门名称与负责人，先建网关 Team 再落库（失败补偿删除 Team）。 */
   private DepartmentVO doCreateDepartment(String tenantId, DepartmentCreateRequest request) {
     TenantDO tenant = guard.requireTenant(tenantId);
     guard.requireTenantActive(tenant);
@@ -172,6 +177,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     return toDepartmentVO(row, 1);
   }
 
+  /** 幂等更新部门信息。 */
   @Override
   public DepartmentVO updateDepartment(
       String tenantId, String departmentId, DepartmentUpdateRequest request, String idempotencyKey) {
@@ -182,6 +188,7 @@ public class DepartmentServiceImpl implements DepartmentService {
         () -> doUpdateDepartment(tenantId, departmentId, request));
   }
 
+  /** 校验乐观锁并先改网关 Team 再落库，落库失败回滚网关名称。 */
   private DepartmentVO doUpdateDepartment(
       String tenantId, String departmentId, DepartmentUpdateRequest request) {
     TenantDO tenant = guard.requireTenant(tenantId);
@@ -254,6 +261,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     return toDepartmentVO(row, row.getVersion());
   }
 
+  /** 校验部门下无成员且无挂靠项目后，先删本地再删网关 Team。 */
   @Override
   public void deleteDepartment(String tenantId, String departmentId) {
     guard.requireConsoleAdmin(tenantId);
@@ -283,6 +291,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     }
   }
 
+  /** 调整部门月度额度，校验不低于已用且不超企业未分配余额后写入网关 Team。 */
   @Override
   public DepartmentQuotaVO updateQuota(
       String tenantId, String quotaId, DepartmentQuotaRequest request) {
@@ -310,6 +319,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     return buildQuota(teamId, department.getId(), request.getPeriod(), quota, usedNow);
   }
 
+  /** 校验新部门额度不超过企业上限减去其他部门额度之和。 */
   private void assertWithinEnterpriseQuota(String tenantId, DepartmentDO department, long newQuota) {
     TenantDO tenant = guard.requireTenant(tenantId);
     String customerId =
@@ -356,6 +366,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     return team.tokenMaxLimit();
   }
 
+  /** 支持按部门 ID、Q- 编号或网关 Team ID 解析对应部门。 */
   private DepartmentDO resolveQuotaDepartment(String tenantId, String quotaId) {
     DepartmentDO byId = departmentMapper.selectById(quotaId);
     if (byId != null) {

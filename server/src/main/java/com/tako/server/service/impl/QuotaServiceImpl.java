@@ -37,6 +37,7 @@ public class QuotaServiceImpl implements QuotaService {
     this.gatewayService = gatewayService;
   }
 
+  /** 读取企业月度额度上限、本月已用及部门分配总额。 */
   @Override
   public EnterpriseQuotaVO getEnterpriseQuota(String tenantId) {
     guard.requireConsoleAdmin(tenantId);
@@ -74,6 +75,7 @@ public class QuotaServiceImpl implements QuotaService {
         true);
   }
 
+  /** 分页查询各部门月度额度及合计汇总。 */
   @Override
   public DepartmentQuotaListVO listDepartmentQuotas(
       String tenantId, String deptId, Integer page, Integer pageSize) {
@@ -97,6 +99,7 @@ public class QuotaServiceImpl implements QuotaService {
         new PageVO(pageNo, size, all.size()));
   }
 
+  /** 查询本地部门并从网关读取对应 Team 的额度与已用量。 */
   private List<DepartmentQuotaItemVO> loadDepartmentQuotas(String tenantId, String deptId) {
     List<DepartmentRow> rows = departmentMapper.listRows(tenantId);
     Map<String, GatewayService.GatewayTeam> teams = indexTeams();
@@ -139,6 +142,7 @@ public class QuotaServiceImpl implements QuotaService {
     return items;
   }
 
+  /** 拉取网关全量 Team 并按 ID 建索引。 */
   private Map<String, GatewayService.GatewayTeam> indexTeams() {
     Map<String, GatewayService.GatewayTeam> teams = new HashMap<>();
     for (GatewayService.GatewayTeam team : gatewayService.listTeams()) {
@@ -149,6 +153,7 @@ public class QuotaServiceImpl implements QuotaService {
     return teams;
   }
 
+  /** 按 Team ID 单条读取网关额度，不存在返回 null。 */
   private GatewayService.GatewayTeam readTeam(String teamId) {
     try {
       return gatewayService.getTeam(teamId);

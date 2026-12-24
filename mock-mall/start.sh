@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 一键后台启动 mock-mall 的 5 个服务，等待全部 /health 就绪后返回。
+# 一键后台启动 mock-mall 的 5 个服务（3 HTTP + 2 gRPC），等待全部健康检查就绪后返回。
 # 用法：./start.sh [-base-port 18100] [-host 127.0.0.1] [-data /path/to/data]
 set -euo pipefail
 
@@ -39,29 +39,20 @@ if [ "$CHECK_HOST" = "0.0.0.0" ] || [ "$CHECK_HOST" = "::" ] || [ "$CHECK_HOST" 
 fi
 
 SERVICES=(iam user product inventory order)
+SCHEMES=(http http grpc grpc http)
 ports=()
 for ((i = 0; i < 5; i++)); do
   ports[$i]=$((BASE_PORT + i + 1))
 done
 
-health_ok() {
-  curl -fsS --max-time 1 "http://$CHECK_HOST:$1/health" >/dev/null 2>&1
-}
-
 all_healthy() {
-  local port
-  for port in "${ports[@]}"; do
-    if ! health_ok "$port"; then
-      return 1
-    fi
-  done
-  return 0
+  "$BIN" -healthcheck -host "$CHECK_HOST" -base-port "$BASE_PORT" >/dev/null 2>&1
 }
 
 print_endpoints() {
   echo "mock-mall 已就绪："
   for ((i = 0; i < 5; i++)); do
-    printf '  %-9s http://%s:%s\n' "${SERVICES[$i]}" "$CHECK_HOST" "${ports[$i]}"
+    printf '  %-9s %s://%s:%s\n' "${SERVICES[$i]}" "${SCHEMES[$i]}" "$CHECK_HOST" "${ports[$i]}"
   done
   echo "  PID: $(cat "$PID_FILE")"
   echo "  日志: $LOG_FILE"
@@ -72,6 +63,9 @@ mkdir -p "$RUN_DIR" "$BIN_DIR"
 if [ -f "$PID_FILE" ]; then
   old_pid="$(cat "$PID_FILE" 2>/dev/null || true)"
   if [ -n "$old_pid" ] && kill -0 "$old_pid" 2>/dev/null; then
+    if [ ! -x "$BIN" ]; then
+      go build -o "$BIN" ./cmd/mall
+    fi
     echo "mock-mall 已在运行 (PID $old_pid)，等待健康检查..."
     for ((i = 0; i < 50; i++)); do
       if all_healthy; then

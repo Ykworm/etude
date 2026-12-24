@@ -17,18 +17,22 @@ public final class DateTimes {
 
   private DateTimes() {}
 
+  /** 获取当前上海时区时间。 */
   public static OffsetDateTime now() {
     return OffsetDateTime.now(ZONE);
   }
 
+  /** 获取当前上海时区日期。 */
   public static LocalDate today() {
     return LocalDate.now(ZONE);
   }
 
+  /** 获取当前自然月周期（YYYY-MM）。 */
   public static String currentPeriod() {
     return YearMonth.now(ZONE).toString();
   }
 
+  /** 将 OffsetDateTime 格式化为上海时区日期（YYYY-MM-DD）。 */
   public static String formatDate(OffsetDateTime value) {
     if (value == null) {
       return null;
@@ -36,6 +40,7 @@ public final class DateTimes {
     return value.atZoneSameInstant(ZONE).format(DATE);
   }
 
+  /** 将 OffsetDateTime 格式化为上海时区时刻（YYYY-MM-DD HH:mm:ss）。 */
   public static String formatDateTime(OffsetDateTime value) {
     if (value == null) {
       return null;
@@ -43,6 +48,7 @@ public final class DateTimes {
     return value.atZoneSameInstant(ZONE).format(DATE_TIME);
   }
 
+  /** 将 LocalDate 格式化为日期字符串（YYYY-MM-DD）。 */
   public static String formatDate(LocalDate value) {
     if (value == null) {
       return null;
@@ -50,10 +56,12 @@ public final class DateTimes {
     return value.format(DATE);
   }
 
+  /** 获取指定日期在上海时区的零点时刻。 */
   public static OffsetDateTime startOfDay(LocalDate date) {
     return date.atStartOfDay(ZONE).toOffsetDateTime();
   }
 
+  /** 将 OffsetDateTime 转为上海时区本地日期。 */
   public static LocalDate toLocalDate(OffsetDateTime value) {
     if (value == null) {
       return null;

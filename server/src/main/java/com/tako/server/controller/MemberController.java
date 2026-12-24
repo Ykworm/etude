@@ -32,12 +32,14 @@ public class MemberController {
     this.memberAdminService = memberAdminService;
   }
 
+  /** 按条件分页查询企业成员列表。 */
   @GetMapping
   public Result<MemberListVO> list(
       @PathVariable String tenantId, @ModelAttribute MemberListQuery query) {
     return Result.ok(memberAdminService.listMembers(tenantId, query));
   }
 
+  /** 手动添加单个成员并在网关创建虚拟 Key。 */
   @PostMapping
   public Result<MemberVO> create(
       @PathVariable String tenantId,
@@ -46,6 +48,7 @@ public class MemberController {
     return Result.ok(memberAdminService.createMember(tenantId, request, idempotencyKey));
   }
 
+  /** 上传 CSV 或 XLSX 文件批量导入企业成员。 */
   @PostMapping("/import")
   public Result<ImportResultVO> importMembers(
       @PathVariable String tenantId,
@@ -54,17 +57,20 @@ public class MemberController {
     return Result.ok(memberAdminService.importMembers(tenantId, file, idempotencyKey));
   }
 
+  /** 查询成员详情、虚拟 Key 状态及近 30 天模型用量。 */
   @GetMapping("/{memberId}")
   public Result<MemberVO> detail(@PathVariable String tenantId, @PathVariable String memberId) {
     return Result.ok(memberAdminService.getMember(tenantId, memberId));
   }
 
+  /** 查询成员在本企业内参加的项目列表。 */
   @GetMapping("/{memberId}/projects")
   public Result<MemberProjectListVO> projects(
       @PathVariable String tenantId, @PathVariable String memberId) {
     return Result.ok(memberAdminService.listMemberProjects(tenantId, memberId));
   }
 
+  /** 停用成员：吊销登录令牌、停用并删除网关虚拟 Key。 */
   @PostMapping("/{memberId}/deactivate")
   public Result<MemberVO> deactivate(
       @PathVariable String tenantId,
@@ -73,6 +79,7 @@ public class MemberController {
     return Result.ok(memberAdminService.deactivateMember(tenantId, memberId, idempotencyKey));
   }
 
+  /** 启用已停用成员并重建网关虚拟 Key。 */
   @PostMapping("/{memberId}/activate")
   public Result<MemberVO> activate(
       @PathVariable String tenantId,
@@ -81,6 +88,7 @@ public class MemberController {
     return Result.ok(memberAdminService.activateMember(tenantId, memberId, idempotencyKey));
   }
 
+  /** 轮换成员虚拟 Key，响应中一次性返回新密钥明文。 */
   @PostMapping("/{memberId}/rotate-key")
   public Result<MemberVO> rotateKey(
       @PathVariable String tenantId,
@@ -89,6 +97,7 @@ public class MemberController {
     return Result.ok(memberAdminService.rotateKey(tenantId, memberId, idempotencyKey));
   }
 
+  /** 调整成员所属部门并同步更新网关 Team 归属。 */
   @PostMapping("/{memberId}/department")
   public Result<MemberVO> changeDepartment(
       @PathVariable String tenantId,

@@ -30,11 +30,13 @@ public class DepartmentController {
     this.departmentService = departmentService;
   }
 
+  /** 查询企业下的部门列表与人数统计。 */
   @GetMapping
   public Result<DepartmentListVO> list(@PathVariable String tenantId) {
     return Result.ok(departmentService.listDepartments(tenantId));
   }
 
+  /** 新建部门并同步在模型网关创建对应 Team。 */
   @PostMapping
   public Result<DepartmentVO> create(
       @PathVariable String tenantId,
@@ -43,12 +45,14 @@ public class DepartmentController {
     return Result.ok(departmentService.createDepartment(tenantId, request, idempotencyKey));
   }
 
+  /** 查询单个部门详情及乐观锁版本。 */
   @GetMapping("/{departmentId}")
   public Result<DepartmentVO> detail(
       @PathVariable String tenantId, @PathVariable String departmentId) {
     return Result.ok(departmentService.getDepartment(tenantId, departmentId));
   }
 
+  /** 更新部门名称或负责人，同步更新网关 Team 名称。 */
   @PatchMapping("/{departmentId}")
   public Result<DepartmentVO> update(
       @PathVariable String tenantId,
@@ -59,6 +63,7 @@ public class DepartmentController {
         departmentService.updateDepartment(tenantId, departmentId, request, idempotencyKey));
   }
 
+  /** 删除空部门（无成员且无挂靠项目），并删除网关 Team。 */
   @DeleteMapping("/{departmentId}")
   public ResponseEntity<Void> delete(
       @PathVariable String tenantId, @PathVariable String departmentId) {
@@ -66,6 +71,7 @@ public class DepartmentController {
     return ResponseEntity.noContent().build();
   }
 
+  /** 读取部门在网关侧的月度令牌额度与已用量。 */
   @GetMapping("/{departmentId}/quota")
   public Result<DepartmentQuotaVO> quota(
       @PathVariable String tenantId, @PathVariable String departmentId) {

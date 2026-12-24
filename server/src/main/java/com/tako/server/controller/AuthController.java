@@ -22,11 +22,13 @@ public class AuthController {
     this.authService = authService;
   }
 
+  /** 账号密码登录，签发访问令牌并返回当前用户信息。 */
   @PostMapping("/login")
   public Result<LoginVO> login(@Valid @RequestBody LoginRequest request) {
     return Result.ok(authService.login(request));
   }
 
+  /** 退出当前登录会话。 */
   @PostMapping("/logout")
   public Result<LogoutVO> logout() {
     return Result.ok(authService.logout());

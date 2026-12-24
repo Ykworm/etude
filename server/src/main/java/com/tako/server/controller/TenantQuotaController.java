@@ -19,6 +19,7 @@ public class TenantQuotaController {
     this.quotaService = quotaService;
   }
 
+  /** 读取企业月度令牌额度上限、已用与部门分配汇总。 */
   @GetMapping
   public Result<EnterpriseQuotaVO> get(@PathVariable String tenantId) {
     return Result.ok(quotaService.getEnterpriseQuota(tenantId));

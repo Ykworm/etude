@@ -15,14 +15,23 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
+  /** 注册 Sa-Token 登录拦截器，放行登录、内部回调、健康检查与读图接口。 */
   @Override
   public void addInterceptors(InterceptorRegistry registry) {
     registry
         .addInterceptor(new SaInterceptor(handle -> StpUtil.checkLogin()))
         .addPathPatterns("/api/**")
-        .excludePathPatterns("/api/auth/login", "/api/internal/**", "/api/health", "/api/files/**");
+        .excludePathPatterns(
+            "/api/auth/login",
+            "/api/client/auth/token",
+            "/api/client/auth/refresh",
+            "/api/client/auth/logout",
+            "/api/internal/**",
+            "/api/health",
+            "/api/files/**");
   }
 
+  /** 配置本地开发跨域白名单（localhost 与 127.0.0.1）。 */
   @Override
   public void addCorsMappings(CorsRegistry registry) {
     registry

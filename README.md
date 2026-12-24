@@ -18,7 +18,7 @@
 | `docs/`、`prototype/`、`HANDOFF` | 方案、原型、发布脚本；与前四者互不影响 |
 | `docs/05-开发规范.md` | 网站分层、MyBatis-Plus、统一返回体、文件接口包装；`AGENTS.md` 引用这份规范 |
 | `docs/07-Agent沙箱凭据隔离与出口代理安全.md` | 云端沙箱与 Always-on Agent 的凭据隔离、出口代理注入模型：威胁模型、攻击链、防线与验收清单（讨论稿） |
-| `mock-mall/` | Go 商城 mock 服务（IAM / 用户 / 商品 / 库存 / 订单），数据直接读 `mock-mall/data/*.json`；为后续 MCP 测试准备，见 `mock-mall/README.md` |
+| `mock-mall/` | Go 商城 mock 服务（IAM / 用户 / 订单为 HTTP REST，商品 / 库存为 gRPC 并开启 Server Reflection），数据直接读 `mock-mall/data/*.json`；为后续 MCP Gateway 测试准备，见 `mock-mall/README.md` |
 
 ## 端口约定
 
@@ -28,7 +28,7 @@
 | 网站（Spring Boot） | `127.0.0.1:8090` | 接口全部 `/api/**`，健康检查 `GET /api/health` |
 | 文档服务（Hocuspocus） | `127.0.0.1:1235`（WS） | 健康检查单独一个端口 `1236`（`GET /health`） |
 | 前端（Vite dev） | `127.0.0.1:5174` | `/api` 代理到 8090；浏览器直连文档服务 `ws://127.0.0.1:1235` |
-| 商城 mock 服务（`mock-mall/`） | `127.0.0.1:18101`–`18105` | IAM / 用户 / 商品 / 库存 / 订单，不依赖数据库；`./mock-mall/start.sh` 后台一键启动、`./mock-mall/stop.sh` 停止（或 `cd mock-mall && go run ./cmd/mall` 前台运行），详见 `mock-mall/README.md` |
+| 商城 mock 服务（`mock-mall/`） | `127.0.0.1:18101`–`18105` | IAM(HTTP) / 用户(HTTP) / 商品(gRPC) / 库存(gRPC) / 订单(HTTP)，不依赖数据库；`./mock-mall/start.sh` 后台一键启动、`./mock-mall/stop.sh` 停止（或 `cd mock-mall && go run ./cmd/mall` 前台运行），详见 `mock-mall/README.md` |
 
 ## 启动
 

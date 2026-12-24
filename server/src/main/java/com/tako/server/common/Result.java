@@ -30,18 +30,22 @@ public class Result<T> {
     this.details = details;
   }
 
+  /** 构造带业务数据的成功返回体。 */
   public static <T> Result<T> ok(T data) {
     return new Result<>(SUCCESS_CODE, SUCCESS_MESSAGE, data, null);
   }
 
+  /** 构造无业务数据的成功返回体。 */
   public static Result<Void> ok() {
     return ok(null);
   }
 
+  /** 构造不带 details 的失败返回体。 */
   public static <T> Result<T> fail(String code, String message) {
     return fail(code, message, null);
   }
 
+  /** 构造失败返回体；details 为空时自动省略。 */
   public static <T> Result<T> fail(String code, String message, Map<String, Object> details) {
     Map<String, Object> safeDetails = details == null || details.isEmpty() ? null : details;
     return new Result<>(code, message, null, safeDetails);

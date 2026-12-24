@@ -32,18 +32,21 @@ public class DocumentController {
     this.documentService = documentService;
   }
 
+  /** 查询当前成员可见的在线文档列表。 */
   @GetMapping
   public Result<DocumentListVO> list(
       @PathVariable String tenantId, @ModelAttribute DocumentListQuery query) {
     return Result.ok(documentService.list(tenantId, query));
   }
 
+  /** 查询在线文档元信息、项目角色及当前用户读写权限。 */
   @GetMapping("/{documentId}")
   public Result<DocumentDetailVO> detail(
       @PathVariable String tenantId, @PathVariable String documentId) {
     return Result.ok(documentService.detail(tenantId, documentId));
   }
 
+  /** 申请文档写锁（保留接口，网页端多人编辑不再使用）。 */
   @PostMapping("/{documentId}/locks")
   public ResponseEntity<Result<LockResultVO>> acquire(
       @PathVariable String tenantId,
@@ -53,6 +56,7 @@ public class DocumentController {
         .body(Result.ok(documentService.acquireLock(tenantId, documentId, request)));
   }
 
+  /** 释放本人持有的文档写锁（保留接口）。 */
   @DeleteMapping("/{documentId}/locks")
   public Result<LockResultVO> release(
       @PathVariable String tenantId, @PathVariable String documentId) {

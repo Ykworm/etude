@@ -92,6 +92,7 @@ public class OrgSettingsServiceImpl implements OrgSettingsService {
     this.transactionTemplate = transactionTemplate;
   }
 
+  /** 查询企业全部登录方式配置与开启数量。 */
   @Override
   public LoginMethodListVO listLoginMethods(String tenantId) {
     guard.requireConsoleAdmin(tenantId);
@@ -109,6 +110,7 @@ public class OrgSettingsServiceImpl implements OrgSettingsService {
         items, new PageVO(BizConstants.DEFAULT_PAGE, BizConstants.MEMBER_PAGE_SIZE, items.size()), enabledCount);
   }
 
+  /** 开关指定登录方式（校验乐观锁且至少保留一种开启）。 */
   @Override
   public LoginMethodVO updateLoginMethod(
       String tenantId, String methodId, LoginMethodPatchRequest request) {
@@ -155,6 +157,7 @@ public class OrgSettingsServiceImpl implements OrgSettingsService {
     return toLoginMethodVO(loginMethodMapper.selectOne(tenantId, methodId));
   }
 
+  /** 查询企微与飞书组织架构同步配置列表。 */
   @Override
   public SyncConfigListVO listSyncConfig(String tenantId) {
     guard.requireConsoleAdmin(tenantId);
@@ -169,6 +172,7 @@ public class OrgSettingsServiceImpl implements OrgSettingsService {
         items, new PageVO(BizConstants.DEFAULT_PAGE, BizConstants.MEMBER_PAGE_SIZE, items.size()));
   }
 
+  /** 更新同步开关、同步范围与同步周期（校验部门名称存在性及乐观锁）。 */
   @Override
   public SyncConfigVO updateSyncConfig(String tenantId, SyncConfigPatchRequest request) {
     guard.requireConsoleAdmin(tenantId);
@@ -232,6 +236,7 @@ public class OrgSettingsServiceImpl implements OrgSettingsService {
     return toSyncConfigVO(loginMethodMapper.selectOne(tenantId, methodId));
   }
 
+  /** 按关键词、来源与结果分页查询同步日志。 */
   @Override
   public SyncLogListVO listSyncLogs(String tenantId, SyncLogQuery query) {
     guard.requireConsoleAdmin(tenantId);
@@ -278,6 +283,7 @@ public class OrgSettingsServiceImpl implements OrgSettingsService {
     return new SyncLogListVO(items, new PageVO(page, pageSize, total));
   }
 
+  /** 手动触发一次组织架构同步（带单进程并发互斥与同步记录落库）。 */
   @Override
   public SyncLogVO runSync(String tenantId, SyncRunRequest request) {
     guard.requireConsoleAdmin(tenantId);
@@ -318,6 +324,7 @@ public class OrgSettingsServiceImpl implements OrgSettingsService {
     }
   }
 
+  /** 查询企业基础设置。 */
   @Override
   public SettingsVO getSettings(String tenantId) {
     guard.requireConsoleAdmin(tenantId);
@@ -352,6 +359,7 @@ public class OrgSettingsServiceImpl implements OrgSettingsService {
         version);
   }
 
+  /** 校验只读字段与乐观锁，先改网关 Customer 名称再落库（失败回滚网关）。 */
   @Override
   public SettingsVO updateSettings(String tenantId, SettingsUpdateRequest request) {
     guard.requireConsoleAdmin(tenantId);
@@ -418,6 +426,7 @@ public class OrgSettingsServiceImpl implements OrgSettingsService {
     return buildSettings(tenantId);
   }
 
+  /** 确保租户的三条默认登录方式行（password/wecom/feishu）已初始化。 */
   private List<LoginMethodDO> ensureLoginMethods(String tenantId) {
     List<LoginMethodDO> rows = loginMethodMapper.listByTenant(tenantId);
     Set<String> existing = new HashSet<>();

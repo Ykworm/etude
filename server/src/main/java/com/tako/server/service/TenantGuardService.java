@@ -13,9 +13,12 @@ public interface TenantGuardService {
   /** 仅 owner；deputy 返回 40302，member 返回 40301。 */
   MemberDO requireOwner(String tenantId);
 
+  /** 查询租户实体，不存在时返回 40402（对外统一按跨租户/不存在处理）。 */
   TenantDO requireTenant(String tenantId);
 
+  /** 校验企业状态未停用，已停用抛出 40303。 */
   void requireTenantActive(TenantDO tenant);
 
+  /** 查询并校验部门属于指定企业，否则抛出 40401 / 40402。 */
   DepartmentDO requireDepartment(String tenantId, String departmentId);
 }

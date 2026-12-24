@@ -7,51 +7,32 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.tako.server.common.BizConstants;
 import com.tako.server.common.BusinessException;
 import com.tako.server.common.ErrorCodes;
-import com.tako.server.config.GatewayProperties;
 import com.tako.server.service.GatewayNotFoundException;
 import com.tako.server.service.GatewayService;
-import java.io.IOException;
-import java.net.ConnectException;
-import java.net.URI;
-import java.net.URLEncoder;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.http.HttpTimeoutException;
-import java.nio.charset.StandardCharsets;
-import java.time.Duration;
+import com.tako.server.service.impl.gateway.BifrostHttpClient;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /** Bifrost 管理接口调用实现：超时或报错按失败处理，连接失败归为依赖不可用（50301）。 */
 @Service
 public class GatewayServiceImpl implements GatewayService {
 
-  private static final Logger log = LoggerFactory.getLogger(GatewayServiceImpl.class);
   private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
 
-  private final GatewayProperties properties;
+  private final BifrostHttpClient client;
   private final ObjectMapper objectMapper;
-  private final HttpClient httpClient;
-  private volatile String adminSessionToken;
 
-  public GatewayServiceImpl(GatewayProperties properties, ObjectMapper objectMapper) {
-    this.properties = properties;
+  public GatewayServiceImpl(BifrostHttpClient client, ObjectMapper objectMapper) {
+    this.client = client;
     this.objectMapper = objectMapper;
-    this.httpClient =
-        HttpClient.newBuilder()
-            .connectTimeout(Duration.ofMillis(Math.max(200, properties.getConnectTimeoutMs())))
-            .version(HttpClient.Version.HTTP_1_1)
-            .build();
   }
 
+  /** 在网关创建企业对应的 Customer。 */
   @Override
   public GatewayCustomer createCustomer(String name) {
     ObjectNode body = objectMapper.createObjectNode();
@@ -60,6 +41,7 @@ public class GatewayServiceImpl implements GatewayService {
     return toCustomer(root.path("customer"));
   }
 
+  /** 更新网关 Customer 名称。 */
   @Override
   public GatewayCustomer updateCustomer(String customerId, String name) {
     ObjectNode body = objectMapper.createObjectNode();
@@ -68,6 +50,7 @@ public class GatewayServiceImpl implements GatewayService {
     return toCustomer(root.path("customer"));
   }
 
+  /** 获取网关 Customer 详情，不存在返回 null。 */
   @Override
   public GatewayCustomer getCustomer(String customerId) {
     try {
@@ -82,6 +65,7 @@ public class GatewayServiceImpl implements GatewayService {
     }
   }
 
+  /** 列出网关 Customer 列表。 */
   @Override
   public List<GatewayCustomer> listCustomers() {
     JsonNode root = send("GET", "/api/governance/customers?limit=1000&offset=0", null);
@@ -92,6 +76,7 @@ public class GatewayServiceImpl implements GatewayService {
     return items;
   }
 
+  /** 删除网关 Customer（404 视为已删除）。 */
   @Override
   public void deleteCustomer(String customerId) {
     try {
@@ -101,6 +86,7 @@ public class GatewayServiceImpl implements GatewayService {
     }
   }
 
+  /** 在网关 Customer 下创建部门 Team。 */
   @Override
   public GatewayTeam createTeam(String name, String customerId) {
     ObjectNode body = objectMapper.createObjectNode();
@@ -110,6 +96,7 @@ public class GatewayServiceImpl implements GatewayService {
     return toTeam(root.path("team"));
   }
 
+  /** 更新网关 Team 名称或月度令牌上限。 */
   @Override
   public GatewayTeam updateTeam(String teamId, String name, Long tokenMaxLimit) {
     ObjectNode body = objectMapper.createObjectNode();
@@ -125,12 +112,14 @@ public class GatewayServiceImpl implements GatewayService {
     return toTeam(root.path("team"));
   }
 
+  /** 获取网关 Team 详情及令牌用量。 */
   @Override
   public GatewayTeam getTeam(String teamId) {
     JsonNode root = send("GET", "/api/governance/teams/" + encode(teamId), null);
     return toTeam(root.path("team"));
   }
 
+  /** 列出网关 Team 列表。 */
   @Override
   public List<GatewayTeam> listTeams() {
     JsonNode root = send("GET", "/api/governance/teams?limit=1000&offset=0", null);
@@ -141,6 +130,7 @@ public class GatewayServiceImpl implements GatewayService {
     return items;
   }
 
+  /** 删除网关 Team（404 视为已删除）。 */
   @Override
   public void deleteTeam(String teamId) {
     try {
@@ -150,6 +140,7 @@ public class GatewayServiceImpl implements GatewayService {
     }
   }
 
+  /** 在网关创建成员虚拟 Key。 */
   @Override
   public GatewayVirtualKey createVirtualKey(
       String name, String teamId, String customerId, OffsetDateTime expiresAt) {
@@ -169,6 +160,7 @@ public class GatewayServiceImpl implements GatewayService {
     return toVirtualKey(root.path("virtual_key"));
   }
 
+  /** 更新虚拟 Key 的 Team/Customer 归属或启停状态。 */
   @Override
   public GatewayVirtualKey updateVirtualKey(
       String virtualKeyId, String teamId, String customerId, Boolean active) {
@@ -186,6 +178,7 @@ public class GatewayServiceImpl implements GatewayService {
     return toVirtualKey(root.path("virtual_key"));
   }
 
+  /** 轮换虚拟 Key 并返回新密钥。 */
   @Override
   public GatewayVirtualKey rotateVirtualKey(String virtualKeyId) {
     ObjectNode body = objectMapper.createObjectNode();
@@ -194,6 +187,7 @@ public class GatewayServiceImpl implements GatewayService {
     return toVirtualKey(root.path("virtual_key"));
   }
 
+  /** 删除虚拟 Key（404 视为已删除）。 */
   @Override
   public void deleteVirtualKey(String virtualKeyId) {
     try {
@@ -203,6 +197,7 @@ public class GatewayServiceImpl implements GatewayService {
     }
   }
 
+  /** 列出网关虚拟 Key 列表。 */
   @Override
   public List<GatewayVirtualKey> listVirtualKeys() {
     JsonNode root = send("GET", "/api/governance/virtual-keys?limit=1000&offset=0", null);
@@ -213,6 +208,7 @@ public class GatewayServiceImpl implements GatewayService {
     return items;
   }
 
+  /** 查询单个虚拟 Key 完整 JSON（不存在返回 null）。 */
   @Override
   public JsonNode getVirtualKey(String virtualKeyId) {
     try {
@@ -224,6 +220,7 @@ public class GatewayServiceImpl implements GatewayService {
     }
   }
 
+  /** 写回虚拟 Key 的 allow_all_providers=false 与 provider_configs 白名单。 */
   @Override
   public void updateVirtualKeyProviderConfigs(String virtualKeyId, JsonNode providerConfigs) {
     ObjectNode body = objectMapper.createObjectNode();
@@ -236,6 +233,7 @@ public class GatewayServiceImpl implements GatewayService {
     send("PUT", "/api/governance/virtual-keys/" + encode(virtualKeyId), body);
   }
 
+  /** 查询网关推理日志（用于用量统计与对账）。 */
   @Override
   public List<GatewayLogRow> listLogs(
       String virtualKeyId, OffsetDateTime from, OffsetDateTime to) {
@@ -334,14 +332,12 @@ public class GatewayServiceImpl implements GatewayService {
     try {
       send("PUT", path, body);
     } catch (BusinessException e) {
-      throw mapAdminAuthFailure(e);
+      throw BifrostHttpClient.mapAdminAuthFailure(e);
     }
   }
 
   private boolean adminConfigured() {
-    String user = properties.getAdminUser();
-    String password = properties.getAdminPassword();
-    return user != null && !user.isBlank() && password != null && !password.isBlank();
+    return client.adminConfigured();
   }
 
   @Override
@@ -620,143 +616,26 @@ public class GatewayServiceImpl implements GatewayService {
         node.path("rotated_at").asText(null));
   }
 
+  /** 发送 HTTP 请求到 Bifrost 管理接口。 */
   private JsonNode send(String method, String path, JsonNode body) {
-    return send(method, path, body, null, false);
+    return client.send(method, path, body);
   }
 
+  /** 使用管理员会话调用受保护的网关接口，401 时自动重登重试一次。 */
   private JsonNode sendAdmin(String method, String path, JsonNode body) {
-    String token = adminSessionToken;
-    if (token == null || token.isBlank()) {
-      token = loginAdmin();
-    }
-    try {
-      return send(method, path, body, token, false);
-    } catch (BusinessException e) {
-      Object status = e.getDetails() == null ? null : e.getDetails().get("gatewayStatus");
-      if (status instanceof Integer code && code == 401) {
-        adminSessionToken = null;
-        token = loginAdmin();
-        try {
-          return send(method, path, body, token, false);
-        } catch (BusinessException retry) {
-          throw mapAdminAuthFailure(retry);
-        }
-      }
-      throw mapAdminAuthFailure(e);
-    }
-  }
-
-  private static BusinessException mapAdminAuthFailure(BusinessException error) {
-    Object status = error.getDetails() == null ? null : error.getDetails().get("gatewayStatus");
-    if (status instanceof Integer code && (code == 401 || code == 403)) {
-      return new BusinessException(
-          ErrorCodes.VALIDATION_FAILED,
-          422,
-          "自定义接口地址需要已登录的网关管理员会话",
-          Map.of("field", "baseUrl", "gatewayStatus", code));
-    }
-    return error;
-  }
-
-  private String loginAdmin() {
-    String user = properties.getAdminUser();
-    String password = properties.getAdminPassword();
-    if (user == null || user.isBlank() || password == null || password.isBlank()) {
-      throw new BusinessException(
-          ErrorCodes.VALIDATION_FAILED,
-          422,
-          "自定义接口地址需要网关管理员会话",
-          Map.of("field", "baseUrl", "reason", "未配置 TAKO_GATEWAY_ADMIN_USER / TAKO_GATEWAY_ADMIN_PASSWORD"));
-    }
-    ObjectNode body = objectMapper.createObjectNode();
-    body.put("username", user);
-    body.put("password", password);
-    JsonNode root = send("POST", "/api/session/login", body, null, false);
-    String token = root.path("token").asText("");
-    if (token.isBlank()) {
-      throw new BusinessException(ErrorCodes.GATEWAY_FAILED, 502, "模型网关管理员登录失败");
-    }
-    adminSessionToken = token;
-    return token;
+    return client.sendAdmin(method, path, body);
   }
 
   private JsonNode send(String method, String path, JsonNode body, String bearer, boolean adminCall) {
-    return send(method, path, body, bearer, adminCall, properties.getReadTimeoutMs());
+    return client.send(method, path, body);
   }
 
   private JsonNode send(
       String method, String path, JsonNode body, String bearer, boolean adminCall, int timeoutMs) {
-    URI uri = URI.create(trimTrailingSlash(properties.getBaseUrl()) + path);
-    HttpRequest.Builder builder =
-        HttpRequest.newBuilder(uri)
-            .timeout(Duration.ofMillis(Math.max(500, timeoutMs)))
-            .header("Accept", "application/json");
-    if (bearer != null && !bearer.isBlank()) {
-      builder.header("Authorization", "Bearer " + bearer);
-    } else if (properties.getApiKey() != null && !properties.getApiKey().isBlank()) {
-      builder.header("Authorization", "Bearer " + properties.getApiKey());
-    }
-    if (properties.getSetupToken() != null && !properties.getSetupToken().isBlank()) {
-      builder.header("X-Bifrost-Setup-Token", properties.getSetupToken());
-    }
-    try {
-      if (body != null) {
-        builder.header("Content-Type", "application/json");
-        builder.method(method, HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(body)));
-      } else {
-        builder.method(method, HttpRequest.BodyPublishers.noBody());
-      }
-    } catch (Exception e) {
-      throw new BusinessException(ErrorCodes.INTERNAL, 500, "网关请求构造失败");
-    }
-    HttpResponse<String> response;
-    try {
-      response = httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
-    } catch (HttpTimeoutException e) {
-      log.warn("gateway timeout: {} {}", method, path);
-      throw new BusinessException(ErrorCodes.GATEWAY_FAILED, 502, "模型网关调用失败");
-    } catch (ConnectException e) {
-      log.warn("gateway unavailable: {} {}", method, path);
-      throw new BusinessException(ErrorCodes.DEPENDENCY_UNAVAILABLE, 503, "模型网关不可用");
-    } catch (IOException e) {
-      log.warn("gateway unavailable: {} {} ({})", method, path, e.getClass().getSimpleName());
-      throw new BusinessException(ErrorCodes.DEPENDENCY_UNAVAILABLE, 503, "模型网关不可用");
-    } catch (InterruptedException e) {
-      Thread.currentThread().interrupt();
-      throw new BusinessException(ErrorCodes.DEPENDENCY_UNAVAILABLE, 503, "模型网关不可用");
-    }
-    int status = response.statusCode();
-    if (status < 200 || status >= 300) {
-      if (status == 404) {
-        throw new GatewayNotFoundException();
-      }
-      log.warn("gateway call failed: {} {} -> HTTP {}", method, path, status);
-      throw new BusinessException(
-          ErrorCodes.GATEWAY_FAILED,
-          502,
-          "模型网关调用失败",
-          Map.of("gatewayStatus", status));
-    }
-    String text = response.body();
-    if (text == null || text.isBlank()) {
-      return objectMapper.createObjectNode();
-    }
-    try {
-      return objectMapper.readTree(text);
-    } catch (Exception e) {
-      log.warn("gateway returned non-json: {} {} -> HTTP {}", method, path, status);
-      throw new BusinessException(ErrorCodes.GATEWAY_FAILED, 502, "模型网关调用失败");
-    }
+    return client.sendWithTimeout(method, path, body, timeoutMs);
   }
 
   private static String encode(String value) {
-    return URLEncoder.encode(value, StandardCharsets.UTF_8);
-  }
-
-  private static String trimTrailingSlash(String value) {
-    if (value == null || value.isBlank()) {
-      return "http://127.0.0.1:8080";
-    }
-    return value.endsWith("/") ? value.substring(0, value.length() - 1) : value;
+    return BifrostHttpClient.encode(value);
   }
 }

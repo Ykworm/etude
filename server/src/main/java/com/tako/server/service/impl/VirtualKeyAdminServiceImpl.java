@@ -40,6 +40,7 @@ public class VirtualKeyAdminServiceImpl implements VirtualKeyAdminService {
     this.gatewayService = gatewayService;
   }
 
+  /** 先补齐本企业成员网关虚拟 Key，再分页返回虚拟 Key 列表（已开通返回明文）。 */
   @Override
   public VirtualKeyListVO list(String tenantId, String q, Integer page, Integer pageSize) {
     guard.requireConsoleAdmin(tenantId);
@@ -74,6 +75,7 @@ public class VirtualKeyAdminServiceImpl implements VirtualKeyAdminService {
         matched.subList(from, to), new PageVO(pageNo, size, matched.size()));
   }
 
+  /** 组装单条成员虚拟 Key 展示对象，仅已开通状态带回网关明文。 */
   private static VirtualKeyItemVO toItem(
       MemberRow row,
       Map<String, GatewayService.GatewayVirtualKey> byId,

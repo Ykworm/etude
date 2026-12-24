@@ -36,6 +36,7 @@ public class ProviderKeyController {
     this.providerKeyService = providerKeyService;
   }
 
+  /** 查询本企业已配置的模型供应商密钥列表与可选供应商目录。 */
   @GetMapping
   public Result<ProviderKeyListVO> list(
       @PathVariable String tenantId,
@@ -47,12 +48,14 @@ public class ProviderKeyController {
     return Result.ok(providerKeyService.listKeys(tenantId, q, provider, enabled, page, pageSize));
   }
 
+  /** 使用传入 Key 或已保存 Key 向网关探测可用模型列表。 */
   @PostMapping("/discover-models")
   public Result<ProviderModelDiscoverVO> discover(
       @PathVariable String tenantId, @Valid @RequestBody ProviderKeyDiscoverRequest request) {
     return Result.ok(providerKeyService.discoverModels(tenantId, request));
   }
 
+  /** 新增供应商密钥（真 Key 只写入网关）并同步成员虚拟 Key 放行列表。 */
   @PostMapping
   public ResponseEntity<Result<ProviderKeyVO>> create(
       @PathVariable String tenantId,
@@ -62,6 +65,7 @@ public class ProviderKeyController {
         .body(Result.ok(providerKeyService.createKey(tenantId, request, idempotencyKey)));
   }
 
+  /** 更新供应商密钥名称、密钥值、可用模型或启用状态。 */
   @PutMapping("/{keyId}")
   public Result<ProviderKeyVO> update(
       @PathVariable String tenantId,
@@ -70,6 +74,7 @@ public class ProviderKeyController {
     return Result.ok(providerKeyService.updateKey(tenantId, keyId, request));
   }
 
+  /** 启用或停用指定供应商密钥并重刷成员虚拟 Key。 */
   @PatchMapping("/{keyId}/status")
   public Result<ProviderKeyVO> updateStatus(
       @PathVariable String tenantId,
@@ -78,6 +83,7 @@ public class ProviderKeyController {
     return Result.ok(providerKeyService.updateStatus(tenantId, keyId, request));
   }
 
+  /** 删除供应商密钥：先切断成员放行，再从网关删除真 Key。 */
   @DeleteMapping("/{keyId}")
   public Result<ProviderKeyDeletedVO> delete(
       @PathVariable String tenantId, @PathVariable String keyId) {

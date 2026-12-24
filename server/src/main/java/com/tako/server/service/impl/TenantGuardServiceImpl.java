@@ -27,6 +27,7 @@ public class TenantGuardServiceImpl implements TenantGuardService {
     this.departmentMapper = departmentMapper;
   }
 
+  /** 校验当前登录者为本企业管理员（主管理员或副管理员）。 */
   @Override
   public MemberDO requireConsoleAdmin(String tenantId) {
     MemberDO member = memberService.requireActive();
@@ -37,6 +38,7 @@ public class TenantGuardServiceImpl implements TenantGuardService {
     return member;
   }
 
+  /** 校验当前登录者为本企业主管理员。 */
   @Override
   public MemberDO requireOwner(String tenantId) {
     MemberDO member = memberService.requireActive();
@@ -50,6 +52,7 @@ public class TenantGuardServiceImpl implements TenantGuardService {
     throw new BusinessException(ErrorCodes.FORBIDDEN, 403, "无权限访问企业控制台");
   }
 
+  /** 查询租户实体，不存在按 40402 抛出。 */
   @Override
   public TenantDO requireTenant(String tenantId) {
     TenantDO tenant = tenantMapper.selectById(tenantId);
@@ -59,6 +62,7 @@ public class TenantGuardServiceImpl implements TenantGuardService {
     return tenant;
   }
 
+  /** 校验企业未处于停用状态。 */
   @Override
   public void requireTenantActive(TenantDO tenant) {
     if (BizConstants.TENANT_STATUS_DISABLED.equals(tenant.getStatus())) {
@@ -66,6 +70,7 @@ public class TenantGuardServiceImpl implements TenantGuardService {
     }
   }
 
+  /** 校验部门存在且属于指定租户。 */
   @Override
   public DepartmentDO requireDepartment(String tenantId, String departmentId) {
     DepartmentDO department = departmentMapper.selectById(departmentId);
@@ -78,6 +83,7 @@ public class TenantGuardServiceImpl implements TenantGuardService {
     return department;
   }
 
+  /** 校验租户存在且登录成员属于该租户。 */
   private void checkTenantMember(String tenantId, MemberDO member) {
     TenantDO tenant = tenantMapper.selectById(tenantId);
     if (tenant == null || !tenantId.equals(member.getTenantId())) {

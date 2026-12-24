@@ -20,6 +20,7 @@ public class HomeController {
     this.frontendUrl = frontendUrl;
   }
 
+  /** 浏览器访问根路径时重定向至前端页面入口。 */
   @GetMapping("/")
   public ResponseEntity<Void> home() {
     return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(frontendUrl)).build();

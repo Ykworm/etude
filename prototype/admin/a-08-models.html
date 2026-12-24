@@ -91,17 +91,23 @@
 
   /* ---------- 供应商与密钥（本企业自行配置；真 Key 只存网关，不写入 MOCK） ---------- */
   var PROVIDER_CATALOG = [
-    { provider: 'deepseek', name: 'DeepSeek' },
-    { provider: 'openai', name: 'OpenAI' },
-    { provider: 'anthropic', name: 'Anthropic' },
-    { provider: 'gemini', name: 'Google Gemini' },
-    { provider: 'minimax', name: 'MiniMax' },
-    { provider: 'groq', name: 'Groq' }
+    { provider: 'deepseek', name: 'DeepSeek', custom: false },
+    { provider: 'openai', name: 'OpenAI', custom: false },
+    { provider: 'anthropic', name: 'Anthropic', custom: false },
+    { provider: 'gemini', name: 'Google Gemini', custom: false },
+    { provider: 'minimax', name: 'MiniMax', custom: false },
+    { provider: 'groq', name: 'Groq', custom: false },
+    { provider: 'custom-openai', name: '自定义 / 私有化（OpenAI 兼容）', baseProviderType: 'openai', custom: true },
+    { provider: 'custom-anthropic', name: '自定义 / 私有化（Anthropic 兼容）', baseProviderType: 'anthropic', custom: true }
   ];
   var pkSeq = 9010;
 
+  function findCatalog(code) {
+    return PROVIDER_CATALOG.filter(function (p) { return p.provider === code; })[0] || null;
+  }
+
   function providerLabel(code) {
-    var hit = PROVIDER_CATALOG.filter(function (p) { return p.provider === code; })[0];
+    var hit = findCatalog(code);
     if (hit) return hit.name;
     var v = MOCK.vendors.filter(function (x) { return x.id === code; })[0];
     return v ? v.name : code;
@@ -115,7 +121,8 @@
     var enabledKeys = entKeys().filter(function (k) { return k.enabled; });
     return MOCK.models.filter(function (m) {
       return enabledKeys.some(function (k) {
-        return k.provider === m.vendorId &&
+        var matchVendor = k.provider === m.vendorId || (k.baseProviderType && k.baseProviderType === m.vendorId);
+        return matchVendor &&
           (k.models.indexOf('*') >= 0 || k.models.indexOf(m.id) >= 0);
       });
     });
@@ -137,7 +144,7 @@
         : k.models.length + ' 个模型';
       return '<tr>' +
         '<td><div class="cell-main">' + Tako.esc(providerLabel(k.provider)) + '</div>' +
-          '<div class="cell-sub mono">' + Tako.esc(k.provider) + '</div></td>' +
+          '<div class="cell-sub mono">' + Tako.esc(k.gatewayProvider || k.provider) + '</div></td>' +
         '<td><div class="cell-main">' + Tako.esc(k.name) + '</div>' +
           '<div class="cell-sub mono">' + Tako.esc(k.id) + '</div></td>' +
         '<td><span class="mono">' + Tako.esc(k.maskedValue) + '</span></td>' +
@@ -178,9 +185,10 @@
 
   function openKeyModal(k) {
     var isEdit = !!k;
+    var initialProvider = isEdit ? k.provider : 'deepseek';
     var providerOpts = PROVIDER_CATALOG.map(function (p) {
       return '<option value="' + Tako.esc(p.provider) + '"' +
-        ((isEdit ? k.provider : 'deepseek') === p.provider ? ' selected' : '') + '>' +
+        (initialProvider === p.provider ? ' selected' : '') + '>' +
         Tako.esc(p.name + '（' + p.provider + '）') + '</option>';
     }).join('');
 
@@ -188,7 +196,7 @@
       '<div class="form-item">' +
         '<label class="form-label">供应商 <span class="req">*</span></label>' +
         '<select class="form-select" name="provider"' + (isEdit ? ' disabled' : '') + '>' + providerOpts + '</select>' +
-        '<div class="form-hint">' + (isEdit ? '供应商创建后不可改，需要换供应商请删除后新建。' : '选择 Bifrost 内置供应商类型。') + '</div>' +
+        '<div class="form-hint">' + (isEdit ? '供应商创建后不可改，需要换供应商请删除后新建。' : '内置官方供应商走官方默认地址；私有化或中转服务请选择「自定义 / 私有化」。') + '</div>' +
       '</div>' +
       '<div class="form-item">' +
         '<label class="form-label">密钥名称 <span class="req">*</span></label>' +
@@ -203,9 +211,10 @@
         '<div class="form-error"></div>' +
       '</div>' +
       '<div class="form-item">' +
-        '<label class="form-label">接口地址（可选）</label>' +
-        '<input class="form-input mono" name="baseUrl" placeholder="留空使用供应商官方默认地址" value="' + (isEdit ? Tako.esc(k.baseUrl) : '') + '">' +
-        '<div class="form-hint">接口地址是网关的供应商级配置，同一供应商下各企业会共用：留空走官方默认最稳妥；自定义地址不能与别家企业已配的冲突。通义千问 / Kimi 等 OpenAI 兼容服务可在这里填兼容地址。</div>' +
+        '<label class="form-label" id="base-url-label">接口地址</label>' +
+        '<input class="form-input mono" name="baseUrl" placeholder="官方默认地址" value="' + (isEdit ? Tako.esc(k.baseUrl) : '') + '">' +
+        '<div class="form-hint" id="base-url-hint"></div>' +
+        '<div class="form-error"></div>' +
       '</div>' +
       '<div class="form-item">' +
         '<label class="form-label">可用模型</label>' +
@@ -225,14 +234,52 @@
       confirmText: '保存'
     });
 
+    var providerSel = modal.body.querySelector('[name="provider"]');
+    var baseUrlInput = modal.body.querySelector('[name="baseUrl"]');
+    var baseUrlLabel = modal.body.querySelector('#base-url-label');
+    var baseUrlHint = modal.body.querySelector('#base-url-hint');
+
+    function syncBaseUrlState() {
+      var cat = findCatalog(providerSel.value);
+      var isCustom = !!(cat && cat.custom);
+      if (isCustom) {
+        baseUrlInput.disabled = false;
+        baseUrlInput.setAttribute('data-required', '');
+        baseUrlInput.setAttribute('data-label', '接口地址');
+        baseUrlInput.placeholder = 'https://your-gateway.example/v1';
+        baseUrlLabel.innerHTML = '接口地址 <span class="req">*</span>';
+        baseUrlHint.textContent = '系统将为本企业动态创建独立隔离的 custom provider（如 custom-' +
+          session.enterpriseId.toLowerCase() + '-pkxxxx），仅对本企业生效，不与其他企业共享。';
+      } else {
+        baseUrlInput.disabled = true;
+        baseUrlInput.value = '';
+        baseUrlInput.removeAttribute('data-required');
+        baseUrlInput.removeAttribute('data-label');
+        baseUrlInput.placeholder = '官方默认地址（内置供应商禁止自定义）';
+        baseUrlLabel.textContent = '接口地址（官方默认）';
+        baseUrlHint.textContent = '内置官方供应商统一走官方默认地址，禁止跨租户修改。如需配置私有化或中转地址（如通义千问 / Kimi），请在上方「供应商」选择「自定义 / 私有化」。';
+      }
+    }
+
+    syncBaseUrlState();
+    if (!isEdit) {
+      providerSel.addEventListener('change', syncBaseUrlState);
+    }
+
     modal.foot.querySelector('[data-ok]').addEventListener('click', function () {
       var res = Tako.validateForm(modal.body);
       if (!res.ok) { Tako.toast(res.errors[0].message, 'warning'); return; }
       var valInput = modal.body.querySelector('[name="value"]').value.trim();
       if (!isEdit && !valInput) { Tako.toast('请填写 API Key', 'warning'); return; }
       var name = modal.body.querySelector('[name="name"]').value.trim();
-      var provider = modal.body.querySelector('[name="provider"]').value;
-      var baseUrl = modal.body.querySelector('[name="baseUrl"]').value.trim();
+      var provider = providerSel.value;
+      var cat = findCatalog(provider);
+      var isCustom = !!(cat && cat.custom);
+      var baseUrl = isCustom ? baseUrlInput.value.trim() : '';
+      if (isCustom && !/^https?:\/\/.+/.test(baseUrl)) {
+        Tako.toast('自定义供应商请填写以 http:// 或 https:// 开头的完整接口地址', 'warning');
+        return;
+      }
       var modelsRaw = modal.body.querySelector('[name="models"]').value;
       var modelList = modelsRaw.split(/[,，\s]+/).filter(function (x) { return x && x !== '*'; });
       var models = modelList.length ? modelList : ['*'];
@@ -248,11 +295,14 @@
         if (valInput) k.maskedValue = maskKey(valInput);
       } else {
         pkSeq += 1;
+        var newId = 'PK-' + pkSeq;
         MOCK.providerKeys.push({
-          id: 'PK-' + pkSeq,
+          id: newId,
           enterpriseId: session.enterpriseId,
           gatewayKeyId: 'bifrost-key-' + Math.random().toString(16).slice(2, 10),
           provider: provider,
+          gatewayProvider: isCustom ? ('custom-' + session.enterpriseId.toLowerCase() + '-' + newId.toLowerCase()) : provider,
+          baseProviderType: isCustom ? cat.baseProviderType : undefined,
           name: name,
           maskedValue: maskKey(valInput),
           baseUrl: baseUrl,

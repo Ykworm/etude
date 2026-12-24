@@ -22,16 +22,19 @@ public class MemberServiceImpl implements MemberService {
     this.tenantMapper = tenantMapper;
   }
 
+  /** 按主键查询成员信息。 */
   @Override
   public MemberDO getById(String id) {
     return memberMapper.selectById(id);
   }
 
+  /** 按登录名或邮箱查询成员信息。 */
   @Override
   public MemberDO getByAccountOrEmail(String account) {
     return memberMapper.selectByAccountOrEmail(account);
   }
 
+  /** 获取当前已登录且成员及企业状态均正常的成员实体。 */
   @Override
   public MemberDO requireActive() {
     MemberDO member = memberMapper.selectById(StpUtil.getLoginIdAsString());

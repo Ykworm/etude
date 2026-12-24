@@ -60,6 +60,7 @@ public class DocumentServiceImpl implements DocumentService {
 
   private record Access(MemberDO member, DocumentRow doc, String projectRole, boolean canWrite) {}
 
+  /** 校验租户归属及当前登录成员对文档的可读/可写权限。 */
   private Access access(String tenantId, String documentId) {
     MemberDO member = memberService.requireActive();
     if (!tenantId.equals(member.getTenantId())) {
@@ -82,6 +83,7 @@ public class DocumentServiceImpl implements DocumentService {
         member, doc, role == null ? BizConstants.PROJECT_ROLE_ADMIN : role, canWrite);
   }
 
+  /** 分页查询当前用户可见的在线文档列表。 */
   @Override
   public DocumentListVO list(String tenantId, DocumentListQuery query) {
     MemberDO member = memberService.requireActive();
@@ -123,6 +125,7 @@ public class DocumentServiceImpl implements DocumentService {
         pageItems, new PageVO(page, pageSize, items.size()), new DocumentCountsVO(items.size()));
   }
 
+  /** 获取文档详情、项目角色人数及当前用户可写权限。 */
   @Override
   public DocumentDetailVO detail(String tenantId, String documentId) {
     Access access = access(tenantId, documentId);
@@ -147,6 +150,7 @@ public class DocumentServiceImpl implements DocumentService {
         access.canWrite());
   }
 
+  /** 申请文档写锁（同一成员重复申请幂等返回，已被他人占用返回 40901）。 */
   @Override
   @Transactional
   public LockResultVO acquireLock(
@@ -193,6 +197,7 @@ public class DocumentServiceImpl implements DocumentService {
     return new LockResultVO(documentId, toLock(updated));
   }
 
+  /** 释放本人持有的文档写锁。 */
   @Override
   @Transactional
   public LockResultVO releaseLock(String tenantId, String documentId) {
@@ -208,6 +213,7 @@ public class DocumentServiceImpl implements DocumentService {
     return new LockResultVO(documentId, null);
   }
 
+  /** 校验可写权限与文件头魔数，保存图片到 file_object 表并返回读图路径。 */
   @Override
   @Transactional
   public ImageUploadVO uploadImage(String tenantId, String documentId, MultipartFile file) {

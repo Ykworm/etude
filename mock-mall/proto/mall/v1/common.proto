@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+package mall.v1;
+
+option go_package = "tako-j/mock-mall/gen/mall/v1;mallv1";
+
+// PageInfo 分页信息。
+message PageInfo {
+  int32 page = 1;
+  int32 page_size = 2;
+  int32 total = 3;
+}

@@ -18,6 +18,7 @@ public class FileServiceImpl implements FileService {
     this.fileObjectMapper = fileObjectMapper;
   }
 
+  /** 查询文件记录并将二进制内容编码为 Base64。 */
   @Override
   public FileContentVO getContent(String fileId) {
     FileObjectDO file = fileObjectMapper.selectById(fileId);

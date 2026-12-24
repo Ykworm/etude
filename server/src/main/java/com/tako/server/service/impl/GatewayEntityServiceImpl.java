@@ -30,6 +30,7 @@ public class GatewayEntityServiceImpl implements GatewayEntityService {
     this.departmentMapper = departmentMapper;
   }
 
+  /** 检查企业网关 Customer 映射，缺失时按需创建并回写本地。 */
   @Override
   public String ensureCustomerId(TenantDO tenant) {
     if (tenant.getGatewayCustomerId() != null && !tenant.getGatewayCustomerId().isBlank()) {
@@ -55,6 +56,7 @@ public class GatewayEntityServiceImpl implements GatewayEntityService {
     return customer.id();
   }
 
+  /** 检查部门网关 Team 映射，缺失时按需创建并回写本地。 */
   @Override
   public String ensureTeamId(DepartmentDO department) {
     if (department.getGatewayTeamId() != null && !department.getGatewayTeamId().isBlank()) {
@@ -84,6 +86,7 @@ public class GatewayEntityServiceImpl implements GatewayEntityService {
     return team.id();
   }
 
+  /** 在网关虚拟 Key 列表中按名称精确匹配对应记录。 */
   @Override
   public GatewayService.GatewayVirtualKey findGatewayVirtualKeyByName(String name) {
     for (GatewayService.GatewayVirtualKey key : gatewayService.listVirtualKeys()) {

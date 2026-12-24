@@ -18,6 +18,7 @@ public class GlobalExceptionHandler {
 
   private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+  /** 处理业务异常，按异常自带的 HTTP 状态码与业务错误码返回。 */
   @ExceptionHandler(BusinessException.class)
   public ResponseEntity<Result<Void>> handleBusiness(BusinessException e) {
     return ResponseEntity.status(e.getHttpStatus())
@@ -31,12 +32,14 @@ public class GlobalExceptionHandler {
     return ResponseEntity.status(502).body(Result.fail(ErrorCodes.GATEWAY_FAILED, "模型网关调用失败"));
   }
 
+  /** 处理 Sa-Token 未登录异常，返回 40101。 */
   @ExceptionHandler(NotLoginException.class)
   public ResponseEntity<Result<Void>> handleNotLogin(NotLoginException e) {
     return ResponseEntity.status(401)
         .body(Result.fail(ErrorCodes.UNAUTHORIZED, "未登录或令牌失效"));
   }
 
+  /** 处理 Bean Validation 参数校验失败，附带出错字段名。 */
   @ExceptionHandler(MethodArgumentNotValidException.class)
   public ResponseEntity<Result<Void>> handleValid(MethodArgumentNotValidException e) {
     FieldError fieldError = e.getBindingResult().getFieldError();
@@ -63,6 +66,7 @@ public class GlobalExceptionHandler {
                 Map.of("maxMb", BizConstants.MAX_IMAGE_MB)));
   }
 
+  /** 兜底处理未捕获异常，记录错误日志并对调用方屏蔽内部细节。 */
   @ExceptionHandler(Exception.class)
   public ResponseEntity<Result<Void>> handleOther(Exception e) {
     log.error("unhandled error", e);

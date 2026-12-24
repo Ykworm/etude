@@ -33,11 +33,13 @@ public class LoginSyncController {
     this.orgSettingsService = orgSettingsService;
   }
 
+  /** 查询企业下各登录方式开关与同步摘要。 */
   @GetMapping("/login-methods")
   public Result<LoginMethodListVO> loginMethods(@PathVariable String tenantId) {
     return Result.ok(orgSettingsService.listLoginMethods(tenantId));
   }
 
+  /** 开启或关闭指定登录方式（至少保留一种开启）。 */
   @PatchMapping("/login-methods/{methodId}")
   public Result<LoginMethodVO> updateLoginMethod(
       @PathVariable String tenantId,
@@ -46,23 +48,27 @@ public class LoginSyncController {
     return Result.ok(orgSettingsService.updateLoginMethod(tenantId, methodId, request));
   }
 
+  /** 查询企微与飞书组织架构同步配置。 */
   @GetMapping("/sync-config")
   public Result<SyncConfigListVO> syncConfig(@PathVariable String tenantId) {
     return Result.ok(orgSettingsService.listSyncConfig(tenantId));
   }
 
+  /** 修改自动同步开关、同步范围与同步周期。 */
   @PatchMapping("/sync-config")
   public Result<SyncConfigVO> updateSyncConfig(
       @PathVariable String tenantId, @Valid @RequestBody SyncConfigPatchRequest request) {
     return Result.ok(orgSettingsService.updateSyncConfig(tenantId, request));
   }
 
+  /** 分页查询组织架构同步记录。 */
   @GetMapping("/sync-logs")
   public Result<SyncLogListVO> syncLogs(
       @PathVariable String tenantId, @ModelAttribute SyncLogQuery query) {
     return Result.ok(orgSettingsService.listSyncLogs(tenantId, query));
   }
 
+  /** 手动触发一次组织架构同步。 */
   @PostMapping("/sync-config/run")
   public Result<SyncLogVO> runSync(
       @PathVariable String tenantId, @Valid @RequestBody SyncRunRequest request) {

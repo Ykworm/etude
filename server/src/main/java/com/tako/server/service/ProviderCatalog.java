@@ -32,10 +32,12 @@ public class ProviderCatalog {
     this.entries = load(objectMapper);
   }
 
+  /** 判断供应商编号是否在目录中。 */
   public boolean contains(String provider) {
     return provider != null && entries.containsKey(provider);
   }
 
+  /** 获取目录项，不存在则抛出 IllegalArgumentException。 */
   public ProviderCatalogEntry require(String provider) {
     ProviderCatalogEntry entry = provider == null ? null : entries.get(provider);
     if (entry == null) {
@@ -44,10 +46,12 @@ public class ProviderCatalog {
     return entry;
   }
 
+  /** 按编号查找目录项，不存在返回 null。 */
   public ProviderCatalogEntry find(String provider) {
     return provider == null ? null : entries.get(provider);
   }
 
+  /** 获取供应商展示名称，未知供应商回退返回原编号。 */
   public String displayName(String provider) {
     if (provider == null) {
       return "";
@@ -56,10 +60,12 @@ public class ProviderCatalog {
     return entry == null ? provider : entry.name();
   }
 
+  /** 返回全部供应商目录条目。 */
   public List<ProviderCatalogEntry> all() {
     return List.copyOf(entries.values());
   }
 
+  /** 转换为前端下拉框所需的选项列表。 */
   public List<ProviderOptionVO> options() {
     List<ProviderOptionVO> options = new ArrayList<>();
     for (ProviderCatalogEntry entry : entries.values()) {
@@ -74,6 +80,7 @@ public class ProviderCatalog {
     return options;
   }
 
+  /** 从 classpath 读取并校验 provider-catalog.json。 */
   private static Map<String, ProviderCatalogEntry> load(ObjectMapper objectMapper) {
     ClassPathResource resource = new ClassPathResource(RESOURCE);
     if (!resource.exists()) {
@@ -98,6 +105,7 @@ public class ProviderCatalog {
     return loaded;
   }
 
+  /** 校验并归一化单条供应商目录配置。 */
   private static ProviderCatalogEntry normalize(RawEntry item) {
     if (item == null || item.id == null || item.id.isBlank()) {
       throw new IllegalStateException("供应商目录缺少 id");
@@ -127,6 +135,7 @@ public class ProviderCatalog {
     return new ProviderCatalogEntry(id, name, baseType, baseUrl, List.copyOf(prefixes), hint);
   }
 
+  /** 去掉末尾斜杠及 OpenAI 协议目录自带的 /v1 后缀。 */
   private static String normalizeBaseUrl(String raw, String baseType) {
     if (raw == null || raw.isBlank()) {
       return "";

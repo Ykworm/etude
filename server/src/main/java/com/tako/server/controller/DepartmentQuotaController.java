@@ -28,6 +28,7 @@ public class DepartmentQuotaController {
     this.quotaService = quotaService;
   }
 
+  /** 查询企业下各部门月度额度列表与合计。 */
   @GetMapping
   public Result<DepartmentQuotaListVO> list(
       @PathVariable String tenantId,
@@ -37,6 +38,7 @@ public class DepartmentQuotaController {
     return Result.ok(quotaService.listDepartmentQuotas(tenantId, deptId, page, pageSize));
   }
 
+  /** 调整指定部门的月度令牌额度上限（写入网关 Team）。 */
   @PatchMapping("/{quotaId}")
   public Result<DepartmentQuotaVO> updateQuota(
       @PathVariable String tenantId,

@@ -8,8 +8,10 @@ import com.tako.server.common.Permissions;
 import com.tako.server.dto.DocPermissionRequest;
 import com.tako.server.entity.DocumentRow;
 import com.tako.server.entity.MemberDO;
+import com.tako.server.entity.TenantDO;
 import com.tako.server.mapper.DocumentMapper;
 import com.tako.server.mapper.ProjectMemberMapper;
+import com.tako.server.mapper.TenantMapper;
 import com.tako.server.service.DocPermissionService;
 import com.tako.server.service.MemberService;
 import com.tako.server.vo.DocPermissionVO;
@@ -22,19 +24,23 @@ public class DocPermissionServiceImpl implements DocPermissionService {
   private final MemberService memberService;
   private final DocumentMapper documentMapper;
   private final ProjectMemberMapper projectMemberMapper;
+  private final TenantMapper tenantMapper;
   private final String serviceCredential;
 
   public DocPermissionServiceImpl(
       MemberService memberService,
       DocumentMapper documentMapper,
       ProjectMemberMapper projectMemberMapper,
+      TenantMapper tenantMapper,
       @Value("${tako.internal.service-credential}") String serviceCredential) {
     this.memberService = memberService;
     this.documentMapper = documentMapper;
     this.projectMemberMapper = projectMemberMapper;
+    this.tenantMapper = tenantMapper;
     this.serviceCredential = serviceCredential;
   }
 
+  /** 校验内部服务凭据、解析员工令牌并判定文档读写权限。 */
   @Override
   public DocPermissionVO check(String headerCredential, DocPermissionRequest request) {
     String credential =
@@ -59,6 +65,10 @@ public class DocPermissionServiceImpl implements DocPermissionService {
       throw new BusinessException(ErrorCodes.UNAUTHORIZED, 401, "员工令牌无效或已过期");
     }
     if (!BizConstants.MEMBER_STATUS_ACTIVE.equals(member.getStatus())) {
+      throw new BusinessException(ErrorCodes.STATUS_DENIED, 403, "成员已停用或企业已停用");
+    }
+    TenantDO tenant = tenantMapper.selectById(member.getTenantId());
+    if (tenant == null || BizConstants.TENANT_STATUS_DISABLED.equals(tenant.getStatus())) {
       throw new BusinessException(ErrorCodes.STATUS_DENIED, 403, "成员已停用或企业已停用");
     }
 

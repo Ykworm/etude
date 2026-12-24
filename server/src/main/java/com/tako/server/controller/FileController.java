@@ -23,6 +23,7 @@ public class FileController {
     this.fileService = fileService;
   }
 
+  /** 按随机文件 ID 读取图片元数据与 Base64 编码内容。 */
   @GetMapping("/api/files/{fileId}")
   public Result<FileContentVO> read(@PathVariable String fileId) {
     return Result.ok(fileService.getContent(fileId));

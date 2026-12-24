@@ -79,11 +79,20 @@ const router = createRouter({
   ],
 })
 
+// DSH 客户端登录会带这些参数打开 /login，已登录时不能直接跳回首页，要留在页面上确认授权
+function isClientAuthLogin(query: Record<string, unknown>): boolean {
+  return (
+    typeof query.deviceId === 'string' &&
+    typeof query.redirectUri === 'string' &&
+    typeof query.codeChallenge === 'string'
+  )
+}
+
 router.beforeEach((to) => {
   if (to.path !== '/login' && !session.token) {
     return { path: '/login' }
   }
-  if (to.path === '/login' && session.token) {
+  if (to.path === '/login' && session.token && !isClientAuthLogin(to.query)) {
     return { path: homePath() }
   }
   if (to.meta.console && !canUseConsole()) {

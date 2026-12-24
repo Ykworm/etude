@@ -1,0 +1,73 @@
+syntax = "proto3";
+
+package mall.v1;
+
+option go_package = "tako-j/mock-mall/gen/mall/v1;mallv1";
+
+import "mall/v1/common.proto";
+
+// ProductService 商品目录服务，提供商品检索、详情和分类查询。
+service ProductService {
+  // ListProducts 按关键词、分类、状态查询商品列表（分页）。
+  rpc ListProducts(ListProductsRequest) returns (ListProductsResponse);
+
+  // GetProduct 按 product_id 或 sku 查询单个商品详情。
+  rpc GetProduct(GetProductRequest) returns (Product);
+
+  // ListCategories 查询全部商品分类及各分类下的商品数量（分页）。
+  rpc ListCategories(ListCategoriesRequest) returns (ListCategoriesResponse);
+}
+
+message Product {
+  string product_id = 1;
+  string sku = 2;
+  string name = 3;
+  string category = 4;
+  string brand = 5;
+  string description = 6;
+  double price = 7;
+  string currency = 8;
+  string status = 9;
+  repeated string tags = 10;
+  map<string, string> attributes = 11;
+  string created_at = 12;
+  string updated_at = 13;
+}
+
+message Category {
+  string name = 1;
+  int32 product_count = 2;
+}
+
+message ListProductsRequest {
+  // 关键词，模糊匹配商品 ID、SKU、名称、品牌、描述、分类与标签。
+  string query = 1;
+  // 按分类精确过滤（大小写不敏感）。
+  string category = 2;
+  // 按状态过滤，例如 ON_SALE / OFF_SALE。
+  string status = 3;
+  // 页码，从 1 开始，默认 1。
+  int32 page = 4;
+  // 每页条数，默认 20，最大 100。
+  int32 page_size = 5;
+}
+
+message ListProductsResponse {
+  repeated Product items = 1;
+  PageInfo page = 2;
+}
+
+message GetProductRequest {
+  // 商品 ID（如 P-1001）或 SKU（如 SKU-1001）。
+  string product_id = 1;
+}
+
+message ListCategoriesRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+}
+
+message ListCategoriesResponse {
+  repeated Category items = 1;
+  PageInfo page = 2;
+}

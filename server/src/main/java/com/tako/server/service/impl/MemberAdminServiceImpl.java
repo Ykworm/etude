@@ -1,29 +1,23 @@
 package com.tako.server.service.impl;
 
-import cn.dev33.satoken.stp.StpUtil;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.tako.server.common.BizConstants;
 import com.tako.server.common.BusinessException;
 import com.tako.server.common.DateTimes;
 import com.tako.server.common.ErrorCodes;
-import com.tako.server.common.TabularImportParser;
+import com.tako.server.common.IdGenerator;
+import com.tako.server.common.Params;
 import com.tako.server.dto.AdminAppointRequest;
 import com.tako.server.dto.MemberCreateRequest;
 import com.tako.server.dto.MemberDepartmentRequest;
 import com.tako.server.dto.MemberListQuery;
 import com.tako.server.entity.DepartmentDO;
 import com.tako.server.entity.MemberDO;
-import com.tako.server.entity.MemberProjectRow;
 import com.tako.server.entity.MemberRow;
-import com.tako.server.entity.SyncLogDO;
 import com.tako.server.entity.TenantDO;
 import com.tako.server.entity.VirtualKeyDO;
 import com.tako.server.mapper.DepartmentMapper;
 import com.tako.server.mapper.MemberMapper;
-import com.tako.server.mapper.ProjectMapper;
-import com.tako.server.mapper.SyncLogMapper;
-import com.tako.server.mapper.TenantMapper;
 import com.tako.server.mapper.VirtualKeyMapper;
 import com.tako.server.service.GatewayEntityService;
 import com.tako.server.service.GatewayNotFoundException;
@@ -32,31 +26,17 @@ import com.tako.server.service.IdempotencyService;
 import com.tako.server.service.MemberAdminService;
 import com.tako.server.service.ProviderAccessSyncService;
 import com.tako.server.service.TenantGuardService;
+import com.tako.server.service.impl.member.MemberImportHandler;
+import com.tako.server.service.impl.member.MemberQueryHandler;
+import com.tako.server.service.impl.member.MemberSupport;
+import com.tako.server.service.impl.member.TenantAdminHandler;
 import com.tako.server.vo.AdminListVO;
-import com.tako.server.vo.AdminOwnerVO;
-import com.tako.server.vo.DeputyListVO;
-import com.tako.server.vo.DeputyVO;
-import com.tako.server.vo.ImportFailedItemVO;
-import com.tako.server.vo.ImportItemVO;
 import com.tako.server.vo.ImportResultVO;
 import com.tako.server.vo.MemberListVO;
 import com.tako.server.vo.MemberProjectListVO;
-import com.tako.server.vo.MemberProjectVO;
-import com.tako.server.vo.MemberUsageVO;
 import com.tako.server.vo.MemberVO;
-import com.tako.server.vo.PageVO;
-import com.tako.server.vo.UsageDayVO;
-import com.tako.server.vo.UsageModelVO;
-import com.tako.server.vo.VirtualKeyVO;
-import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -66,146 +46,77 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
+/** 成员生命周期与控制台管理门面服务。 */
 @Service
 public class MemberAdminServiceImpl implements MemberAdminService {
 
   private static final Logger log = LoggerFactory.getLogger(MemberAdminServiceImpl.class);
-  private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
   private final TenantGuardService guard;
   private final MemberMapper memberMapper;
-  private final TenantMapper tenantMapper;
   private final DepartmentMapper departmentMapper;
   private final VirtualKeyMapper virtualKeyMapper;
-  private final ProjectMapper projectMapper;
-  private final SyncLogMapper syncLogMapper;
   private final GatewayService gatewayService;
   private final GatewayEntityService gatewayEntityService;
   private final PasswordEncoder passwordEncoder;
   private final TransactionTemplate transactionTemplate;
   private final IdempotencyService idempotencyService;
   private final ProviderAccessSyncService providerAccessSyncService;
+  private final MemberSupport support;
+  private final MemberQueryHandler queryHandler;
+  private final MemberImportHandler importHandler;
+  private final TenantAdminHandler adminHandler;
 
   public MemberAdminServiceImpl(
       TenantGuardService guard,
       MemberMapper memberMapper,
-      TenantMapper tenantMapper,
       DepartmentMapper departmentMapper,
       VirtualKeyMapper virtualKeyMapper,
-      ProjectMapper projectMapper,
-      SyncLogMapper syncLogMapper,
       GatewayService gatewayService,
       GatewayEntityService gatewayEntityService,
       PasswordEncoder passwordEncoder,
       TransactionTemplate transactionTemplate,
       IdempotencyService idempotencyService,
-      ProviderAccessSyncService providerAccessSyncService) {
+      ProviderAccessSyncService providerAccessSyncService,
+      MemberSupport support,
+      MemberQueryHandler queryHandler,
+      MemberImportHandler importHandler,
+      TenantAdminHandler adminHandler) {
     this.guard = guard;
     this.memberMapper = memberMapper;
-    this.tenantMapper = tenantMapper;
     this.departmentMapper = departmentMapper;
     this.virtualKeyMapper = virtualKeyMapper;
-    this.projectMapper = projectMapper;
-    this.syncLogMapper = syncLogMapper;
     this.gatewayService = gatewayService;
     this.gatewayEntityService = gatewayEntityService;
     this.passwordEncoder = passwordEncoder;
     this.transactionTemplate = transactionTemplate;
     this.idempotencyService = idempotencyService;
     this.providerAccessSyncService = providerAccessSyncService;
+    this.support = support;
+    this.queryHandler = queryHandler;
+    this.importHandler = importHandler;
+    this.adminHandler = adminHandler;
   }
 
+  /** 按条件分页查询企业成员列表。 */
   @Override
   public MemberListVO listMembers(String tenantId, MemberListQuery query) {
-    guard.requireConsoleAdmin(tenantId);
-    int page = pageOf(query.getPage(), "page");
-    int pageSize = pageSizeOf(query.getPageSize(), BizConstants.MEMBER_PAGE_SIZE, "pageSize");
-    String status = trimToNull(query.getStatus());
-    if (status != null && !BizConstants.MEMBER_STATUSES.contains(status)) {
-      throw fieldError("status", "status 取值非法");
-    }
-    String role = trimToNull(query.getRole());
-    if (role != null && !BizConstants.TENANT_ROLES.contains(role)) {
-      throw fieldError("role", "role 取值非法");
-    }
-    String sort = trimToNull(query.getSort());
-    if (sort == null) {
-      sort = BizConstants.SORT_CREATED_AT;
-    } else if (!List.of(
-            BizConstants.SORT_CREATED_AT,
-            BizConstants.SORT_NAME,
-            BizConstants.SORT_ACCOUNT,
-            BizConstants.SORT_LAST_LOGIN_AT)
-        .contains(sort)) {
-      throw fieldError("sort", "sort 取值非法");
-    }
-    String order = trimToNull(query.getOrder());
-    if (order == null) {
-      order = BizConstants.ORDER_DESC;
-    } else if (!BizConstants.ORDER_ASC.equals(order) && !BizConstants.ORDER_DESC.equals(order)) {
-      throw fieldError("order", "order 只能取 asc / desc");
-    }
-    String deptId = trimToNull(query.getDeptId());
-    if (deptId != null) {
-      DepartmentDO dept = departmentMapper.selectById(deptId);
-      if (dept == null) {
-        throw new BusinessException(ErrorCodes.NOT_FOUND, 404, "部门不存在");
-      }
-      if (!tenantId.equals(dept.getTenantId())) {
-        throw new BusinessException(ErrorCodes.TENANT_MISMATCH, 404, "部门不属于本企业");
-      }
-    }
-    String q = trimToNull(query.getQ());
-    long total = memberMapper.countRows(tenantId, q, deptId, status, role);
-    List<MemberRow> rows =
-        memberMapper.listRows(
-            tenantId,
-            q,
-            deptId,
-            status,
-            role,
-            sort,
-            order,
-            pageSize,
-            (page - 1) * pageSize);
-    List<MemberVO> items = new ArrayList<>();
-    for (MemberRow row : rows) {
-      items.add(toMemberVO(row, null, null, null));
-    }
-    return new MemberListVO(items, new PageVO(page, pageSize, total));
+    return queryHandler.listMembers(tenantId, query);
   }
 
+  /** 查询成员详情及近 30 天网关调用统计。 */
   @Override
   public MemberVO getMember(String tenantId, String memberId) {
-    guard.requireConsoleAdmin(tenantId);
-    MemberDO member = requireMember(tenantId, memberId);
-    MemberRow row = memberMapper.selectRow(tenantId, memberId);
-    if (row == null) {
-      throw new BusinessException(ErrorCodes.NOT_FOUND, 404, "成员不存在");
-    }
-    MemberUsageVO usage = buildUsage(member, row);
-    return toMemberVO(row, null, row.getVersion(), usage);
+    return queryHandler.getMember(tenantId, memberId);
   }
 
+  /** 查询成员参加的本企业项目列表。 */
   @Override
   public MemberProjectListVO listMemberProjects(String tenantId, String memberId) {
-    guard.requireConsoleAdmin(tenantId);
-    requireMember(tenantId, memberId);
-    List<MemberProjectRow> rows = projectMapper.listForMemberInTenant(tenantId, memberId);
-    List<MemberProjectVO> items = new ArrayList<>();
-    for (MemberProjectRow row : rows) {
-      items.add(
-          new MemberProjectVO(
-              row.getId(),
-              row.getName(),
-              blankToNull(row.getDeptId()),
-              blankToNull(row.getDeptName()),
-              row.getRole()));
-    }
-    return new MemberProjectListVO(
-        items, new PageVO(BizConstants.DEFAULT_PAGE, BizConstants.DEFAULT_PAGE_SIZE, items.size()));
+    return queryHandler.listMemberProjects(tenantId, memberId);
   }
 
+  /** 幂等创建单个成员。 */
   @Override
   public MemberVO createMember(String tenantId, MemberCreateRequest request, String idempotencyKey) {
     MemberDO acting = guard.requireConsoleAdmin(tenantId);
@@ -215,35 +126,42 @@ public class MemberAdminServiceImpl implements MemberAdminService {
         () -> {
           TenantDO tenant = guard.requireTenant(tenantId);
           guard.requireTenantActive(tenant);
-          String email = trimToNull(request.getEmail());
-          if (email != null && !EMAIL_PATTERN.matcher(email).matches()) {
-            throw fieldError("email", "邮箱格式不正确");
+          String email = Params.trimToNull(request.getEmail());
+          if (email != null && !MemberSupport.EMAIL_PATTERN.matcher(email).matches()) {
+            throw Params.badRequest("email", "邮箱格式不正确");
           }
           return provisionMember(
               tenant,
               request.getName().trim(),
               request.getAccount().trim(),
               email,
-              trimToNull(request.getDeptId()),
+              Params.trimToNull(request.getDeptId()),
               BizConstants.SOURCE_MANUAL);
         });
   }
 
+  /** 幂等停用成员。 */
   @Override
   public MemberVO deactivateMember(String tenantId, String memberId, String idempotencyKey) {
     MemberDO acting = guard.requireConsoleAdmin(tenantId);
     return idempotencyService.execute(
         "member-deactivate:" + tenantId + ":" + acting.getId() + ":" + memberId,
         idempotencyKey,
-        () -> doDeactivate(tenantId, memberId));
+        () -> doDeactivate(tenantId, acting, memberId));
   }
 
-  private MemberVO doDeactivate(String tenantId, String memberId) {
+  /** 停用成员核心顺序：权限校验 → 本地置停用中并踢登录态 → 网关置停用并删 Key → 本地置已停用。 */
+  private MemberVO doDeactivate(String tenantId, MemberDO acting, String memberId) {
     TenantDO tenant = guard.requireTenant(tenantId);
     guard.requireTenantActive(tenant);
-    MemberDO member = requireMember(tenantId, memberId);
+    MemberDO member = support.requireMember(tenantId, memberId);
     if (BizConstants.ROLE_OWNER.equals(member.getRole())) {
       throw new BusinessException(ErrorCodes.STATUS_DENIED, 403, "主管理员不可停用");
+    }
+    if (BizConstants.ROLE_DEPUTY.equals(acting.getRole())
+        && BizConstants.ROLE_DEPUTY.equals(member.getRole())
+        && !acting.getId().equals(member.getId())) {
+      throw new BusinessException(ErrorCodes.ROLE_DENIED, 403, "副管理员不能停用其他副管理员");
     }
     if (BizConstants.MEMBER_STATUS_DISABLED.equals(member.getStatus())) {
       throw new BusinessException(
@@ -273,7 +191,7 @@ public class MemberAdminServiceImpl implements MemberAdminService {
               VirtualKeyDO created = new VirtualKeyDO();
               created.setMemberId(memberId);
               created.setTenantId(tenantId);
-              created.setName(virtualKeyName(tenantId, memberId));
+              created.setName(support.virtualKeyName(tenantId, memberId));
               created.setStatus(BizConstants.VK_STATUS_SUSPENDING);
               created.setCreatedAt(now);
               created.setExpiresAt(now.plusMonths(BizConstants.VIRTUAL_KEY_VALID_MONTHS));
@@ -287,7 +205,7 @@ public class MemberAdminServiceImpl implements MemberAdminService {
             }
           });
     }
-    revokeTokens(memberId);
+    support.revokeTokens(memberId);
 
     VirtualKeyDO vk = virtualKeyMapper.selectById(memberId);
     if (vk == null) {
@@ -295,20 +213,20 @@ public class MemberAdminServiceImpl implements MemberAdminService {
       vk = new VirtualKeyDO();
       vk.setMemberId(memberId);
       vk.setTenantId(tenantId);
-      vk.setName(virtualKeyName(tenantId, memberId));
+      vk.setName(support.virtualKeyName(tenantId, memberId));
       vk.setStatus(BizConstants.VK_STATUS_SUSPENDING);
       vk.setCreatedAt(now);
       vk.setExpiresAt(now.plusMonths(BizConstants.VIRTUAL_KEY_VALID_MONTHS));
       virtualKeyMapper.insert(vk);
     }
-    String gatewayId = blankToNull(vk.getGatewayId());
+    String gatewayId = Params.blankToNull(vk.getGatewayId());
     boolean keyGone = false;
     if (gatewayId == null) {
       GatewayService.GatewayVirtualKey existing =
           gatewayEntityService.findGatewayVirtualKeyByName(vk.getName());
       if (existing != null) {
         gatewayId = existing.id();
-        persistGatewayId(memberId, gatewayId);
+        support.persistGatewayId(memberId, gatewayId);
       } else {
         keyGone = true;
       }
@@ -347,9 +265,10 @@ public class MemberAdminServiceImpl implements MemberAdminService {
                   .set("gateway_id", null));
         });
     MemberRow row = memberMapper.selectRow(tenantId, memberId);
-    return toMemberVO(row, null, row.getVersion(), null);
+    return support.toMemberVO(row, null, row.getVersion(), null);
   }
 
+  /** 幂等启用成员。 */
   @Override
   public MemberVO activateMember(String tenantId, String memberId, String idempotencyKey) {
     MemberDO acting = guard.requireConsoleAdmin(tenantId);
@@ -359,10 +278,11 @@ public class MemberAdminServiceImpl implements MemberAdminService {
         () -> doActivate(tenantId, memberId));
   }
 
+  /** 启用成员核心顺序：清理残留 Key → 网关重建虚拟 Key → 本地恢复正常。 */
   private MemberVO doActivate(String tenantId, String memberId) {
     TenantDO tenant = guard.requireTenant(tenantId);
     guard.requireTenantActive(tenant);
-    MemberDO member = requireMember(tenantId, memberId);
+    MemberDO member = support.requireMember(tenantId, memberId);
     if (BizConstants.MEMBER_STATUS_ACTIVE.equals(member.getStatus())) {
       throw new BusinessException(
           ErrorCodes.TARGET_STATUS_INVALID,
@@ -374,7 +294,7 @@ public class MemberAdminServiceImpl implements MemberAdminService {
     String name =
         vk != null && vk.getName() != null && !vk.getName().isBlank()
             ? vk.getName()
-            : virtualKeyName(tenantId, memberId);
+            : support.virtualKeyName(tenantId, memberId);
     OffsetDateTime now = DateTimes.now();
     OffsetDateTime expires = now.plusMonths(BizConstants.VIRTUAL_KEY_VALID_MONTHS);
 
@@ -385,7 +305,7 @@ public class MemberAdminServiceImpl implements MemberAdminService {
     }
     String teamId = null;
     String customerId = null;
-    DepartmentDO dept = resolveMemberDepartment(member);
+    DepartmentDO dept = support.resolveMemberDepartment(member);
     if (dept != null) {
       teamId = gatewayEntityService.ensureTeamId(dept);
     } else {
@@ -434,13 +354,14 @@ public class MemberAdminServiceImpl implements MemberAdminService {
             }
           });
     } catch (RuntimeException e) {
-      cleanupGatewayKey(created.id());
+      support.cleanupGatewayKey(created.id());
       throw e;
     }
     MemberRow row = memberMapper.selectRow(tenantId, memberId);
-    return toMemberVO(row, null, row.getVersion(), null);
+    return support.toMemberVO(row, null, row.getVersion(), null);
   }
 
+  /** 幂等轮换成员虚拟 Key。 */
   @Override
   public MemberVO rotateKey(String tenantId, String memberId, String idempotencyKey) {
     MemberDO acting = guard.requireConsoleAdmin(tenantId);
@@ -450,8 +371,9 @@ public class MemberAdminServiceImpl implements MemberAdminService {
         () -> doRotate(tenantId, memberId));
   }
 
+  /** 轮换虚拟 Key（网关不存在时按当前部门重建），一次性返回新密钥明文。 */
   private MemberVO doRotate(String tenantId, String memberId) {
-    MemberDO member = requireMember(tenantId, memberId);
+    MemberDO member = support.requireMember(tenantId, memberId);
     if (!BizConstants.MEMBER_STATUS_ACTIVE.equals(member.getStatus())) {
       throw new BusinessException(ErrorCodes.STATUS_DENIED, 403, "成员状态不允许此操作");
     }
@@ -460,7 +382,7 @@ public class MemberAdminServiceImpl implements MemberAdminService {
       throw new BusinessException(
           ErrorCodes.TARGET_STATUS_INVALID, 422, "虚拟 Key 已停用，没有可轮换的 Key");
     }
-    String gatewayId = blankToNull(vk.getGatewayId());
+    String gatewayId = Params.blankToNull(vk.getGatewayId());
     GatewayService.GatewayVirtualKey rotated = null;
     if (gatewayId != null) {
       try {
@@ -478,12 +400,11 @@ public class MemberAdminServiceImpl implements MemberAdminService {
         rotated = gatewayService.rotateVirtualKey(gatewayId);
       }
     }
-    OffsetDateTime rotatedAt = null;
+    OffsetDateTime rotatedAt;
     if (rotated == null) {
-      // 网关侧没有这把 Key：按当前部门重建一把，等同轮换出全新值
       String teamId = null;
       String customerId = null;
-      DepartmentDO dept = resolveMemberDepartment(member);
+      DepartmentDO dept = support.resolveMemberDepartment(member);
       if (dept != null) {
         teamId = gatewayEntityService.ensureTeamId(dept);
       } else {
@@ -495,7 +416,6 @@ public class MemberAdminServiceImpl implements MemberAdminService {
               : DateTimes.now().plusMonths(BizConstants.VIRTUAL_KEY_VALID_MONTHS);
       rotated = gatewayService.createVirtualKey(vk.getName(), teamId, customerId, expires);
       gatewayId = rotated.id();
-      providerAccessSyncService.applyToVirtualKey(tenantId, gatewayId);
       rotatedAt = DateTimes.now();
     } else {
       rotatedAt = DateTimes.parseOffsetDateTime(rotated.rotatedAt());
@@ -530,9 +450,10 @@ public class MemberAdminServiceImpl implements MemberAdminService {
           ErrorCodes.GATEWAY_MISMATCH, 502, "网关返回结果与本地校验不一致（需补偿）");
     }
     MemberRow row = memberMapper.selectRow(tenantId, memberId);
-    return toMemberVO(row, newValue, row.getVersion(), null);
+    return support.toMemberVO(row, newValue, row.getVersion(), null);
   }
 
+  /** 幂等调整成员部门。 */
   @Override
   public MemberVO changeDepartment(
       String tenantId, String memberId, MemberDepartmentRequest request, String idempotencyKey) {
@@ -543,11 +464,12 @@ public class MemberAdminServiceImpl implements MemberAdminService {
         () -> doChangeDepartment(tenantId, memberId, request));
   }
 
+  /** 调整成员部门：先改网关 Team 归属再写本地，本地失败回滚网关。 */
   private MemberVO doChangeDepartment(
       String tenantId, String memberId, MemberDepartmentRequest request) {
     TenantDO tenant = guard.requireTenant(tenantId);
     guard.requireTenantActive(tenant);
-    MemberDO member = requireMember(tenantId, memberId);
+    MemberDO member = support.requireMember(tenantId, memberId);
     if (!BizConstants.MEMBER_STATUS_ACTIVE.equals(member.getStatus())) {
       throw new BusinessException(ErrorCodes.STATUS_DENIED, 403, "成员状态不允许此操作");
     }
@@ -563,20 +485,20 @@ public class MemberAdminServiceImpl implements MemberAdminService {
     VirtualKeyDO vk = virtualKeyMapper.selectById(memberId);
     String gatewayKeyId = null;
     if (vk != null) {
-      gatewayKeyId = blankToNull(vk.getGatewayId());
+      gatewayKeyId = Params.blankToNull(vk.getGatewayId());
       if (gatewayKeyId == null) {
         GatewayService.GatewayVirtualKey existing =
             gatewayEntityService.findGatewayVirtualKeyByName(vk.getName());
         if (existing != null) {
           gatewayKeyId = existing.id();
-          persistGatewayId(memberId, gatewayKeyId);
+          support.persistGatewayId(memberId, gatewayKeyId);
         }
       }
     }
     String newTeamId = gatewayEntityService.ensureTeamId(targetDept);
     String oldTeamId = null;
     String oldCustomerId = null;
-    DepartmentDO oldDept = resolveMemberDepartment(member);
+    DepartmentDO oldDept = support.resolveMemberDepartment(member);
     if (oldDept != null) {
       oldTeamId = gatewayEntityService.ensureTeamId(oldDept);
     } else {
@@ -628,7 +550,6 @@ public class MemberAdminServiceImpl implements MemberAdminService {
             }
           });
     } catch (RuntimeException e) {
-      // 本地事务失败：把网关的 Team 归属改回旧值，改不回的交由对账任务覆盖
       try {
         if (finalCreatedNew) {
           gatewayService.deleteVirtualKey(finalCreatedKeyId);
@@ -642,209 +563,35 @@ public class MemberAdminServiceImpl implements MemberAdminService {
       throw e;
     }
     MemberRow row = memberMapper.selectRow(tenantId, memberId);
-    return toMemberVO(row, null, row.getVersion(), null);
+    return support.toMemberVO(row, null, row.getVersion(), null);
   }
 
+  /** 幂等批量导入成员。 */
   @Override
   public ImportResultVO importMembers(String tenantId, MultipartFile file, String idempotencyKey) {
     MemberDO acting = guard.requireConsoleAdmin(tenantId);
     return idempotencyService.execute(
         "member-import:" + tenantId + ":" + acting.getId(),
         idempotencyKey,
-        () -> doImport(tenantId, file));
+        () -> importHandler.doImport(tenantId, file, this::provisionMember));
   }
 
-  private ImportResultVO doImport(String tenantId, MultipartFile file) {
-    TenantDO tenant = guard.requireTenant(tenantId);
-    guard.requireTenantActive(tenant);
-    List<TabularImportParser.Row> rows = TabularImportParser.parse(file);
-    if (!rows.isEmpty()) {
-      // 先确认网关可用：网关离线时整批按 50301 / 50201 失败，不做半批
-      gatewayEntityService.ensureCustomerId(tenant);
-    }
-    int added = 0;
-    List<ImportItemVO> items = new ArrayList<>();
-    List<ImportFailedItemVO> failedItems = new ArrayList<>();
-    for (TabularImportParser.Row row : rows) {
-      try {
-        String email = trimToNull(row.email());
-        if (email != null && !EMAIL_PATTERN.matcher(email).matches()) {
-          throw fieldError("email", "邮箱格式不正确");
-        }
-        String deptId = null;
-        String deptName = trimToNull(row.department());
-        if (deptName != null) {
-          DepartmentDO dept = findDepartmentByName(tenantId, deptName);
-          if (dept == null) {
-            throw new BusinessException(
-                ErrorCodes.VALIDATION_FAILED,
-                422,
-                "业务校验不通过",
-                Map.of("reason", "部门「" + deptName + "」在本企业不存在"));
-          }
-          deptId = dept.getId();
-        }
-        MemberVO vo =
-            provisionMember(
-                tenant,
-                row.name(),
-                row.account(),
-                email,
-                deptId,
-                BizConstants.SOURCE_IMPORT);
-        items.add(
-            new ImportItemVO(
-                row.rowNumber(), vo.id(), vo.name(), vo.account(), vo.deptId(), vo.status()));
-        added++;
-      } catch (BusinessException e) {
-        failedItems.add(
-            new ImportFailedItemVO(
-                row.rowNumber(),
-                row.name() == null ? "" : row.name(),
-                row.account() == null ? "" : row.account(),
-                e.getCode(),
-                e.getMessage()));
-      } catch (RuntimeException e) {
-        log.error("import row failed unexpectedly: row={}", row.rowNumber(), e);
-        failedItems.add(
-            new ImportFailedItemVO(
-                row.rowNumber(),
-                row.name() == null ? "" : row.name(),
-                row.account() == null ? "" : row.account(),
-                ErrorCodes.INTERNAL,
-                "服务内部错误"));
-      }
-    }
-    writeSyncLog(
-        tenantId,
-        BizConstants.SYNC_SOURCE_MANUAL,
-        added,
-        0,
-        0,
-        failedItems.isEmpty()
-            ? BizConstants.SYNC_RESULT_SUCCESS
-            : BizConstants.SYNC_RESULT_PARTIAL,
-        "管理员手动批量导入");
-    return new ImportResultVO(rows.size(), added, 0, failedItems.size(), items, failedItems);
-  }
-
+  /** 查询主管理员与分页副管理员列表。 */
   @Override
   public AdminListVO listAdmins(String tenantId, Integer pageParam, Integer pageSizeParam) {
-    guard.requireConsoleAdmin(tenantId);
-    int page = pageOf(pageParam, "page");
-    int pageSize = pageSizeOf(pageSizeParam, BizConstants.MEMBER_PAGE_SIZE, "pageSize");
-    MemberRow ownerRow = memberMapper.selectOwnerRow(tenantId);
-    AdminOwnerVO owner =
-        ownerRow == null
-            ? null
-            : new AdminOwnerVO(
-                ownerRow.getId(),
-                ownerRow.getName(),
-                ownerRow.getAccount(),
-                ownerRow.getEmail(),
-                ownerRow.getDeptId(),
-                ownerRow.getDeptName(),
-                ownerRow.getStatus(),
-                DateTimes.formatDateTime(ownerRow.getLastLoginAt()));
-    List<MemberRow> deputyRows =
-        memberMapper.listDeputyRows(tenantId, pageSize, (page - 1) * pageSize);
-    List<DeputyVO> deputies = new ArrayList<>();
-    for (MemberRow row : deputyRows) {
-      deputies.add(
-          new DeputyVO(
-              row.getId(),
-              row.getName(),
-              row.getAccount(),
-              row.getEmail(),
-              row.getDeptId(),
-              row.getDeptName(),
-              row.getStatus(),
-              DateTimes.formatDateTime(row.getLastLoginAt()),
-              DateTimes.formatDateTime(row.getAppointedAt())));
-    }
-    long deputyTotal = memberMapper.countDeputies(tenantId);
-    long memberCount = memberMapper.countMembers(tenantId);
-    long appointableCount =
-        memberMapper.countByRoleStatus(
-            tenantId, BizConstants.ROLE_MEMBER, BizConstants.MEMBER_STATUS_ACTIVE);
-    return new AdminListVO(
-        owner,
-        new DeputyListVO(deputies, new PageVO(page, pageSize, deputyTotal)),
-        memberCount,
-        appointableCount);
+    return adminHandler.listAdmins(tenantId, pageParam, pageSizeParam);
   }
 
+  /** 任命状态正常的普通成员为副管理员（仅 owner 可操作）。 */
   @Override
   public MemberVO appointAdmin(String tenantId, AdminAppointRequest request, String idempotencyKey) {
-    MemberDO acting = guard.requireOwner(tenantId);
-    return idempotencyService.execute(
-        "admin-appoint:" + tenantId + ":" + acting.getId(),
-        idempotencyKey,
-        () -> {
-          MemberDO target = requireMember(tenantId, request.getMemberId().trim());
-          if (!BizConstants.ROLE_MEMBER.equals(target.getRole())) {
-            throw new BusinessException(
-                ErrorCodes.VALIDATION_FAILED,
-                422,
-                "业务校验不通过",
-                Map.of("reason", "只能任命状态正常的普通成员，该成员已是副管理员或主管理员"));
-          }
-          if (!BizConstants.MEMBER_STATUS_ACTIVE.equals(target.getStatus())) {
-            throw new BusinessException(
-                ErrorCodes.VALIDATION_FAILED,
-                422,
-                "业务校验不通过",
-                Map.of("reason", "只能任命状态正常的普通成员，该成员状态不是正常"));
-          }
-          OffsetDateTime now = DateTimes.now();
-          int oldVersion = target.getVersion() == null ? 1 : target.getVersion();
-          transactionTemplate.executeWithoutResult(
-              status -> {
-                int updated =
-                    memberMapper.update(
-                        null,
-                        new UpdateWrapper<MemberDO>()
-                            .eq("id", target.getId())
-                            .eq("version", oldVersion)
-                            .set("role", BizConstants.ROLE_DEPUTY)
-                            .set("appointed_at", now)
-                            .set("version", oldVersion + 1));
-                if (updated == 0) {
-                  throw new BusinessException(ErrorCodes.VERSION_CONFLICT, 409, "版本冲突");
-                }
-              });
-          MemberRow row = memberMapper.selectRow(tenantId, target.getId());
-          return toMemberVO(row, null, row.getVersion(), null);
-        });
+    return adminHandler.appointAdmin(tenantId, request, idempotencyKey);
   }
 
+  /** 撤销副管理员权限恢复为普通成员（仅 owner 可操作）。 */
   @Override
   public void revokeAdmin(String tenantId, String memberId) {
-    guard.requireOwner(tenantId);
-    MemberDO target = requireMember(tenantId, memberId);
-    if (!BizConstants.ROLE_DEPUTY.equals(target.getRole())) {
-      throw new BusinessException(ErrorCodes.NOT_FOUND, 404, "成员不存在或不是副管理员");
-    }
-    if (!BizConstants.MEMBER_STATUS_ACTIVE.equals(target.getStatus())) {
-      throw new BusinessException(
-          ErrorCodes.TARGET_STATUS_INVALID, 422, "成员状态不是正常，不能撤销");
-    }
-    int oldVersion = target.getVersion() == null ? 1 : target.getVersion();
-    transactionTemplate.executeWithoutResult(
-        status -> {
-          int updated =
-              memberMapper.update(
-                  null,
-                  new UpdateWrapper<MemberDO>()
-                      .eq("id", memberId)
-                      .eq("version", oldVersion)
-                      .set("role", BizConstants.ROLE_MEMBER)
-                      .set("appointed_at", null)
-                      .set("version", oldVersion + 1));
-          if (updated == 0) {
-            throw new BusinessException(ErrorCodes.VERSION_CONFLICT, 409, "版本冲突");
-          }
-        });
+    adminHandler.revokeAdmin(tenantId, memberId);
   }
 
   /** 注册成员：本地校验 → Bifrost 建虚拟 Key → 本地事务写入（失败删网关刚建的）。 */
@@ -858,11 +605,11 @@ public class MemberAdminServiceImpl implements MemberAdminService {
     String tenantId = tenant.getId();
     String trimmedName = name == null ? "" : name.trim();
     if (trimmedName.isEmpty()) {
-      throw fieldError("name", "姓名不能为空");
+      throw Params.badRequest("name", "姓名不能为空");
     }
     String trimmedAccount = account == null ? "" : account.trim();
     if (!Pattern.matches(BizConstants.ACCOUNT_PATTERN, trimmedAccount)) {
-      throw fieldError("account", "账号要以字母开头，只能包含字母、数字、点、下划线、短横线");
+      throw Params.badRequest("account", "账号要以字母开头，只能包含字母、数字、点、下划线、短横线");
     }
     if (memberMapper.selectByAccount(trimmedAccount) != null) {
       throw new BusinessException(
@@ -875,11 +622,11 @@ public class MemberAdminServiceImpl implements MemberAdminService {
         throw new BusinessException(ErrorCodes.TENANT_MISMATCH, 404, "部门不属于本企业");
       }
     }
-    String memberId = generateId(BizConstants.MEMBER_ID_PREFIX);
+    String memberId = IdGenerator.nextId(BizConstants.MEMBER_ID_PREFIX).toUpperCase();
     for (int i = 0; i < 5 && memberMapper.selectById(memberId) != null; i++) {
-      memberId = generateId(BizConstants.MEMBER_ID_PREFIX);
+      memberId = IdGenerator.nextId(BizConstants.MEMBER_ID_PREFIX).toUpperCase();
     }
-    String vkName = virtualKeyName(tenantId, memberId);
+    String vkName = support.virtualKeyName(tenantId, memberId);
     OffsetDateTime now = DateTimes.now();
     OffsetDateTime expires = now.plusMonths(BizConstants.VIRTUAL_KEY_VALID_MONTHS);
     String teamId = null;
@@ -922,237 +669,14 @@ public class MemberAdminServiceImpl implements MemberAdminService {
             virtualKeyMapper.insert(vk);
           });
     } catch (DuplicateKeyException e) {
-      cleanupGatewayKey(created.id());
+      support.cleanupGatewayKey(created.id());
       throw new BusinessException(
           ErrorCodes.CONFLICT, 409, "账号已被占用", Map.of("field", "account"));
     } catch (RuntimeException e) {
-      cleanupGatewayKey(created.id());
+      support.cleanupGatewayKey(created.id());
       throw e;
     }
     MemberRow row = memberMapper.selectRow(tenantId, finalMemberId);
-    return toMemberVO(row, created.value(), 1, null);
-  }
-
-  private MemberUsageVO buildUsage(MemberDO member, MemberRow row) {
-    LocalDate to = DateTimes.today();
-    LocalDate from = to.minusDays(BizConstants.USAGE_DAYS - 1L);
-    Map<LocalDate, long[]> dayStats = new HashMap<>();
-    Map<String, long[]> modelStats = new LinkedHashMap<>();
-    long totalCalls = 0;
-    long totalTokens = 0;
-    boolean activeMember = BizConstants.MEMBER_STATUS_ACTIVE.equals(member.getStatus());
-    boolean activeKey =
-        row.getVkStatus() != null && BizConstants.VK_STATUS_ACTIVE.equals(row.getVkStatus());
-    if (activeMember && activeKey && row.getVkName() != null) {
-      String gatewayId = blankToNull(row.getVkGatewayId());
-      if (gatewayId == null) {
-        GatewayService.GatewayVirtualKey existing =
-            gatewayEntityService.findGatewayVirtualKeyByName(row.getVkName());
-        gatewayId = existing == null ? null : existing.id();
-      }
-      if (gatewayId != null) {
-        List<GatewayService.GatewayLogRow> logs =
-            gatewayService.listLogs(gatewayId, DateTimes.startOfDay(from), DateTimes.startOfDay(to.plusDays(1)));
-        for (GatewayService.GatewayLogRow log : logs) {
-          OffsetDateTime ts = DateTimes.parseOffsetDateTime(log.timestamp());
-          if (ts == null) {
-            continue;
-          }
-          LocalDate date = DateTimes.toLocalDate(ts);
-          if (date.isBefore(from) || date.isAfter(to)) {
-            continue;
-          }
-          long[] day = dayStats.computeIfAbsent(date, k -> new long[] {0, 0});
-          day[0] += 1;
-          day[1] += log.tokens();
-          String model = log.model() == null || log.model().isBlank() ? "未知模型" : log.model();
-          long[] modelStat = modelStats.computeIfAbsent(model, k -> new long[] {0, 0});
-          modelStat[0] += 1;
-          modelStat[1] += log.tokens();
-          totalCalls += 1;
-          totalTokens += log.tokens();
-        }
-      }
-    }
-    List<UsageDayVO> series = new ArrayList<>();
-    for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
-      long[] stat = dayStats.getOrDefault(d, new long[] {0, 0});
-      series.add(new UsageDayVO(DateTimes.formatDate(d), stat[0], stat[1]));
-    }
-    List<UsageModelVO> byModel = new ArrayList<>();
-    for (Map.Entry<String, long[]> e : modelStats.entrySet()) {
-      byModel.add(new UsageModelVO(e.getKey(), e.getKey(), e.getValue()[0], e.getValue()[1]));
-    }
-    byModel.sort(Comparator.comparingLong(UsageModelVO::tokens).reversed());
-    long dailyAvg = Math.round(totalCalls / (double) BizConstants.USAGE_DAYS);
-    return new MemberUsageVO(
-        DateTimes.formatDate(from),
-        DateTimes.formatDate(to),
-        totalCalls,
-        totalTokens,
-        dailyAvg,
-        series,
-        byModel);
-  }
-
-  private MemberVO toMemberVO(
-      MemberRow row, String vkValue, Integer version, MemberUsageVO usage) {
-    VirtualKeyVO virtualKey = null;
-    if (row.getVkName() != null) {
-      virtualKey =
-          new VirtualKeyVO(
-              row.getVkName(),
-              row.getVkStatus(),
-              vkValue,
-              DateTimes.formatDate(row.getVkCreatedAt()),
-              DateTimes.formatDate(row.getVkExpiresAt()),
-              DateTimes.formatDateTime(row.getVkRotatedAt()));
-    }
-    return new MemberVO(
-        row.getId(),
-        row.getName(),
-        row.getAccount(),
-        row.getEmail(),
-        row.getPhone(),
-        row.getDeptId(),
-        row.getDeptName(),
-        row.getRole(),
-        row.getStatus(),
-        row.getSource(),
-        virtualKey,
-        DateTimes.formatDateTime(row.getLastLoginAt()),
-        DateTimes.formatDate(row.getCreatedAt()),
-        version,
-        usage);
-  }
-
-  private MemberDO requireMember(String tenantId, String memberId) {
-    MemberDO member = memberMapper.selectById(memberId);
-    if (member == null) {
-      throw new BusinessException(ErrorCodes.NOT_FOUND, 404, "成员不存在");
-    }
-    if (!tenantId.equals(member.getTenantId())) {
-      throw new BusinessException(ErrorCodes.TENANT_MISMATCH, 404, "成员不属于本企业");
-    }
-    return member;
-  }
-
-  private DepartmentDO resolveMemberDepartment(MemberDO member) {
-    String deptId = blankToNull(member.getDeptId());
-    if (deptId == null) {
-      return null;
-    }
-    DepartmentDO dept = departmentMapper.selectById(deptId);
-    if (dept == null || !member.getTenantId().equals(dept.getTenantId())) {
-      return null;
-    }
-    return dept;
-  }
-
-  private DepartmentDO findDepartmentByName(String tenantId, String name) {
-    List<DepartmentDO> list =
-        departmentMapper.selectList(
-            new QueryWrapper<DepartmentDO>().eq("tenant_id", tenantId).eq("name", name).last("limit 1"));
-    return list.isEmpty() ? null : list.get(0);
-  }
-
-  private void writeSyncLog(
-      String tenantId,
-      String source,
-      int added,
-      int updated,
-      int disabled,
-      String result,
-      String message) {
-    SyncLogDO syncLog = new SyncLogDO();
-    syncLog.setId(generateId(BizConstants.SYNC_LOG_ID_PREFIX));
-    syncLog.setTenantId(tenantId);
-    syncLog.setSource(source);
-    syncLog.setSyncedAt(DateTimes.now());
-    syncLog.setResult(result);
-    syncLog.setAdded(added);
-    syncLog.setUpdated(updated);
-    syncLog.setDisabled(disabled);
-    syncLog.setMessage(message);
-    syncLogMapper.insert(syncLog);
-  }
-
-  private void revokeTokens(String memberId) {
-    try {
-      StpUtil.logout(memberId);
-    } catch (RuntimeException e) {
-      log.warn("revoke login tokens failed: member={}", memberId);
-    }
-  }
-
-  private void persistGatewayId(String memberId, String gatewayId) {
-    virtualKeyMapper.update(
-        null,
-        new UpdateWrapper<VirtualKeyDO>()
-            .eq("member_id", memberId)
-            .set("gateway_id", gatewayId));
-  }
-
-  private void cleanupGatewayKey(String gatewayId) {
-    try {
-      gatewayService.deleteVirtualKey(gatewayId);
-    } catch (RuntimeException e) {
-      log.warn("gateway virtual key cleanup failed: {}", gatewayId);
-    }
-  }
-
-  private static String virtualKeyName(String tenantId, String memberId) {
-    return BizConstants.VIRTUAL_KEY_PREFIX
-        + tenantId.replace("-", "")
-        + "-"
-        + memberId.replace("-", "");
-  }
-
-  private static String generateId(String prefix) {
-    return prefix
-        + UUID.randomUUID()
-            .toString()
-            .replace("-", "")
-            .substring(0, BizConstants.GENERATED_ID_LENGTH)
-            .toUpperCase();
-  }
-
-  private static int pageOf(Integer page, String field) {
-    if (page == null) {
-      return BizConstants.DEFAULT_PAGE;
-    }
-    if (page < 1) {
-      throw fieldError(field, "page 必须大于等于 1");
-    }
-    return page;
-  }
-
-  private static int pageSizeOf(Integer pageSize, int defaultSize, String field) {
-    if (pageSize == null) {
-      return defaultSize;
-    }
-    if (pageSize < 1 || pageSize > BizConstants.MAX_PAGE_SIZE) {
-      throw fieldError(field, "pageSize 超出范围（1-" + BizConstants.MAX_PAGE_SIZE + "）");
-    }
-    return pageSize;
-  }
-
-  private static BusinessException fieldError(String field, String message) {
-    return new BusinessException(ErrorCodes.BAD_REQUEST, 400, message, Map.of("field", field));
-  }
-
-  private static String trimToNull(String value) {
-    if (value == null) {
-      return null;
-    }
-    String trimmed = value.trim();
-    return trimmed.isEmpty() ? null : trimmed;
-  }
-
-  private static String blankToNull(String value) {
-    if (value == null || value.isBlank()) {
-      return null;
-    }
-    return value;
+    return support.toMemberVO(row, created.value(), 1, null);
   }
 }

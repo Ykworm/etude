@@ -57,6 +57,7 @@ public class VirtualKeyEnsureServiceImpl implements VirtualKeyEnsureService {
     this.providerAccessSyncService = providerAccessSyncService;
   }
 
+  /** 应用启动就绪后执行全租户虚拟 Key 补齐。 */
   @EventListener(ApplicationReadyEvent.class)
   public void onReady() {
     try {
@@ -66,6 +67,7 @@ public class VirtualKeyEnsureServiceImpl implements VirtualKeyEnsureService {
     }
   }
 
+  /** 遍历所有租户补齐正常成员的网关虚拟 Key。 */
   @Override
   public void ensureAllTenants() {
     List<TenantDO> tenants =
@@ -79,6 +81,7 @@ public class VirtualKeyEnsureServiceImpl implements VirtualKeyEnsureService {
     }
   }
 
+  /** 补齐指定租户下所有正常成员的网关虚拟 Key。 */
   @Override
   public void ensureTenant(String tenantId) {
     TenantDO tenant = tenantMapper.selectById(tenantId);
@@ -98,6 +101,7 @@ public class VirtualKeyEnsureServiceImpl implements VirtualKeyEnsureService {
     }
   }
 
+  /** 为单个正常成员检查或创建网关虚拟 Key，并下发供应商放行规则。 */
   private void ensureMember(
       TenantDO tenant,
       MemberDO member,
@@ -148,6 +152,7 @@ public class VirtualKeyEnsureServiceImpl implements VirtualKeyEnsureService {
     providerAccessSyncService.applyToVirtualKey(tenant.getId(), created.id());
   }
 
+  /** 将网关虚拟 Key ID 与状态回写到本地 virtual_key 表。 */
   private void bindLocal(MemberDO member, VirtualKeyDO vk, String name, String gatewayId) {
     if (vk == null) {
       OffsetDateTime now = DateTimes.now();
@@ -196,6 +201,7 @@ public class VirtualKeyEnsureServiceImpl implements VirtualKeyEnsureService {
     return byId;
   }
 
+  /** 生成标准虚拟 Key 名称（如 bf-E1001-M1004）。 */
   static String virtualKeyName(String tenantId, String memberId) {
     return BizConstants.VIRTUAL_KEY_PREFIX
         + tenantId.replace("-", "")

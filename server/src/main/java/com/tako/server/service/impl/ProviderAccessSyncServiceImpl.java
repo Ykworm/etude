@@ -56,6 +56,7 @@ public class ProviderAccessSyncServiceImpl implements ProviderAccessSyncService 
     this.objectMapper = objectMapper;
   }
 
+  /** 重算并向网关下发本企业所有正常成员的虚拟 Key 供应商放行列表。 */
   @Override
   public List<String> syncTenant(String tenantId) {
     List<MemberDO> members =
@@ -80,6 +81,7 @@ public class ProviderAccessSyncServiceImpl implements ProviderAccessSyncService 
     return failed;
   }
 
+  /** 拉取指定虚拟 Key 现值，保留原有条目字段后覆盖 key_ids 与 allowed_models。 */
   @Override
   public void applyToVirtualKey(String tenantId, String virtualKeyId) {
     if (virtualKeyId == null || virtualKeyId.isBlank()) {
@@ -93,6 +95,7 @@ public class ProviderAccessSyncServiceImpl implements ProviderAccessSyncService 
     gatewayService.updateVirtualKeyProviderConfigs(virtualKeyId, configs);
   }
 
+  /** 解析成员对应的网关虚拟 Key ID（本地缺失时按名称反查网关）。 */
   private String resolveGatewayId(String memberId) {
     VirtualKeyDO vk = virtualKeyMapper.selectById(memberId);
     if (vk == null || !BizConstants.VK_STATUS_ACTIVE.equals(vk.getStatus())) {
@@ -106,6 +109,7 @@ public class ProviderAccessSyncServiceImpl implements ProviderAccessSyncService 
     return found == null ? null : found.id();
   }
 
+  /** 根据本企业启用密钥与网关模型目录构造 provider_configs 数组。 */
   private ArrayNode buildConfigs(String tenantId, JsonNode existingConfigs) {
     Map<String, List<TenantProviderKeyDO>> byProvider = enabledKeys(tenantId);
     Map<String, JsonNode> existingByProvider = indexExisting(existingConfigs);
@@ -176,6 +180,7 @@ public class ProviderAccessSyncServiceImpl implements ProviderAccessSyncService 
     return result;
   }
 
+  /** 查询本企业状态正常且已启用的供应商密钥归属，按 provider 分组。 */
   private Map<String, List<TenantProviderKeyDO>> enabledKeys(String tenantId) {
     List<TenantProviderKeyDO> rows =
         keyMapper.selectList(
@@ -193,6 +198,7 @@ public class ProviderAccessSyncServiceImpl implements ProviderAccessSyncService 
     return grouped;
   }
 
+  /** 将网关虚拟 Key 原有 provider_configs 按供应商名称建索引。 */
   private static Map<String, JsonNode> indexExisting(JsonNode existingConfigs) {
     Map<String, JsonNode> map = new LinkedHashMap<>();
     if (existingConfigs == null || !existingConfigs.isArray()) {
