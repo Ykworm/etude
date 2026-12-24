@@ -76,7 +76,7 @@
 <rect x="450" y="755" width="180" height="100" rx="10" fill="#f1f2f6" stroke="#7a7a86" stroke-width="1.8"/>
 <text x="464" y="782" font-size="14" font-weight="700" fill="#4b4b57">PostgreSQL</text>
 <text x="464" y="802" font-size="11.5" fill="#5b6472">业务表 · 项目 · 文档</text>
-<text x="464" y="820" font-size="11.5" fill="#5b6472">写锁 · 额度投影 · 日志</text>
+<text x="464" y="820" font-size="11.5" fill="#5b6472">图片 · 写锁 · 额度 · 日志</text>
 <rect x="650" y="755" width="240" height="100" rx="10" fill="#f1f2f6" stroke="#7a7a86" stroke-width="1.8"/>
 <text x="664" y="782" font-size="14" font-weight="700" fill="#4b4b57">sa-token 令牌与会话</text>
 <text x="664" y="802" font-size="11.5" fill="#5b6472">网站进程内存</text>
@@ -147,7 +147,7 @@
 <text x="58" y="990" font-size="12.5" font-weight="700" fill="#1f2328">③</text>
 <text x="78" y="990" font-size="12" fill="#39414f">网站 · IAM 模块 → 桌面客户端（DSH）：企业策略、功能开关、模型可见范围、虚拟 Key、项目清单</text>
 <text x="848" y="990" font-size="12.5" font-weight="700" fill="#1f2328">④</text>
-<text x="868" y="990" font-size="12" fill="#39414f">员工浏览器 → 网站：页面数据、提交的操作</text>
+<text x="868" y="990" font-size="12" fill="#39414f">员工浏览器 → 网站：页面数据、提交的操作、文档图片上传</text>
 <text x="58" y="1024" font-size="12.5" font-weight="700" fill="#1f2328">⑤</text>
 <text x="78" y="1024" font-size="12" fill="#39414f">平台运营浏览器 → 网站：开通企业、更换主管理员、停用企业、设企业额度上限</text>
 <text x="848" y="1024" font-size="12.5" font-weight="700" fill="#1f2328">⑥</text>
@@ -161,9 +161,9 @@
 <text x="848" y="1092" font-size="12.5" font-weight="700" fill="#1f2328">⑩</text>
 <text x="868" y="1092" font-size="12" fill="#39414f">模型网关 · 推理面 → 模型供应商：用只存在网关里的供应商密钥转发</text>
 <text x="58" y="1126" font-size="12.5" font-weight="700" fill="#1f2328">⑪</text>
-<text x="78" y="1126" font-size="12" fill="#39414f">员工浏览器 → 网站 · 在线文档服务：协同编辑（块级同步、在线状态）</text>
+<text x="78" y="1126" font-size="12" fill="#39414f">员工浏览器 → 网站 · 在线文档服务：协同编辑（可写成员不互斥；在线协作者 awareness）</text>
 <text x="848" y="1126" font-size="12.5" font-weight="700" fill="#1f2328">⑫</text>
-<text x="868" y="1126" font-size="12" fill="#39414f">网站 → PostgreSQL：业务表（企业、成员、项目、文档、写锁、额度投影、日志）</text>
+<text x="868" y="1126" font-size="12" fill="#39414f">网站 → PostgreSQL：业务表（企业、成员、项目、文档、正文、写锁、图片对象、额度投影、日志）</text>
 <text x="58" y="1160" font-size="12.5" font-weight="700" fill="#1f2328">⑬</text>
 <text x="78" y="1160" font-size="12" fill="#39414f">网站 → sa-token 令牌与会话：访问令牌与会话</text>
 <text x="848" y="1160" font-size="12.5" font-weight="700" fill="#1f2328">⑭</text>

@@ -2,7 +2,7 @@
 
 本仓库有两层内容：
 
-- **方案与原型**（`docs/`、`prototype/`）：总体方案、实施文档（112 个功能点）、24 页控制台原型、公网站点 `https://0cn1o2xjn5lyj.space.mcode.cn`。
+- **方案与原型**（`docs/`、`prototype/`）：总体方案、实施文档（115 个功能点）、24 页控制台原型、公网站点 `https://0cn1o2xjn5lyj.space.mcode.cn`。
 - **第一版最小竖切代码**（`db/`、`server/`、`doc-service/`、`web/`）：只做 **最小 IAM + 在线文档**，用真实技术栈跑通「登录 → 我的项目 → 文档 → 写锁 → 多人实时协作」，文档支持**富文本与 Markdown 源码两种编辑模式**，可在页面里切换；富文本里可以**上传图片**（内嵌在网站里的图片存储，不另起文件服务）。
 
 技术栈按方案 §13：Java 21 + Spring Boot 3 + sa-token、PostgreSQL 17、Node + Hocuspocus（Yjs）+ Tiptap、Vue 3 + TypeScript + Vite。部署不用容器（Docker 只用来起本机开发用的 PostgreSQL）。
@@ -124,7 +124,7 @@ cd web && npm install && npm run dev
 - 浏览器端到端（headless Chrome 四标签页，脚本 `/tmp/tako-e2e.mjs`）：**PASS 28 / FAIL 0** —— 登录 → 我的项目 → 项目文档 → 文档页；写锁互斥、实时同步、只读拦截、写锁交接、刷新持久化、只读成员、错误密码、退出登录、无控制台报错。
 - Markdown 模式端到端（headless Chrome 双标签页，脚本 `/tmp/tako-md-e2e.mjs`）：**PASS 20 / FAIL 0** —— 富文本转源码（标题/列表/引用）、markdown-it 预览、第二标签页自动跟随模式且只读、源码实时同步、只读拦截、原始 HTML 转义（不执行 onerror）、写锁交接后 B 改源码、切回富文本（新标题/列表成为富文本节点、A 自动跟随）、刷新持久化、无控制台报错。
 - Markdown 源码并发（Node 双客户端，`/tmp/tako-collab-test/md-test.mjs`）：**PASS 5 / FAIL 0** —— 两个可写客户端在同一位置并发写 `Y.Text`，收敛一致且两段都在；只读成员重连读到完整源码。
-- 富文本工具栏端到端（headless Chrome，脚本 `/tmp/tako-toolbar-e2e.mjs`）：**PASS 21 / FAIL 0** —— 18 个按钮显示与只读禁用、加粗/斜体/下划线/删除线、H2、无序列表、代码块、引用、分隔线、清除格式、链接合法/非法协议、撤销/重做、切 Markdown 隐藏且切回可用、无控制台报错。
+- 富文本工具栏端到端（headless Chrome，脚本 `/tmp/tako-toolbar-e2e.mjs`）：**PASS 21 / FAIL 0** —— 18 个按钮显示与只读禁用（该轮工具栏 18 按钮；加「图片」按钮后现为 19）、加粗/斜体/下划线/删除线、H2、无序列表、代码块、引用、分隔线、清除格式、链接合法/非法协议、撤销/重做、切 Markdown 隐藏且切回可用、无控制台报错。
 - 图片端到端（headless Chrome 三标签页，脚本 `/tmp/tako-image-e2e.mjs`）：**PASS 21 / FAIL 0** —— 图片按钮未领锁禁用 / 领锁可用、点按钮弹出文件选择、上传后正文出现 `/api/files/F-…` 图片节点并加载、alt 是原文件名、读图接口公开 200 + `image/png` + `nosniff`、第二标签页（苏婉青）不刷新看到图片且按钮禁用、切 Markdown 源码含 `![tako-test.png](/api/files/F-…)` 且预览加载、切回富文本图片节点还在、刷新后仍在、SVG 与 5.5MB 图片被前端拦下、只读成员能看到图但按钮禁用且绕过界面调上传接口得 403 `40302`、无控制台报错。另用 curl 验证：只读 `40302`、跨企业 `40402`、非图片 `40003`、5.5MB `40002`、缺文件 `40004`、未知文件 ID `40401`、未登录上传 `40101`。
 - 回归（图片改动后）：`/tmp/tako-e2e.mjs` **PASS 28 / FAIL 0**、`/tmp/tako-md-e2e.mjs` **PASS 20 / FAIL 0**、`/tmp/tako-toolbar-e2e.mjs` **PASS 21 / FAIL 0**。
 - 多人同时编辑端到端（headless Chrome 三标签页，脚本 `/tmp/tako-multi-e2e.mjs`）：**PASS 24 / FAIL 0** —— 可写成员（林知远 / 苏婉青）打开即可编辑、无「开始编辑 / 结束编辑」按钮、徽标「可编辑」、双方同时打字合并、B 用工具栏加粗 A 实时出现 `<strong>`、A 上传图片 B 实时看到、任一人切 Markdown 全员跟随且 B 也能编辑源码、B 切回富文本 A 跟随且图片节点仍在、Markdown 模式两人并发写收敛、只读成员（韩思成）徽标只读且工具栏/模式切换禁用、只读成员调上传接口 403 `40302`、刷新后仍可编辑文字图片都在、侧栏在线协作者显示、无控制台报错。前端 `npm run typecheck` / `npm run build` 通过。

@@ -7,7 +7,7 @@
 | 原型目录 | `prototype/` |
 | 原型计划 | `docs/02-控制台原型计划.md` |
 | 产品方案 | `docs/01-总体方案.md` |
-| 实施文档 | `docs/03-实施文档.md`（112 个功能点，§14.1 裁定 D1–D34） |
+| 实施文档 | `docs/03-实施文档.md`（115 个功能点，§14.1 裁定 D1–D35） |
 | 数据交互图 | `docs/04-数据交互图.md` / `.svg` / `.png` / `.html`（四件套必须一致） |
 | 参照截图 | `docs/reference/workbuddy-enterprise/07-企业控制台/` |
 | 线上站点 | `https://0cn1o2xjn5lyj.space.mcode.cn`（节点 ID `477037521035675`） |
@@ -34,7 +34,10 @@
 | 成员停用 | **旧虚拟 Key 立即失效**：先 `PUT virtual-keys/{vk_id}` 置 `is_active=false`（实测 403 `virtual key is inactive`），再 `DELETE` 删除 | 裁定 D31 |
 | 平台运维身份 | **独立表 `platform_admin`**，不挂企业；权限固定三项（开通企业、指定/更换主管理员、停用企业）；登录走同一接口，令牌身份 `platform`、`enterpriseId=null` | 裁定 D32 |
 | 验收编号 | 统一到 **A1–A11**，原型 R1–R6 已取消（改写成补充说明，§13.2 整节删除） | 裁定 D33 |
-| 客户端 Agent 写文档 | **第一版不做，退到第二版**：`lockedBy` / `holderType` 的 `agent` 只是枚举占位、没有逻辑；客户端领写锁 / 按块写入 / 放锁（原 FEAT-CLIENT-6 / 7 / 8）移到 §7.2，第一版写锁只由网页端成员领放（FEAT-A-15-5 / 6） | 裁定 D34（用户拍板） |
+| 客户端 Agent 写文档 | **第一版不做，退到第二版**：`lockedBy` / `holderType` 的 `agent` 只是枚举占位、没有逻辑；客户端领写锁 / 按块写入 / 放锁（原 FEAT-CLIENT-6 / 7 / 8）移到 §7.2；第一版网页端按角色多人同时编辑、不领放写锁，写锁表与接口保留（FEAT-A-15-5 / 6，见 D35） | 裁定 D34（用户拍板） |
+| 网页端编辑权与写锁 | **可写成员多人同时编辑**：企业 owner / deputy 或项目负责人 / 成员 `canWrite=true` 打开即可编辑（徽标「可编辑 / 只读」），没有「开始编辑 / 结束编辑」按钮，成员之间不互斥；只读角色只读；`doc_lock` 表与 `POST/DELETE .../locks` 接口保留给第二版 Agent / 旧调用，网页端不再调用；侧栏是「协作状态」+ Yjs awareness 在线协作者 | 裁定 D35（用户拍板） |
+| 文档图片 | **内嵌在网站自己的 PostgreSQL**（`file_object` 表 `bytea`），不另起文件服务、不引额外依赖：上传 `POST .../documents/{documentId}/images`（PNG / JPEG / GIF / WebP ≤ 5MB，按文件头魔数判定，不收 SVG），读图 `GET /api/files/{fileId}` 公开（F- + 32 位随机十六进制不可枚举，响应带 `nosniff` 与 `immutable`）；工具栏「图片」按钮 + 富文本 / Markdown 源码直接粘贴 | D35 / 代码 `ddec619` |
+| 富文本工具栏与 Markdown | 富文本工具栏 **19 个按钮**；「富文本 / Markdown 源码」分段切换（`meta.mode`，在线成员全员跟随）；Markdown 左源码（CodeMirror 6）右预览（markdown-it），中间分隔线 20%–80% 可拖、双击恢复 50%（本地偏好存 `tako_md_split`）；文档页宽容器 `min(1760px, 96vw)` | 代码 `ddec619` |
 | 日志导出 | **第一版不做**。日志页只做查看与筛选，没有导出按钮、没有 `logs/export` 接口 | 裁定 D26（用户拍板） |
 | 归属（任务/对话/项目） | 第一版不做；网关侧靠 `x-bf-session-id` / `x-bf-agent-correlation-id` / `x-bf-lh-*` 头，需要时再加 | 实测可用 |
 
@@ -297,7 +300,7 @@ curl -s --noproxy '*' "$B/admin/a-08-models.html?v=$TS" | grep -c "单日"
 - `MOCK.enterprises` 三家企业（E-1001 星云智造正常、E-1002 蓝港数科刚开通、E-1003 峰岭能源已停用）。
 - `MOCK.departments` 三个部门 D-1001 研发部（5 人）、D-1002 产品部（4 人）、D-1003 市场部（3 人）。
 - `MOCK.members` 14 条：示例企业 12 名（1 主管理员 M-1001 + 2 副管理员 M-1002/M-1003 + 9 成员，其中 M-1012 停用中），另外两家各 1 名主管理员（M-2001/M-3001）。**控制台页面必须按 `m.enterpriseId === Tako.session().enterpriseId` 过滤**，这样成员数才能和首页对上。虚拟 Key 三种状态都有（M-1011 正常但 Key 已停用、M-1012 停用中）。
-- `MOCK.projects` 4 个（P-2001~P-2004，各有 leadId/memberIds/readonlyIds）；`MOCK.documents` 18 份（kind: online/office，lockedBy 是文档写锁）。
+- `MOCK.projects` 4 个（P-2001~P-2004，各有 leadId/memberIds/readonlyIds）；`MOCK.documents` 18 份（`docType`: rich / docx / xlsx / pptx，只用于展示；`lockedBy` 第一版恒为 `null`、`agentBlocks` 恒为 `0`——第二版 Agent 写入预留，D34 / D35）。
 - `MOCK.tasks` 10 个（本机 4 / 云端 6，状态覆盖启动中、运行中、完成、失败、待确认；每个任务带 sessionEvents 事件流、toolCalls 工具调用、modelCalls 每次模型调用的令牌数，失败的带 failureReason）；`MOCK.confirmations` 2 条待确认（C-1301/C-1302，挂在 T-4008/T-4009 上）。
 - `MOCK.vendors` 3 家厂商；`MOCK.models` 6 个模型（单价、上下文长度、visible 可见范围）；`MOCK.quotas` 每个部门一笔额度（usedTokens 由代码按用量算好）；`MOCK.rateLimits` 每名成员一笔限流。
 - `MOCK.knowledgeBases` 2 个、`MOCK.skills` 6 个、`MOCK.experts` 3 个（下发策略 mode + 名单）。
@@ -1275,3 +1278,36 @@ if (!Tako.hasRole('owner', 'deputy')) {
 - 拖动后在 Markdown 源码里输入文字成功、预览仍正常渲染（高 ≥ 600）、切回富文本正常、无 JS 异常 / console.error。
 - 宽屏截图 `/tmp/tako-layout.png` 目视确认：两栏明显变大、中间分隔线可见。
 - 收尾：DOC-3001 清回种子正文、文档服务重启（截图脚本连过一次，Yjs 重编码，内容仍是种子）。README「富文本 ⇄ Markdown」补布局说明、验收补布局条目；HANDOFF 记本轮。
+
+## 第 22 轮（2026-12-24）：文档与原型按当前代码同步（已完成部分以代码为准）
+
+**用户要求**：「把现在的修改同步到文档；对于已经完成的部分，让文档、原型，以当前代码为准保持一致」。
+
+**改了什么**
+
+- **`docs/01-总体方案.md`**：§4 规则表把「同一份文档同一时间只有一个写者」拆成三行——「编辑权按角色判定，成员之间不互斥」（owner / deputy 或项目负责人 / 成员可写，只读只看，网页端不领放写锁）、「写锁只留给第二版 Agent」（`doc_lock` + 接口保留给第二版 Agent 按块写入 / 旧调用，D34）、「图片内嵌在网站里」（`file_object` 表 `bytea`，PNG / JPEG / GIF / WebP ≤ 5MB，按文件头判定、不收 SVG，上传要登录且可写，读图不校验登录靠不可枚举随机 ID）；§13 技术选型加「文档图片存储：内嵌在网站自己的 PostgreSQL（`file_object` 表 `bytea`），不另起文件服务、不引额外依赖」。
+- **`docs/02-控制台原型计划.md`**：A-15 行改为「文档列表（一张表，文档一律在线）；文档页示意：协作编辑区（富文本工具栏 / Markdown 源码 + 预览，分隔线可拖动）、协作状态与在线协作者、图片上传与粘贴」。
+- **`docs/03-实施文档.md`**：
+  - §2.3 错误码新增 `40002`（413 图片超 5MB）、`40003`（415 类型不支持）、`40004`（400 空文件）；§1.3 权限矩阵「项目、文档」行改为成员按角色（负责人 / 成员可编辑、只读只读），成员看不到控制台管理页，在线文档（A-15）按项目角色访问参加的项目；§3 资源总表加 `GET /api/files`（不校验登录）；§4 服务边界把在线文档（元信息、写锁、图片）归网站，正文存储 / 协作合并 / 连接鉴权归文档服务。
+  - §5.7 硬规则三条 → 四条（第 3 条「编辑权与写锁」、第 4 条「图片」）；FEAT-A-15-1 响应示例 `lockedBy:null` / `agentBlocks:0`；FEAT-A-15-2 改名「打开文档页（文档元信息与可编辑徽标）」（`myRole` / `canWrite`、`lock` 照旧返回但不据此禁编辑）；FEAT-A-15-3 改名「右栏『协作状态』与在线协作者」（awareness，不再显示写锁持有者）；FEAT-A-15-4 编辑区按 `canWrite`、三字段 `default`/`markdown`/`meta.mode`、只读连接置只读；FEAT-A-15-5 / 6 标「保留接口，网页端不再使用」；FEAT-A-15-7 标「第二版，第一版不实现」；FEAT-A-15-8 补 `X-Service-Credential` 头、`role` 与非成员 40301、每次连接实时判定不缓存；**新增 FEAT-A-15-10 富文本工具栏与 Markdown 源码协同（工具栏 19 个按钮）、FEAT-A-15-11 上传文档图片、FEAT-A-15-12 读取文档图片**。
+  - A-15 由 9 → **12** 个功能点、总数 112 → **115**；§11.1 实体表补 `doc_lock` / `doc_content` / `file_object` 三行；§11.2 写锁状态机补「网页端不再领放写锁」；§13 A3 用例改为并发合并 + 只读只读；§7.2 第二版说明与 §14.1 的 D8 / D9 / D34 改口径、**新增 D35「网页端编辑权与写锁」**、§14.3 补记。
+- **`docs/04-数据交互图`（经 `/tmp/tako-impl/build-diagram.js` 重生成 `.svg/.md/.html`，Chrome 重渲 `.png`，四件套一致）**：PostgreSQL 说明改「图片 · 写锁 · 额度 · 日志」；④ 接口补 `POST .../images` 与 `GET /api/files/{fileId}`；⑪ 数据改「协同编辑（可写成员不互斥；在线协作者 awareness）」；⑫ 业务表加正文、图片对象；⑮ 接口说明改「实时判定，不缓存」；组件清单同步；交互仍 15 条、组件 18 个。
+- **原型**：
+  - `admin/a-15-document.html` **整页重写为已实现版**：权限为企业 owner / deputy（管理员）或项目成员（负责人 / 成员可写、只读只读、非成员无权限、平台身份不进）；页头返回项目 / 全部文档、标题 + 类型徽标 + 可编辑 / 只读徽标、编号 · 所属项目 · 我的角色 · 最近编辑；协作通道状态栏 + 「富文本 / Markdown 源码」分段切换；富文本 **19 个按钮**工具栏 + 隐藏 file input + `contenteditable` 编辑区；Markdown 模式左源码 `<textarea>` + 中间可拖分隔线（20%–80%，双击恢复 50%）+ 右实时预览；工具栏「图片」与富文本 / Markdown 源码粘贴读本机图片（PNG / JPEG / GIF / WebP ≤ 5MB，data URL 即时预览、不上传）；右栏「协作状态」（编辑模式 / 协作通道 / 我的角色 / 我的权限 / 在线 N 人 + 名字圆点 / 可编辑 N 人 · 只读 N 人）+「怎么验证多人编辑」5 步。**去掉**写锁按钮、写锁状态卡、「正在编辑的人」卡、Agent 写入块卡、「保存（演示）」与导出按钮。
+  - `admin/a-15-documents.html`、`admin/a-14-project-detail.html`：页头 / 卡片副标题文案改为「可写成员可多人同时协作编辑，不领放写锁（写锁接口保留给第二版 Agent 写入和旧调用）」；列表列仍保留（对应代码 `ProjectDocsView` 与接口的 `lockedBy` / `agentBlocks`）。
+  - `overview.html`：A-15 描述改「文档一律在线；文档页支持多人同时协作编辑、富文本工具栏、Markdown 源码与预览、图片上传/粘贴」。
+  - `data/mock.js`：注释口径改为 `lockedBy` 第一版恒 `null`、`agentBlocks` 恒 `0`（第二版预留）；18 份文档数据全部 `lockedBy:null` / `agentBlocks:0`，`updatedBy:'agent'` 三处改回对应项目成员（DOC-3006 → M-1004、DOC-3012 → M-1009、DOC-3018 → M-1010）。
+- **`README.md`**：方案与原型一行「112 个功能点」→「115 个功能点」（其余代码 / 验收 / 边界说明在上一阶段已与代码一致）。
+
+**验收**
+
+- 功能点计数：FEAT 块 **115** = 唯一 **115** = 文中声明 **115** = §12 表内求和 **115**。
+- `/tmp/tako-lead-audit.mjs`：**有问题的页面 0**（含 `a-15-document.html`，1280 宽无横向溢出、无 JS 报错）。
+- `/tmp/tako-gw-check.mjs`：**PASS 16 / FAIL 0**。
+- 新脚本 `/tmp/tako-a15-doc-check.mjs`（headless Chrome，CDP 真实点击 / 拖动 / 合成粘贴事件）：**PASS 31 / FAIL 0**——页头徽标可编辑、工具栏 19 按钮、无开始 / 结束编辑与保存按钮、无写锁 / 正在编辑的人 / Agent 块卡片、可写横幅、在线协作者 2 人、1280 无溢出；工具栏加粗产生 `<b>`；切 Markdown 工具栏隐藏、源码含 `## 一、背景与目标`、预览 2 个 h2、无溢出；拖分隔线比例变大且夹在 80%、双击恢复 50%；Markdown 源码粘贴 PNG 插入 `![md-shot.png](data:image/png…)` 且预览加载、切回富文本图片节点仍在；富文本粘贴 PNG 插入节点；只读成员（韩思成 M-1006）徽标只读、`contenteditable=false`、19 按钮全禁用、模式切换禁用、横幅 / 权限只读、无溢出；平台身份无权限；全程无 JS 异常 / console.error。
+- 截图目视（`/tmp/tako-a15-doc.png`、`/tmp/tako-a15-doc-md.png`、`/tmp/tako-a15-doc-ro.png`、`/tmp/tako-a15-docs.png`、`/tmp/tako-a14-docs.png`）：富文本 / Markdown 分栏 / 只读三态、列表与 A-14 文档标签排版正常。
+
+**未做 / 遗留**
+
+- 本轮只改文档与原型，**未提交 git、未重新发布公网站点**。
+- 未实现的设计仍保留在 `docs/03` 中并标注：FEAT-A-15-9 导出（受 F-1107 控制）、FEAT-A-15-7 块级读取与 Agent 写入块（第二版）、§7.2 客户端 Agent 写文档（第二版）。原型列表 / 项目详情仍保留「写锁」「Agent / Agent 写入」列以对应接口字段与后续功能开关；导出按钮仍只在原型列表 / 项目详情出现（已实现文档页无导出）。

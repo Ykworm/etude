@@ -66,10 +66,10 @@
      projectId     所属项目
      title         标题
      docType       文档类型（只用于展示）：'rich'（在线文档） | 'docx' | 'xlsx' | 'pptx'
-     updatedBy     最近编辑人（成员编号；Agent 写入时为 'agent'）
+     updatedBy     最近编辑人（成员编号）
      updatedAt     'YYYY-MM-DD HH:mm'
-     lockedBy      写锁：'agent' | 'member' | null（同一文档同时只有一个 Agent 在写）
-     agentBlocks   Agent 写入的块数
+     lockedBy      写锁：'agent' | 'member' | null（第一版网页端不领放写锁，通常为 null；'agent' 是第二版预留枚举，D34/D35）
+     agentBlocks   Agent 写入的块数（第一版没有 Agent 写入，恒为 0；第二版预留）
 
    vendors / models 模型厂商 / 模型
      vendors: { id 'V-xxx', name }
@@ -213,24 +213,24 @@
 
   /* ---------- 文档（每个项目 3-6 份，共 18 份） ---------- */
   var documents = [
-    { id: 'DOC-3001', projectId: 'P-2001', title: '官网改版需求清单', docType: 'rich', updatedBy: 'M-1004', updatedAt: '2026-12-22 17:40', lockedBy: 'agent', agentBlocks: 12 },
-    { id: 'DOC-3002', projectId: 'P-2001', title: '首页视觉稿评审记录', docType: 'rich', updatedBy: 'M-1005', updatedAt: '2026-12-21 10:22', lockedBy: null, agentBlocks: 3 },
+    { id: 'DOC-3001', projectId: 'P-2001', title: '官网改版需求清单', docType: 'rich', updatedBy: 'M-1004', updatedAt: '2026-12-22 17:40', lockedBy: null, agentBlocks: 0 },
+    { id: 'DOC-3002', projectId: 'P-2001', title: '首页视觉稿评审记录', docType: 'rich', updatedBy: 'M-1005', updatedAt: '2026-12-21 10:22', lockedBy: null, agentBlocks: 0 },
     { id: 'DOC-3003', projectId: 'P-2001', title: '栏目结构对照表.xlsx', docType: 'xlsx', updatedBy: 'M-1007', updatedAt: '2026-12-18 15:03', lockedBy: null, agentBlocks: 0 },
-    { id: 'DOC-3004', projectId: 'P-2001', title: '改版排期说明', docType: 'rich', updatedBy: 'M-1004', updatedAt: '2026-12-20 09:12', lockedBy: null, agentBlocks: 6 },
-    { id: 'DOC-3005', projectId: 'P-2002', title: '看板指标口径', docType: 'rich', updatedBy: 'M-1005', updatedAt: '2026-12-22 11:30', lockedBy: null, agentBlocks: 8 },
-    { id: 'DOC-3006', projectId: 'P-2002', title: '数据源接入清单', docType: 'rich', updatedBy: 'agent', updatedAt: '2026-12-22 14:05', lockedBy: 'agent', agentBlocks: 21 },
+    { id: 'DOC-3004', projectId: 'P-2001', title: '改版排期说明', docType: 'rich', updatedBy: 'M-1004', updatedAt: '2026-12-20 09:12', lockedBy: null, agentBlocks: 0 },
+    { id: 'DOC-3005', projectId: 'P-2002', title: '看板指标口径', docType: 'rich', updatedBy: 'M-1005', updatedAt: '2026-12-22 11:30', lockedBy: null, agentBlocks: 0 },
+    { id: 'DOC-3006', projectId: 'P-2002', title: '数据源接入清单', docType: 'rich', updatedBy: 'M-1004', updatedAt: '2026-12-22 14:05', lockedBy: null, agentBlocks: 0 },
     { id: 'DOC-3007', projectId: 'P-2002', title: '12月销售数据.xlsx', docType: 'xlsx', updatedBy: 'M-1008', updatedAt: '2026-12-19 16:47', lockedBy: null, agentBlocks: 0 },
     { id: 'DOC-3008', projectId: 'P-2002', title: '看板原型说明.docx', docType: 'docx', updatedBy: 'M-1004', updatedAt: '2026-12-17 13:20', lockedBy: null, agentBlocks: 0 },
-    { id: 'DOC-3009', projectId: 'P-2002', title: '交付组反馈汇总', docType: 'rich', updatedBy: 'M-1002', updatedAt: '2026-12-21 18:05', lockedBy: null, agentBlocks: 2 },
-    { id: 'DOC-3010', projectId: 'P-2003', title: '传播节奏总表', docType: 'rich', updatedBy: 'M-1006', updatedAt: '2026-12-23 09:50', lockedBy: null, agentBlocks: 9 },
+    { id: 'DOC-3009', projectId: 'P-2002', title: '交付组反馈汇总', docType: 'rich', updatedBy: 'M-1002', updatedAt: '2026-12-21 18:05', lockedBy: null, agentBlocks: 0 },
+    { id: 'DOC-3010', projectId: 'P-2003', title: '传播节奏总表', docType: 'rich', updatedBy: 'M-1006', updatedAt: '2026-12-23 09:50', lockedBy: null, agentBlocks: 0 },
     { id: 'DOC-3011', projectId: 'P-2003', title: '媒体名单.xlsx', docType: 'xlsx', updatedBy: 'M-1009', updatedAt: '2026-12-16 10:00', lockedBy: null, agentBlocks: 0 },
-    { id: 'DOC-3012', projectId: 'P-2003', title: '发布稿初稿', docType: 'rich', updatedBy: 'agent', updatedAt: '2026-12-23 08:35', lockedBy: 'agent', agentBlocks: 17 },
+    { id: 'DOC-3012', projectId: 'P-2003', title: '发布稿初稿', docType: 'rich', updatedBy: 'M-1009', updatedAt: '2026-12-23 08:35', lockedBy: null, agentBlocks: 0 },
     { id: 'DOC-3013', projectId: 'P-2003', title: '物料清单.docx', docType: 'docx', updatedBy: 'M-1011', updatedAt: '2026-12-14 11:11', lockedBy: null, agentBlocks: 0 },
-    { id: 'DOC-3014', projectId: 'P-2004', title: '知识库目录结构', docType: 'rich', updatedBy: 'M-1010', updatedAt: '2026-12-22 20:15', lockedBy: null, agentBlocks: 14 },
+    { id: 'DOC-3014', projectId: 'P-2004', title: '知识库目录结构', docType: 'rich', updatedBy: 'M-1010', updatedAt: '2026-12-22 20:15', lockedBy: null, agentBlocks: 0 },
     { id: 'DOC-3015', projectId: 'P-2004', title: '文档迁移对照表.xlsx', docType: 'xlsx', updatedBy: 'M-1007', updatedAt: '2026-12-20 14:44', lockedBy: null, agentBlocks: 0 },
-    { id: 'DOC-3016', projectId: 'P-2004', title: '检索质量评估方法', docType: 'rich', updatedBy: 'M-1010', updatedAt: '2026-12-21 16:28', lockedBy: null, agentBlocks: 5 },
+    { id: 'DOC-3016', projectId: 'P-2004', title: '检索质量评估方法', docType: 'rich', updatedBy: 'M-1010', updatedAt: '2026-12-21 16:28', lockedBy: null, agentBlocks: 0 },
     { id: 'DOC-3017', projectId: 'P-2004', title: '历史评审记录归档.docx', docType: 'docx', updatedBy: 'M-1011', updatedAt: '2026-12-12 09:09', lockedBy: null, agentBlocks: 0 },
-    { id: 'DOC-3018', projectId: 'P-2004', title: '待整理文档池', docType: 'rich', updatedBy: 'agent', updatedAt: '2026-12-22 19:02', lockedBy: null, agentBlocks: 10 }
+    { id: 'DOC-3018', projectId: 'P-2004', title: '待整理文档池', docType: 'rich', updatedBy: 'M-1010', updatedAt: '2026-12-22 19:02', lockedBy: null, agentBlocks: 0 }
   ];
 
   /* ---------- 厂商与模型（3 家厂商、6 个模型） ---------- */

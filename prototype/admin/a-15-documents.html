@@ -15,7 +15,7 @@
   <div class="page-head">
     <div>
       <div class="page-title">文档</div>
-      <div class="page-desc" id="doc-desc">企业内全部项目的文档。文档一律是在线文档，支持多人协作编辑和 Agent 写入。点文档打开文档页。</div>
+      <div class="page-desc" id="doc-desc">企业内全部项目的文档。文档一律是在线文档，可写成员可以多人同时协作编辑。点文档打开文档页。</div>
     </div>
   </div>
 
@@ -24,7 +24,7 @@
       <div class="card-head">
         <div>
           <div class="card-title">文档 <span class="badge info" style="margin-left:6px" id="doc-count">—</span></div>
-          <div class="card-sub">可多人协作编辑，同一文档同一时间只有一个写锁（Agent 或员工）；类型只用于展示，能不能在线编辑由编辑器支持范围决定。</div>
+          <div class="card-sub">可写成员可多人同时协作编辑，不领放写锁（写锁接口保留给第二版 Agent 写入和旧调用）；类型只用于展示，能不能在线编辑由编辑器支持范围决定。</div>
         </div>
       </div>
       <div id="docs-table"></div>
@@ -65,7 +65,7 @@
     var docs = MOCK.documents;
 
     document.getElementById('doc-desc').textContent =
-      '企业内全部项目的文档，共 ' + docs.length + ' 份。文档一律是在线文档，支持多人协作编辑和 Agent 写入。点文档打开文档页。';
+      '企业内全部项目的文档，共 ' + docs.length + ' 份。文档一律是在线文档，可写成员可以多人同时协作编辑。点文档打开文档页。';
     document.getElementById('doc-count').textContent = docs.length + ' 份';
 
     var mount = document.getElementById('docs-table');
