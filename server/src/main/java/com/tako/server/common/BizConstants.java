@@ -123,4 +123,11 @@ public final class BizConstants {
   public static final String ORDER_DESC = "desc";
 
   public static final String ZONE_SHANGHAI = "Asia/Shanghai";
+
+  public static final String CLIENT_AUTH_CODE_PREFIX = "ac_";
+  public static final int CLIENT_AUTH_CODE_TTL_SECONDS = 300;
+  public static final int CLIENT_DEVICE_ID_MAX_LENGTH = 64;
+  public static final int CLIENT_REDIRECT_URI_MAX_LENGTH = 512;
+  public static final List<String> CLIENT_LOOPBACK_HOSTS =
+      List.of("127.0.0.1", "localhost", "[::1]");
 }
