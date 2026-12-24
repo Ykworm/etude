@@ -24,6 +24,13 @@ public class GlobalExceptionHandler {
         .body(Result.fail(e.getCode(), e.getMessage(), e.getDetails()));
   }
 
+  /** 网关 404 没被业务层转成幂等结果时，对外仍按网关调用失败返回，不要漏成 500。 */
+  @ExceptionHandler(com.tako.server.service.GatewayNotFoundException.class)
+  public ResponseEntity<Result<Void>> handleGatewayNotFound(
+      com.tako.server.service.GatewayNotFoundException e) {
+    return ResponseEntity.status(502).body(Result.fail(ErrorCodes.GATEWAY_FAILED, "模型网关调用失败"));
+  }
+
   @ExceptionHandler(NotLoginException.class)
   public ResponseEntity<Result<Void>> handleNotLogin(NotLoginException e) {
     return ResponseEntity.status(401)

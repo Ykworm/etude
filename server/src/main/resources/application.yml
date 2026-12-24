@@ -49,3 +49,10 @@ tako:
   internal:
     # 在线文档服务 ↔ 网站 的服务间凭据（只存在服务端；仅开发用）
     service-credential: tako-internal-dev-7f3a9c2e
+  # 模型网关（Bifrost）管理接口：凭据只存在服务端，不下发客户端、不写日志
+  gateway:
+    base-url: ${TAKO_GATEWAY_URL:http://127.0.0.1:8080}
+    api-key: ${TAKO_GATEWAY_API_KEY:}
+    setup-token: ${TAKO_GATEWAY_SETUP_TOKEN:}
+    connect-timeout-ms: 2000
+    read-timeout-ms: 5000

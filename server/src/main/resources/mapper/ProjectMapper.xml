@@ -28,4 +28,22 @@
     where p.id = #{projectId}
       and p.tenant_id = #{tenantId}
   </select>
+
+  <select id="listForMemberInTenant" resultType="com.tako.server.entity.MemberProjectRow">
+    select p.id, p.name, coalesce(p.dept_id, '') as dept_id, coalesce(d.name, '') as dept_name,
+           pm.project_role as role
+    from project p
+    join project_member pm on pm.project_id = p.id and pm.member_id = #{memberId}
+    left join department d on d.id = p.dept_id
+    where p.tenant_id = #{tenantId}
+      and p.status = '进行中'
+    order by p.created_at desc, p.id asc
+  </select>
+
+  <select id="countByDept" resultType="long">
+    select count(*)
+    from project
+    where tenant_id = #{tenantId}
+      and dept_id = #{deptId}
+  </select>
 </mapper>

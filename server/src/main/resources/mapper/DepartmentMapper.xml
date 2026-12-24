@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tako.server.mapper.DepartmentMapper">
+
+  <sql id="departmentRowSelect">
+    select d.id, d.tenant_id, d.name, d.lead_member_id,
+           m.name as lead_name, m.role as lead_role,
+           (select count(*) from member mm
+             where mm.dept_id = d.id and mm.tenant_id = d.tenant_id) as member_count,
+           d.version, d.gateway_team_id, d.created_at
+    from department d
+    left join member m on m.id = d.lead_member_id
+  </sql>
+
+  <select id="listRows" resultType="com.tako.server.entity.DepartmentRow">
+    <include refid="departmentRowSelect"/>
+    where d.tenant_id = #{tenantId}
+    order by d.created_at asc, d.id asc
+  </select>
+
+  <select id="selectRow" resultType="com.tako.server.entity.DepartmentRow">
+    <include refid="departmentRowSelect"/>
+    where d.id = #{departmentId}
+      and d.tenant_id = #{tenantId}
+  </select>
+
+  <select id="selectRowByGatewayTeamId" resultType="com.tako.server.entity.DepartmentRow">
+    <include refid="departmentRowSelect"/>
+    where d.tenant_id = #{tenantId}
+      and d.gateway_team_id = #{gatewayTeamId}
+    limit 1
+  </select>
+
+  <select id="countByName" resultType="long">
+    select count(*)
+    from department
+    where tenant_id = #{tenantId}
+      and name = #{name}
+    <if test="excludeId != null and excludeId != ''">
+      and id != #{excludeId}
+    </if>
+  </select>
+</mapper>

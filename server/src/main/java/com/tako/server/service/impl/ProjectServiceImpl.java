@@ -46,7 +46,7 @@ public class ProjectServiceImpl implements ProjectService {
         member.getEmail(),
         member.getRole(),
         member.getTenantId(),
-        null,
+        member.getDeptId(),
         member.getSource());
   }
 

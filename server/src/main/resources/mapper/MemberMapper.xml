@@ -3,11 +3,115 @@
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.tako.server.mapper.MemberMapper">
 
+  <sql id="memberRowSelect">
+    select m.id, m.tenant_id, m.name, m.account, m.email, m.phone, m.dept_id,
+           d.name as dept_name, m.role, m.status, m.source, m.version,
+           m.last_login_at, m.appointed_at, m.created_at,
+           vk.name as vk_name, vk.status as vk_status, vk.gateway_id as vk_gateway_id,
+           vk.created_at as vk_created_at, vk.expires_at as vk_expires_at,
+           vk.rotated_at as vk_rotated_at
+    from member m
+    left join department d on d.id = m.dept_id
+    left join virtual_key vk on vk.member_id = m.id
+  </sql>
+
+  <sql id="listWhere">
+    where m.tenant_id = #{tenantId}
+    <if test="q != null and q != ''">
+      and (m.name ilike concat('%', #{q}, '%') or m.account ilike concat('%', #{q}, '%'))
+    </if>
+    <if test="deptId != null and deptId != ''">
+      and m.dept_id = #{deptId}
+    </if>
+    <if test="status != null and status != ''">
+      and m.status = #{status}
+    </if>
+    <if test="role != null and role != ''">
+      and m.role = #{role}
+    </if>
+  </sql>
+
   <select id="selectByAccountOrEmail" resultType="com.tako.server.entity.MemberDO">
-    select id, tenant_id, name, account, email, password_hash, role, status, source, created_at
+    select id, tenant_id, name, account, email, phone, dept_id, password_hash, role, status, source,
+           version, last_login_at, appointed_at, created_at
     from member
     where lower(account) = lower(#{account})
        or lower(email) = lower(#{account})
     limit 1
+  </select>
+
+  <select id="selectByAccount" resultType="com.tako.server.entity.MemberDO">
+    select id, tenant_id, name, account, email, phone, dept_id, password_hash, role, status, source,
+           version, last_login_at, appointed_at, created_at
+    from member
+    where lower(account) = lower(#{account})
+    limit 1
+  </select>
+
+  <select id="selectRow" resultType="com.tako.server.entity.MemberRow">
+    <include refid="memberRowSelect"/>
+    where m.id = #{memberId}
+      and m.tenant_id = #{tenantId}
+  </select>
+
+  <select id="listRows" resultType="com.tako.server.entity.MemberRow">
+    <include refid="memberRowSelect"/>
+    <include refid="listWhere"/>
+    order by
+    <choose>
+      <when test="sort == 'name'">m.name</when>
+      <when test="sort == 'account'">m.account</when>
+      <when test="sort == 'lastLoginAt'">m.last_login_at</when>
+      <otherwise>m.created_at</otherwise>
+    </choose>
+    <choose>
+      <when test="order == 'asc'">asc</when>
+      <otherwise>desc</otherwise>
+    </choose>
+    , m.id asc
+    limit #{limit} offset #{offset}
+  </select>
+
+  <select id="countRows" resultType="long">
+    select count(*)
+    from member m
+    <include refid="listWhere"/>
+  </select>
+
+  <select id="selectOwnerRow" resultType="com.tako.server.entity.MemberRow">
+    <include refid="memberRowSelect"/>
+    where m.tenant_id = #{tenantId}
+      and m.role = 'owner'
+    order by m.created_at asc
+    limit 1
+  </select>
+
+  <select id="listDeputyRows" resultType="com.tako.server.entity.MemberRow">
+    <include refid="memberRowSelect"/>
+    where m.tenant_id = #{tenantId}
+      and m.role = 'deputy'
+    order by m.appointed_at asc nulls last, m.id asc
+    limit #{limit} offset #{offset}
+  </select>
+
+  <select id="countDeputies" resultType="long">
+    select count(*)
+    from member
+    where tenant_id = #{tenantId}
+      and role = 'deputy'
+  </select>
+
+  <select id="countMembers" resultType="long">
+    select count(*)
+    from member
+    where tenant_id = #{tenantId}
+  </select>
+
+  <select id="countByRoleStatus" resultType="long">
+    select count(*)
+    from member
+    where tenant_id = #{tenantId}
+      and role = #{role}
+      and status = #{status}
   </select>
 </mapper>

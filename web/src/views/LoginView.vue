@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, ApiError, saveSession, type LoginResponse } from '../api'
+import { homePath } from '../access'
 
 const router = useRouter()
 // 演示环境：默认预填林知远（负责人，可编辑）；点下面其他演示账号可一键切换
@@ -14,7 +15,8 @@ const demoAccounts = [
   { account: 'lin.zhiyuan', name: '林知远', note: '官网改版 · 负责人（可编辑）' },
   { account: 'su.wanqing', name: '苏婉青', note: '官网改版 · 成员（可编辑）' },
   { account: 'han.sicheng', name: '韩思成', note: '官网改版 · 只读' },
-  { account: 'chen.li', name: '陈立', note: '企业主管理员（可看本企业文档）' },
+  { account: 'chen.li', name: '陈立', note: '企业主管理员 · 可进企业控制台' },
+  { account: 'shen.jing', name: '沈静', note: '企业副管理员 · 可进企业控制台' },
 ]
 
 function fill(acc: string) {
@@ -36,7 +38,8 @@ async function submit() {
       body: JSON.stringify({ account: account.value.trim(), password: password.value }),
     })
     saveSession(res)
-    router.push('/projects')
+    // 主管理员 / 副管理员进入企业控制台，普通成员进入我的项目
+    router.push(homePath())
   } catch (e) {
     error.value = e instanceof ApiError ? e.message : '登录失败，请稍后重试'
   } finally {

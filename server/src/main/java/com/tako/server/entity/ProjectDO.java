@@ -13,6 +13,7 @@ public class ProjectDO {
   private String id;
 
   private String tenantId;
+  private String deptId;
   private String name;
   private String description;
   private String status;
@@ -32,6 +33,14 @@ public class ProjectDO {
 
   public void setTenantId(String tenantId) {
     this.tenantId = tenantId;
+  }
+
+  public String getDeptId() {
+    return deptId;
+  }
+
+  public void setDeptId(String deptId) {
+    this.deptId = deptId;
   }
 
   public String getName() {

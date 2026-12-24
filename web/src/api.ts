@@ -150,6 +150,10 @@ function redirectIfUnauthorized(path: string, status: number): void {
 }
 
 async function parseResult<T>(path: string, res: Response): Promise<T> {
+  // 204 No Content（例如删除部门、撤销管理员）：没有响应体，直接当成功处理
+  if (res.status === 204) {
+    return undefined as T
+  }
   let body: ApiResult<T> | null = null
   try {
     body = (await res.json()) as ApiResult<T>
@@ -197,6 +201,20 @@ export async function uploadDocumentImage(
     body: form,
   })
   return parseResult<ImageUploadResult>(path, res)
+}
+
+/** 提交 multipart/form-data（例如批量导入成员）。api() 会强制 JSON Content-Type，FormData 不能那样发。 */
+export async function uploadForm<T>(
+  path: string,
+  form: FormData,
+  extraHeaders: Record<string, string> = {},
+): Promise<T> {
+  const headers = new Headers(extraHeaders)
+  if (session.token) {
+    headers.set('Authorization', `Bearer ${session.token}`)
+  }
+  const res = await fetch(path, { method: 'POST', headers, body: form })
+  return parseResult<T>(path, res)
 }
 
 const fileSrcCache = new Map<string, Promise<string>>()

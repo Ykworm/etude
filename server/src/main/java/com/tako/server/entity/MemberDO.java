@@ -16,10 +16,15 @@ public class MemberDO {
   private String name;
   private String account;
   private String email;
+  private String phone;
+  private String deptId;
   private String passwordHash;
   private String role;
   private String status;
   private String source;
+  private Integer version;
+  private OffsetDateTime lastLoginAt;
+  private OffsetDateTime appointedAt;
   private OffsetDateTime createdAt;
 
   public String getId() {
@@ -62,6 +67,22 @@ public class MemberDO {
     this.email = email;
   }
 
+  public String getPhone() {
+    return phone;
+  }
+
+  public void setPhone(String phone) {
+    this.phone = phone;
+  }
+
+  public String getDeptId() {
+    return deptId;
+  }
+
+  public void setDeptId(String deptId) {
+    this.deptId = deptId;
+  }
+
   public String getPasswordHash() {
     return passwordHash;
   }
@@ -92,6 +113,30 @@ public class MemberDO {
 
   public void setSource(String source) {
     this.source = source;
+  }
+
+  public Integer getVersion() {
+    return version;
+  }
+
+  public void setVersion(Integer version) {
+    this.version = version;
+  }
+
+  public OffsetDateTime getLastLoginAt() {
+    return lastLoginAt;
+  }
+
+  public void setLastLoginAt(OffsetDateTime lastLoginAt) {
+    this.lastLoginAt = lastLoginAt;
+  }
+
+  public OffsetDateTime getAppointedAt() {
+    return appointedAt;
+  }
+
+  public void setAppointedAt(OffsetDateTime appointedAt) {
+    this.appointedAt = appointedAt;
   }
 
   public OffsetDateTime getCreatedAt() {

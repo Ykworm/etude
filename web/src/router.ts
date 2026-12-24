@@ -3,16 +3,65 @@ import LoginView from './views/LoginView.vue'
 import ProjectsView from './views/ProjectsView.vue'
 import ProjectDocsView from './views/ProjectDocsView.vue'
 import DocView from './views/DocView.vue'
+import MembersView from './views/MembersView.vue'
+import MemberDetailView from './views/MemberDetailView.vue'
+import DepartmentsView from './views/DepartmentsView.vue'
+import AdminsView from './views/AdminsView.vue'
+import LoginSyncView from './views/LoginSyncView.vue'
+import SettingsView from './views/SettingsView.vue'
+import ForbiddenView from './views/ForbiddenView.vue'
 import { session } from './api'
+import { canUseConsole, homePath } from './access'
 
 const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/login', name: 'login', component: LoginView },
-    { path: '/', redirect: '/projects' },
+    { path: '/', redirect: () => homePath() },
+    { path: '/forbidden', name: 'forbidden', component: ForbiddenView },
     { path: '/projects', name: 'projects', component: ProjectsView },
     { path: '/projects/:projectId', name: 'project-docs', component: ProjectDocsView },
     { path: '/doc/:documentId', name: 'doc', component: DocView },
+    {
+      path: '/console',
+      redirect: () => '/console/members',
+    },
+    {
+      path: '/console/members',
+      name: 'console-members',
+      component: MembersView,
+      meta: { console: true },
+    },
+    {
+      path: '/console/members/:memberId',
+      name: 'console-member-detail',
+      component: MemberDetailView,
+      meta: { console: true },
+    },
+    {
+      path: '/console/departments',
+      name: 'console-departments',
+      component: DepartmentsView,
+      meta: { console: true },
+    },
+    {
+      path: '/console/admins',
+      name: 'console-admins',
+      component: AdminsView,
+      meta: { console: true },
+    },
+    {
+      path: '/console/login-sync',
+      name: 'console-login-sync',
+      component: LoginSyncView,
+      meta: { console: true },
+    },
+    {
+      path: '/console/settings',
+      name: 'console-settings',
+      component: SettingsView,
+      meta: { console: true },
+    },
   ],
 })
 
@@ -21,7 +70,10 @@ router.beforeEach((to) => {
     return { path: '/login' }
   }
   if (to.path === '/login' && session.token) {
-    return { path: '/projects' }
+    return { path: homePath() }
+  }
+  if (to.meta.console && !canUseConsole()) {
+    return { name: 'forbidden' }
   }
   return true
 })
