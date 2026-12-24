@@ -15,6 +15,7 @@ import com.tako.server.entity.VirtualKeyDO;
 import com.tako.server.mapper.DepartmentMapper;
 import com.tako.server.mapper.MemberMapper;
 import com.tako.server.mapper.VirtualKeyMapper;
+import com.tako.server.service.ClientAuthService;
 import com.tako.server.service.GatewayService;
 import com.tako.server.vo.MemberUsageVO;
 import com.tako.server.vo.MemberVO;
@@ -36,16 +37,19 @@ public class MemberSupport {
   private final DepartmentMapper departmentMapper;
   private final VirtualKeyMapper virtualKeyMapper;
   private final GatewayService gatewayService;
+  private final ClientAuthService clientAuthService;
 
   public MemberSupport(
       MemberMapper memberMapper,
       DepartmentMapper departmentMapper,
       VirtualKeyMapper virtualKeyMapper,
-      GatewayService gatewayService) {
+      GatewayService gatewayService,
+      ClientAuthService clientAuthService) {
     this.memberMapper = memberMapper;
     this.departmentMapper = departmentMapper;
     this.virtualKeyMapper = virtualKeyMapper;
     this.gatewayService = gatewayService;
+    this.clientAuthService = clientAuthService;
   }
 
   /** 校验成员存在且属于当前企业。 */
@@ -124,12 +128,26 @@ public class MemberSupport {
         + memberId.replace("-", "");
   }
 
-  /** 踢出成员登录态（异常只记录告警，不阻断停用流程）。 */
+  /** 踢出成员网页登录态与客户端会话（异常只记录告警，不阻断停用流程）。 */
   public void revokeTokens(String memberId) {
     try {
       StpUtil.logout(memberId);
     } catch (RuntimeException e) {
       log.warn("revoke login tokens failed: member={}", memberId);
+    }
+    try {
+      clientAuthService.revokeMemberSessions(memberId);
+    } catch (RuntimeException e) {
+      log.warn("revoke client sessions failed: member={}", memberId);
+    }
+  }
+
+  /** 虚拟 Key 轮换或重建后，客户端下次 bootstrap 再取明文。 */
+  public void markVirtualKeyPlaintextPending(String memberId) {
+    try {
+      clientAuthService.markVirtualKeyPlaintextPending(memberId);
+    } catch (RuntimeException e) {
+      log.warn("mark virtual key plaintext pending failed: member={}", memberId);
     }
   }
 

@@ -2,16 +2,26 @@ package com.tako.server.service.impl;
 
 import com.tako.server.common.BizConstants;
 import com.tako.server.common.BusinessException;
+import com.tako.server.common.DateTimes;
 import com.tako.server.common.ErrorCodes;
 import com.tako.server.dto.ClientAuthorizeRequest;
 import com.tako.server.dto.ClientLogoutRequest;
 import com.tako.server.dto.ClientRefreshRequest;
 import com.tako.server.dto.ClientTokenRequest;
+import com.tako.server.entity.ClientAccessTokenDO;
+import com.tako.server.entity.ClientAuthCodeDO;
+import com.tako.server.entity.ClientDeviceDO;
+import com.tako.server.entity.ClientRefreshTokenDO;
 import com.tako.server.entity.MemberDO;
 import com.tako.server.entity.TenantDO;
+import com.tako.server.mapper.ClientAccessTokenMapper;
+import com.tako.server.mapper.ClientAuthCodeMapper;
+import com.tako.server.mapper.ClientDeviceMapper;
+import com.tako.server.mapper.ClientRefreshTokenMapper;
 import com.tako.server.mapper.MemberMapper;
 import com.tako.server.mapper.TenantMapper;
 import com.tako.server.service.ClientAuthService;
+import com.tako.server.service.ClientSession;
 import com.tako.server.service.MemberService;
 import com.tako.server.vo.ClientAuthorizeVO;
 import com.tako.server.vo.ClientTokenVO;
@@ -23,36 +33,51 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.OffsetDateTime;
 import java.util.Base64;
+import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+/** 客户端登录：授权码、访问令牌与刷新令牌落库，只存 SHA-256 哈希。 */
 @Service
 public class ClientAuthServiceImpl implements ClientAuthService {
 
-  private static final int PRUNE_THRESHOLD = 256;
   private static final Pattern PKCE_S256_CHALLENGE = Pattern.compile("^[A-Za-z0-9_-]{43}$");
 
   private final MemberService memberService;
   private final MemberMapper memberMapper;
   private final TenantMapper tenantMapper;
-  private final Map<String, AuthorizationCode> codes = new ConcurrentHashMap<>();
-  private final Map<String, AccessSession> accessTokens = new ConcurrentHashMap<>();
-  private final Map<String, RefreshSession> refreshTokens = new ConcurrentHashMap<>();
+  private final ClientDeviceMapper clientDeviceMapper;
+  private final ClientAuthCodeMapper clientAuthCodeMapper;
+  private final ClientAccessTokenMapper clientAccessTokenMapper;
+  private final ClientRefreshTokenMapper clientRefreshTokenMapper;
 
   public ClientAuthServiceImpl(
-      MemberService memberService, MemberMapper memberMapper, TenantMapper tenantMapper) {
+      MemberService memberService,
+      MemberMapper memberMapper,
+      TenantMapper tenantMapper,
+      ClientDeviceMapper clientDeviceMapper,
+      ClientAuthCodeMapper clientAuthCodeMapper,
+      ClientAccessTokenMapper clientAccessTokenMapper,
+      ClientRefreshTokenMapper clientRefreshTokenMapper) {
     this.memberService = memberService;
     this.memberMapper = memberMapper;
     this.tenantMapper = tenantMapper;
+    this.clientDeviceMapper = clientDeviceMapper;
+    this.clientAuthCodeMapper = clientAuthCodeMapper;
+    this.clientAccessTokenMapper = clientAccessTokenMapper;
+    this.clientRefreshTokenMapper = clientRefreshTokenMapper;
   }
 
   /** 校验登录状态并签发绑定 deviceId、回环地址与 PKCE 的一次性授权码。 */
   @Override
+  @Transactional
   public ClientAuthorizeVO authorize(ClientAuthorizeRequest request) {
     MemberDO member = memberService.requireActive();
     String deviceId = request.getDeviceId().trim();
@@ -61,20 +86,18 @@ public class ClientAuthServiceImpl implements ClientAuthService {
         requirePkceChallenge(request.getCodeChallenge(), request.getCodeChallengeMethod());
     String state = request.getState() == null ? null : request.getState().trim();
 
-    long now = System.currentTimeMillis();
-    pruneIfNeeded(now);
+    pruneExpired();
     String code =
         BizConstants.CLIENT_AUTH_CODE_PREFIX + UUID.randomUUID().toString().replace("-", "");
-    long expiresAt = now + BizConstants.CLIENT_AUTH_CODE_TTL_SECONDS * 1000L;
-    codes.put(
-        code,
-        new AuthorizationCode(
-            member.getId(),
-            member.getTenantId(),
-            deviceId,
-            redirectUri,
-            codeChallenge,
-            expiresAt));
+    ClientAuthCodeDO row = new ClientAuthCodeDO();
+    row.setCodeHash(hashSecret(code));
+    row.setMemberId(member.getId());
+    row.setTenantId(member.getTenantId());
+    row.setDeviceId(deviceId);
+    row.setRedirectUri(redirectUri);
+    row.setCodeChallenge(codeChallenge);
+    row.setExpiresAt(DateTimes.now().plusSeconds(BizConstants.CLIENT_AUTH_CODE_TTL_SECONDS));
+    clientAuthCodeMapper.insert(row);
 
     StringBuilder redirectUrl = new StringBuilder(redirectUri);
     redirectUrl.append(redirectUri.contains("?") ? "&" : "?").append("code=").append(code);
@@ -85,79 +108,209 @@ public class ClientAuthServiceImpl implements ClientAuthService {
         code, redirectUrl.toString(), BizConstants.CLIENT_AUTH_CODE_TTL_SECONDS);
   }
 
-  /** 授权码一次性消费：校验 deviceId 与 PKCE，通过后签发访问令牌与刷新令牌。 */
+  /** 授权码一次性消费：校验 deviceId 与 PKCE，通过后登记设备并签发访问令牌与刷新令牌。 */
   @Override
+  @Transactional
   public ClientTokenVO token(ClientTokenRequest request) {
     String code = request.getCode().trim();
     String deviceId = request.getDeviceId().trim();
     String codeVerifier = request.getCodeVerifier().trim();
+    String platform = normalizePlatform(request.getPlatform());
 
-    AuthorizationCode entry = codes.remove(code);
-    if (entry == null || entry.expiresAt <= System.currentTimeMillis()) {
+    String codeHash = hashSecret(code);
+    ClientAuthCodeDO entry = clientAuthCodeMapper.selectById(codeHash);
+    int removed = clientAuthCodeMapper.deleteById(codeHash);
+    if (entry == null || removed == 0 || expired(entry.getExpiresAt())) {
       throw unauthorized("授权码无效或已过期");
     }
-    if (!entry.deviceId.equals(deviceId)) {
+    if (!entry.getDeviceId().equals(deviceId)) {
       throw unauthorized("授权码与设备不匹配");
     }
-    if (entry.codeChallenge != null && !pkceMatches(codeVerifier, entry.codeChallenge)) {
+    if (entry.getCodeChallenge() != null && !pkceMatches(codeVerifier, entry.getCodeChallenge())) {
       throw unauthorized("PKCE 校验失败");
     }
-    MemberDO member = requireActiveMember(entry.memberId, entry.tenantId);
+    MemberDO member = requireActiveMember(entry.getMemberId(), entry.getTenantId());
+    registerDevice(member, deviceId, platform);
     return issueTokens(member, deviceId);
   }
 
   /** 旧 refreshToken 原子消费并轮换为新令牌对；旧访问令牌同步作废。 */
   @Override
+  @Transactional
   public ClientTokenVO refresh(ClientRefreshRequest request) {
     String refreshToken = request.getRefreshToken().trim();
     String deviceId = request.getDeviceId().trim();
 
-    RefreshSession old = refreshTokens.remove(refreshToken);
-    if (old == null || old.expiresAt <= System.currentTimeMillis()) {
+    String refreshHash = hashSecret(refreshToken);
+    ClientRefreshTokenDO old = clientRefreshTokenMapper.selectById(refreshHash);
+    int removed = clientRefreshTokenMapper.deleteById(refreshHash);
+    if (old == null || removed == 0 || expired(old.getExpiresAt())) {
       throw unauthorized("刷新令牌无效或已过期");
     }
-    if (!old.deviceId.equals(deviceId)) {
+    if (!old.getDeviceId().equals(deviceId)) {
       throw unauthorized("刷新令牌与设备不匹配");
     }
-    MemberDO member = requireActiveMember(old.memberId, old.tenantId);
-    accessTokens.remove(old.accessToken);
+    MemberDO member = requireActiveMember(old.getMemberId(), old.getTenantId());
+    requireActiveDevice(deviceId, member.getId());
+    clientAccessTokenMapper.deleteById(old.getAccessTokenHash());
+    touchDevice(deviceId);
     return issueTokens(member, deviceId);
   }
 
   /** 吊销该设备的刷新令牌与对应访问令牌；幂等，找不到也按成功返回。 */
   @Override
+  @Transactional
   public LogoutVO logout(ClientLogoutRequest request) {
     String refreshToken = request.getRefreshToken().trim();
     String deviceId = request.getDeviceId().trim();
-    RefreshSession session = refreshTokens.get(refreshToken);
-    if (session != null && session.deviceId.equals(deviceId)) {
-      refreshTokens.remove(refreshToken, session);
-      accessTokens.remove(session.accessToken);
+    String refreshHash = hashSecret(refreshToken);
+    ClientRefreshTokenDO session = clientRefreshTokenMapper.selectById(refreshHash);
+    if (session != null && session.getDeviceId().equals(deviceId)) {
+      clientRefreshTokenMapper.deleteById(refreshHash);
+      clientAccessTokenMapper.deleteById(session.getAccessTokenHash());
     }
     return new LogoutVO(true);
   }
 
+  /** 校验访问令牌与设备标识，过期与无效分开返回，便于客户端决定是否刷新。 */
+  @Override
+  public ClientSession requireAccess(String authorization, String deviceId) {
+    String token = bearerToken(authorization);
+    String device = deviceId == null ? "" : deviceId.trim();
+    if (token.isEmpty() || device.isEmpty()) {
+      throw unauthorized("未登录或令牌失效");
+    }
+    ClientAccessTokenDO session = clientAccessTokenMapper.selectById(hashSecret(token));
+    if (session == null) {
+      throw unauthorized("未登录或令牌失效");
+    }
+    if (expired(session.getExpiresAt())) {
+      clientAccessTokenMapper.deleteById(session.getTokenHash());
+      throw new BusinessException(ErrorCodes.TOKEN_EXPIRED, 401, "令牌过期");
+    }
+    if (!session.getDeviceId().equals(device)) {
+      throw unauthorized("未登录或令牌失效");
+    }
+    requireActiveMember(session.getMemberId(), session.getTenantId());
+    requireActiveDevice(device, session.getMemberId());
+    touchDevice(device);
+    return new ClientSession(session.getMemberId(), session.getTenantId(), session.getDeviceId());
+  }
+
+  /** 成员停用时清掉该成员的客户端令牌，并停用其设备登记。 */
+  @Override
+  @Transactional
+  public void revokeMemberSessions(String memberId) {
+    if (memberId == null || memberId.isBlank()) {
+      return;
+    }
+    clientRefreshTokenMapper.deleteByMemberId(memberId);
+    clientAccessTokenMapper.deleteByMemberId(memberId);
+    clientDeviceMapper.disableByMemberId(memberId, BizConstants.CLIENT_DEVICE_STATUS_DISABLED);
+  }
+
+  /** 虚拟 Key 轮换或重建后，下次 bootstrap 再给该成员的设备下发明文。 */
+  @Override
+  public void markVirtualKeyPlaintextPending(String memberId) {
+    if (memberId == null || memberId.isBlank()) {
+      return;
+    }
+    clientDeviceMapper.markPlaintextPendingByMemberId(memberId);
+  }
+
+  /** 登录后首次拉取或轮换后的下一次拉取返回明文，其余时候不再下发。 */
+  @Override
+  @Transactional
+  public boolean takeVirtualKeyPlaintext(String deviceId, OffsetDateTime rotatedAt) {
+    if (deviceId == null || deviceId.isBlank()) {
+      return false;
+    }
+    ClientDeviceDO device = clientDeviceMapper.selectById(deviceId.trim());
+    if (device == null) {
+      return false;
+    }
+    boolean pending = Boolean.TRUE.equals(device.getVkPlaintextPending());
+    boolean rotated = !Objects.equals(device.getVkDeliveredRotatedAt(), rotatedAt);
+    if (!pending && !rotated) {
+      return false;
+    }
+    device.setVkPlaintextPending(false);
+    device.setVkDeliveredRotatedAt(rotatedAt);
+    clientDeviceMapper.updateById(device);
+    return true;
+  }
+
+  private void registerDevice(MemberDO member, String deviceId, String platform) {
+    OffsetDateTime now = DateTimes.now();
+    clientRefreshTokenMapper.deleteByDeviceId(deviceId);
+    clientAccessTokenMapper.deleteByDeviceId(deviceId);
+    ClientDeviceDO existing = clientDeviceMapper.selectById(deviceId);
+    if (existing == null) {
+      ClientDeviceDO created = new ClientDeviceDO();
+      created.setDeviceId(deviceId);
+      created.setMemberId(member.getId());
+      created.setTenantId(member.getTenantId());
+      created.setPlatform(platform);
+      created.setStatus(BizConstants.CLIENT_DEVICE_STATUS_ACTIVE);
+      created.setVkPlaintextPending(true);
+      created.setCreatedAt(now);
+      created.setLastSeenAt(now);
+      clientDeviceMapper.insert(created);
+      return;
+    }
+    existing.setMemberId(member.getId());
+    existing.setTenantId(member.getTenantId());
+    if (!platform.isEmpty()) {
+      existing.setPlatform(platform);
+    }
+    existing.setStatus(BizConstants.CLIENT_DEVICE_STATUS_ACTIVE);
+    existing.setVkPlaintextPending(true);
+    existing.setLastSeenAt(now);
+    clientDeviceMapper.updateById(existing);
+  }
+
+  private void requireActiveDevice(String deviceId, String memberId) {
+    ClientDeviceDO device = clientDeviceMapper.selectById(deviceId);
+    if (device == null
+        || !memberId.equals(device.getMemberId())
+        || !BizConstants.CLIENT_DEVICE_STATUS_ACTIVE.equals(device.getStatus())) {
+      throw unauthorized("未登录或令牌失效");
+    }
+  }
+
+  private void touchDevice(String deviceId) {
+    ClientDeviceDO device = clientDeviceMapper.selectById(deviceId);
+    if (device == null) {
+      return;
+    }
+    device.setLastSeenAt(DateTimes.now());
+    clientDeviceMapper.updateById(device);
+  }
+
   private ClientTokenVO issueTokens(MemberDO member, String deviceId) {
-    long now = System.currentTimeMillis();
+    OffsetDateTime now = DateTimes.now();
     String accessToken =
         BizConstants.CLIENT_ACCESS_TOKEN_PREFIX + UUID.randomUUID().toString().replace("-", "");
     String refreshToken =
         BizConstants.CLIENT_REFRESH_TOKEN_PREFIX + UUID.randomUUID().toString().replace("-", "");
-    accessTokens.put(
-        accessToken,
-        new AccessSession(
-            member.getId(),
-            member.getTenantId(),
-            deviceId,
-            now + BizConstants.CLIENT_ACCESS_TOKEN_TTL_SECONDS * 1000L));
-    refreshTokens.put(
-        refreshToken,
-        new RefreshSession(
-            member.getId(),
-            member.getTenantId(),
-            deviceId,
-            accessToken,
-            now + BizConstants.CLIENT_REFRESH_TOKEN_TTL_SECONDS * 1000L));
+    String accessHash = hashSecret(accessToken);
+    ClientAccessTokenDO access = new ClientAccessTokenDO();
+    access.setTokenHash(accessHash);
+    access.setMemberId(member.getId());
+    access.setTenantId(member.getTenantId());
+    access.setDeviceId(deviceId);
+    access.setExpiresAt(now.plusSeconds(BizConstants.CLIENT_ACCESS_TOKEN_TTL_SECONDS));
+    clientAccessTokenMapper.insert(access);
+
+    ClientRefreshTokenDO refresh = new ClientRefreshTokenDO();
+    refresh.setTokenHash(hashSecret(refreshToken));
+    refresh.setMemberId(member.getId());
+    refresh.setTenantId(member.getTenantId());
+    refresh.setDeviceId(deviceId);
+    refresh.setAccessTokenHash(accessHash);
+    refresh.setExpiresAt(now.plusSeconds(BizConstants.CLIENT_REFRESH_TOKEN_TTL_SECONDS));
+    clientRefreshTokenMapper.insert(refresh);
+
     UserVO user =
         new UserVO(
             member.getId(),
@@ -243,6 +396,50 @@ public class ClientAuthServiceImpl implements ClientAuthService {
     }
   }
 
+  private static String bearerToken(String authorization) {
+    if (authorization == null) {
+      return "";
+    }
+    String value = authorization.trim();
+    if (value.length() <= BizConstants.CLIENT_BEARER_PREFIX.length()
+        || !value.regionMatches(
+            true, 0, BizConstants.CLIENT_BEARER_PREFIX, 0, BizConstants.CLIENT_BEARER_PREFIX.length())) {
+      return "";
+    }
+    return value.substring(BizConstants.CLIENT_BEARER_PREFIX.length()).trim();
+  }
+
+  private static String hashSecret(String raw) {
+    try {
+      byte[] digest = MessageDigest.getInstance("SHA-256").digest(raw.getBytes(StandardCharsets.UTF_8));
+      return HexFormat.of().formatHex(digest);
+    } catch (NoSuchAlgorithmException e) {
+      throw new IllegalStateException("SHA-256 不可用", e);
+    }
+  }
+
+  private static boolean expired(OffsetDateTime expiresAt) {
+    return expiresAt == null || !expiresAt.isAfter(DateTimes.now());
+  }
+
+  private static String normalizePlatform(String raw) {
+    if (raw == null) {
+      return "";
+    }
+    String value = raw.trim().toLowerCase(Locale.ROOT);
+    if (value.length() > BizConstants.CLIENT_PLATFORM_MAX_LENGTH) {
+      return value.substring(0, BizConstants.CLIENT_PLATFORM_MAX_LENGTH);
+    }
+    return value;
+  }
+
+  private void pruneExpired() {
+    OffsetDateTime now = DateTimes.now();
+    clientAuthCodeMapper.deleteExpired(now);
+    clientAccessTokenMapper.deleteExpired(now);
+    clientRefreshTokenMapper.deleteExpired(now);
+  }
+
   private BusinessException invalidRequest(String message, String field) {
     return new BusinessException(ErrorCodes.BAD_REQUEST, 400, message, Map.of("field", field));
   }
@@ -250,33 +447,4 @@ public class ClientAuthServiceImpl implements ClientAuthService {
   private BusinessException unauthorized(String message) {
     return new BusinessException(ErrorCodes.UNAUTHORIZED, 401, message);
   }
-
-  private void pruneIfNeeded(long now) {
-    if (codes.size() >= PRUNE_THRESHOLD) {
-      codes.entrySet().removeIf(entry -> entry.getValue().expiresAt <= now);
-    }
-    if (accessTokens.size() >= PRUNE_THRESHOLD) {
-      accessTokens.entrySet().removeIf(entry -> entry.getValue().expiresAt <= now);
-    }
-    if (refreshTokens.size() >= PRUNE_THRESHOLD) {
-      refreshTokens.entrySet().removeIf(entry -> entry.getValue().expiresAt <= now);
-    }
-  }
-
-  private record AuthorizationCode(
-      String memberId,
-      String tenantId,
-      String deviceId,
-      String redirectUri,
-      String codeChallenge,
-      long expiresAt) {}
-
-  private record AccessSession(String memberId, String tenantId, String deviceId, long expiresAt) {}
-
-  private record RefreshSession(
-      String memberId,
-      String tenantId,
-      String deviceId,
-      String accessToken,
-      long expiresAt) {}
 }

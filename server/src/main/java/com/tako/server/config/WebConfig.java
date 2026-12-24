@@ -26,6 +26,8 @@ public class WebConfig implements WebMvcConfigurer {
             "/api/client/auth/token",
             "/api/client/auth/refresh",
             "/api/client/auth/logout",
+            "/api/client/bootstrap",
+            "/api/client/projects",
             "/api/internal/**",
             "/api/health",
             "/api/files/**");

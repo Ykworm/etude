@@ -1,6 +1,7 @@
 package com.tako.server.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.tako.server.entity.ClientProjectRow;
 import com.tako.server.entity.MemberProjectRow;
 import com.tako.server.entity.ProjectDO;
 import com.tako.server.entity.ProjectMemberRow;
@@ -27,4 +28,13 @@ public interface ProjectMapper extends BaseMapper<ProjectDO> {
 
   /** 统计挂靠在指定部门下的项目数量。 */
   long countByDept(@Param("tenantId") String tenantId, @Param("deptId") String deptId);
+
+  /**
+   * 查询成员参加的线上项目，带部门与文档数。{@code q} 按项目名称模糊匹配，{@code status} 精确匹配；空则不过滤。
+   */
+  List<ClientProjectRow> listClientProjects(
+      @Param("memberId") String memberId,
+      @Param("tenantId") String tenantId,
+      @Param("q") String q,
+      @Param("status") String status);
 }

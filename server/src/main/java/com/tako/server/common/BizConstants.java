@@ -138,4 +138,19 @@ public final class BizConstants {
   public static final int CLIENT_PKCE_VALUE_MAX_LENGTH = 128;
   public static final int CLIENT_STATE_MAX_LENGTH = 128;
   public static final String CLIENT_TOKEN_TYPE = "Bearer";
+  public static final String CLIENT_HEADER_DEVICE_ID = "X-Device-Id";
+  public static final String CLIENT_BEARER_PREFIX = "Bearer ";
+  public static final String CLIENT_PROJECT_SOURCE_ONLINE = "online";
+  public static final String CLIENT_POLICY_RULES =
+      "本机任务遇到需确认的操作：挂起任务，在客户端弹出确认，超时按拒绝处理。";
+  public static final String CLIENT_POLICY_CONFIRM_DELETE_FILE = "删除文件";
+  public static final String CLIENT_POLICY_CONFIRM_DELETE_FILE_DETAIL = "删除员工授权目录内的文件";
+  public static final String CLIENT_POLICY_DENY_CREDENTIALS = "读取凭据目录";
+  public static final String CLIENT_POLICY_DENY_CREDENTIALS_DETAIL = "读取系统钥匙串、.ssh 等凭据位置";
+  public static final String CLIENT_DEVICE_STATUS_ACTIVE = "正常";
+  public static final String CLIENT_DEVICE_STATUS_DISABLED = "已停用";
+  public static final String CLIENT_PLATFORM_MACOS = "macos";
+  public static final String CLIENT_PLATFORM_WINDOWS = "windows";
+  public static final String CLIENT_PLATFORM_LINUX = "linux";
+  public static final int CLIENT_PLATFORM_MAX_LENGTH = 20;
 }

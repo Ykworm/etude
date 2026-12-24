@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -16,8 +17,10 @@ import com.tako.server.dto.ClientRefreshRequest;
 import com.tako.server.dto.ClientTokenRequest;
 import com.tako.server.entity.MemberDO;
 import com.tako.server.entity.TenantDO;
+import com.tako.server.mapper.ClientAuthCodeMapper;
 import com.tako.server.mapper.MemberMapper;
 import com.tako.server.mapper.TenantMapper;
+import com.tako.server.service.ClientSession;
 import com.tako.server.service.MemberService;
 import com.tako.server.vo.ClientAuthorizeVO;
 import com.tako.server.vo.ClientTokenVO;
@@ -35,13 +38,17 @@ class ClientAuthServiceImplTest {
   private static final String CODE_CHALLENGE = s256(CODE_VERIFIER);
 
   private MemberDO member;
+  private MemberService memberService;
+  private MemberMapper memberMapper;
+  private TenantMapper tenantMapper;
+  private ClientAuthMemoryMappers store;
   private ClientAuthServiceImpl service;
 
   @BeforeEach
   void setUp() {
-    MemberService memberService = mock(MemberService.class);
-    MemberMapper memberMapper = mock(MemberMapper.class);
-    TenantMapper tenantMapper = mock(TenantMapper.class);
+    memberService = mock(MemberService.class);
+    memberMapper = mock(MemberMapper.class);
+    tenantMapper = mock(TenantMapper.class);
     member = new MemberDO();
     member.setId("M-1004");
     member.setTenantId("E-1001");
@@ -56,7 +63,16 @@ class ClientAuthServiceImplTest {
     when(memberService.requireActive()).thenReturn(member);
     when(memberMapper.selectById("M-1004")).thenReturn(member);
     when(tenantMapper.selectById("E-1001")).thenReturn(tenant);
-    service = new ClientAuthServiceImpl(memberService, memberMapper, tenantMapper);
+    store = new ClientAuthMemoryMappers();
+    service =
+        new ClientAuthServiceImpl(
+            memberService,
+            memberMapper,
+            tenantMapper,
+            store.deviceMapper(),
+            store.authCodeMapper(),
+            store.accessTokenMapper(),
+            store.refreshTokenMapper());
   }
 
   @Test
@@ -125,6 +141,30 @@ class ClientAuthServiceImplTest {
   }
 
   @Test
+  void rejectsCodeWhenConcurrentRequestAlreadyConsumedIt() {
+    ClientAuthorizeVO code = service.authorize(pkceRequest());
+    ClientAuthCodeMapper raced = mock(ClientAuthCodeMapper.class);
+    when(raced.selectById(any())).thenAnswer(inv -> store.codes.get(inv.getArgument(0)));
+    when(raced.deleteById(any(java.io.Serializable.class))).thenReturn(0);
+    ClientAuthServiceImpl racedService =
+        new ClientAuthServiceImpl(
+            memberService,
+            memberMapper,
+            tenantMapper,
+            store.deviceMapper(),
+            raced,
+            store.accessTokenMapper(),
+            store.refreshTokenMapper());
+
+    BusinessException e =
+        assertThrows(
+            BusinessException.class,
+            () -> racedService.token(tokenRequest(code.code(), CODE_VERIFIER)));
+    assertEquals(ErrorCodes.UNAUTHORIZED, e.getCode());
+    assertEquals(401, e.getHttpStatus());
+  }
+
+  @Test
   void rejectsWrongCodeVerifierWithoutIssuingTokens() {
     ClientAuthorizeVO code = service.authorize(pkceRequest());
 
@@ -180,6 +220,70 @@ class ClientAuthServiceImplTest {
         assertThrows(
             BusinessException.class,
             () -> service.refresh(refreshRequest(tokens.refreshToken(), DEVICE_ID)));
+    assertEquals(ErrorCodes.UNAUTHORIZED, e.getCode());
+  }
+
+  @Test
+  void requireAccessAcceptsBearerAndDevice() {
+    ClientTokenVO tokens =
+        service.token(tokenRequest(service.authorize(pkceRequest()).code(), CODE_VERIFIER));
+
+    ClientSession session =
+        service.requireAccess("Bearer " + tokens.accessToken(), DEVICE_ID);
+
+    assertEquals("M-1004", session.memberId());
+    assertEquals("E-1001", session.tenantId());
+    assertEquals(DEVICE_ID, session.deviceId());
+  }
+
+  @Test
+  void requireAccessRejectsMissingOrMismatchedDevice() {
+    ClientTokenVO tokens =
+        service.token(tokenRequest(service.authorize(pkceRequest()).code(), CODE_VERIFIER));
+
+    BusinessException missing =
+        assertThrows(BusinessException.class, () -> service.requireAccess("Bearer " + tokens.accessToken(), " "));
+    assertEquals(ErrorCodes.UNAUTHORIZED, missing.getCode());
+
+    BusinessException otherDevice =
+        assertThrows(
+            BusinessException.class,
+            () -> service.requireAccess("Bearer " + tokens.accessToken(), "other-device"));
+    assertEquals(ErrorCodes.UNAUTHORIZED, otherDevice.getCode());
+  }
+
+  @Test
+  void requireAccessRejectsUnknownToken() {
+    BusinessException e =
+        assertThrows(
+            BusinessException.class, () -> service.requireAccess("Bearer at_missing", DEVICE_ID));
+    assertEquals(ErrorCodes.UNAUTHORIZED, e.getCode());
+    assertEquals(401, e.getHttpStatus());
+  }
+
+  @Test
+  void registersDeviceAndDeliversVirtualKeyPlaintextOnce() {
+    service.token(tokenRequest(service.authorize(pkceRequest()).code(), CODE_VERIFIER));
+
+    assertEquals("M-1004", store.devices.get(DEVICE_ID).getMemberId());
+    assertEquals(BizConstants.CLIENT_DEVICE_STATUS_ACTIVE, store.devices.get(DEVICE_ID).getStatus());
+    assertTrue(service.takeVirtualKeyPlaintext(DEVICE_ID, null));
+    assertEquals(false, service.takeVirtualKeyPlaintext(DEVICE_ID, null));
+  }
+
+  @Test
+  void revokeMemberSessionsDisablesDeviceAndRejectsAccess() {
+    ClientTokenVO tokens =
+        service.token(tokenRequest(service.authorize(pkceRequest()).code(), CODE_VERIFIER));
+
+    service.revokeMemberSessions("M-1004");
+
+    assertEquals(
+        BizConstants.CLIENT_DEVICE_STATUS_DISABLED, store.devices.get(DEVICE_ID).getStatus());
+    BusinessException e =
+        assertThrows(
+            BusinessException.class,
+            () -> service.requireAccess("Bearer " + tokens.accessToken(), DEVICE_ID));
     assertEquals(ErrorCodes.UNAUTHORIZED, e.getCode());
   }
 

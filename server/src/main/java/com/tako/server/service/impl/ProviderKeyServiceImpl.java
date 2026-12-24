@@ -30,6 +30,7 @@ import com.tako.server.service.TenantGuardService;
 import com.tako.server.service.impl.provider.ProviderModelHandler;
 import com.tako.server.service.impl.provider.ProviderSupport;
 import com.tako.server.vo.ModelListVO;
+import com.tako.server.vo.ModelVO;
 import com.tako.server.vo.PageVO;
 import com.tako.server.vo.ProviderKeyDeletedVO;
 import com.tako.server.vo.ProviderKeyListVO;
@@ -269,6 +270,12 @@ public class ProviderKeyServiceImpl implements ProviderKeyService {
   @Override
   public ModelListVO listModels(String tenantId, String q, Integer page, Integer pageSize) {
     return modelHandler.listModels(tenantId, q, page, pageSize);
+  }
+
+  /** 列出本企业启用密钥覆盖的全部可用模型，供客户端 bootstrap 使用。 */
+  @Override
+  public List<ModelVO> listCoveredModels(String tenantId) {
+    return modelHandler.listCoveredModels(tenantId);
   }
 
   private ProviderKeyVO doCreate(String tenantId, MemberDO actor, ProviderKeyCreateRequest request) {

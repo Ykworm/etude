@@ -2,7 +2,8 @@
 -- 所有演示账号的密码都是 tako1234（BCrypt，cost 10）。
 -- 注意：脚本开头会重建全部表；只用于全新数据库，不要对已有数据的开发库整脚本执行。
 
-DROP TABLE IF EXISTS tenant_provider_key, sync_log, login_method, virtual_key, department, file_object, doc_content,
+DROP TABLE IF EXISTS client_refresh_token, client_access_token, client_auth_code, client_device,
+  tenant_provider_key, sync_log, login_method, virtual_key, department, file_object, doc_content,
   doc_lock, document, project_member, project, member, tenant CASCADE;
 
 CREATE TABLE tenant (
@@ -167,6 +168,56 @@ CREATE UNIQUE INDEX idx_tenant_provider_key_gateway
   ON tenant_provider_key (provider, gateway_key_id);
 CREATE INDEX idx_tenant_provider_key_tenant
   ON tenant_provider_key (tenant_id, updated_at DESC);
+
+-- 客户端设备登记。令牌与授权码只存 SHA-256 哈希。
+CREATE TABLE client_device (
+  device_id                 varchar(64)  PRIMARY KEY,
+  member_id                 varchar(32)  NOT NULL REFERENCES member (id),
+  tenant_id                 varchar(32)  NOT NULL REFERENCES tenant (id),
+  platform                  varchar(20)  NOT NULL DEFAULT '',
+  status                    varchar(20)  NOT NULL DEFAULT '正常',
+  vk_plaintext_pending      boolean      NOT NULL DEFAULT true,
+  vk_delivered_rotated_at   timestamptz,
+  created_at                timestamptz  NOT NULL DEFAULT now(),
+  last_seen_at              timestamptz  NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_client_device_member ON client_device (member_id);
+
+CREATE TABLE client_auth_code (
+  code_hash       varchar(64)  PRIMARY KEY,
+  member_id       varchar(32)  NOT NULL REFERENCES member (id),
+  tenant_id       varchar(32)  NOT NULL REFERENCES tenant (id),
+  device_id       varchar(64)  NOT NULL,
+  redirect_uri    varchar(512) NOT NULL,
+  code_challenge  varchar(128),
+  expires_at      timestamptz  NOT NULL
+);
+
+CREATE INDEX idx_client_auth_code_expires ON client_auth_code (expires_at);
+
+CREATE TABLE client_access_token (
+  token_hash  varchar(64)  PRIMARY KEY,
+  member_id   varchar(32)  NOT NULL REFERENCES member (id),
+  tenant_id   varchar(32)  NOT NULL REFERENCES tenant (id),
+  device_id   varchar(64)  NOT NULL,
+  expires_at  timestamptz  NOT NULL
+);
+
+CREATE INDEX idx_client_access_token_member ON client_access_token (member_id);
+CREATE INDEX idx_client_access_token_device ON client_access_token (device_id);
+
+CREATE TABLE client_refresh_token (
+  token_hash         varchar(64)  PRIMARY KEY,
+  member_id          varchar(32)  NOT NULL REFERENCES member (id),
+  tenant_id          varchar(32)  NOT NULL REFERENCES tenant (id),
+  device_id          varchar(64)  NOT NULL,
+  access_token_hash  varchar(64)  NOT NULL,
+  expires_at         timestamptz  NOT NULL
+);
+
+CREATE INDEX idx_client_refresh_token_member ON client_refresh_token (member_id);
+CREATE INDEX idx_client_refresh_token_device ON client_refresh_token (device_id);
 
 -- ---------- 种子数据 ----------
 INSERT INTO tenant (id, name, status, mark, version, created_at) VALUES

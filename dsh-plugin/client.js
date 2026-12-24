@@ -79,6 +79,7 @@ window.__ModuleLoader__.load({
           busy: false,
           status: null,
           error: '',
+          selectedModel: '',
         })
         const mounted = useRef(true)
 
@@ -96,6 +97,7 @@ window.__ModuleLoader__.load({
             busy: false,
             status: next !== undefined ? next : prev.status,
             error: '',
+            selectedModel: prev.selectedModel,
             ...(extra || {}),
           }))
         }, [])
@@ -154,9 +156,38 @@ window.__ModuleLoader__.load({
           }
         }, [applyResult, applyError])
 
+        const onBootstrap = useCallback(async () => {
+          setState((prev) => ({ ...prev, busy: true, error: '' }))
+          try {
+            await rpc('bootstrap')
+            const next = await rpc('status')
+            applyResult(next)
+          } catch (error) {
+            applyError(error)
+          }
+        }, [applyResult, applyError])
+
+        const onSetDefault = useCallback(async () => {
+          setState((prev) => ({ ...prev, busy: true, error: '' }))
+          try {
+            const next = await rpc('setDefaultModel', { model: state.selectedModel })
+            applyResult(next)
+          } catch (error) {
+            applyError(error)
+          }
+        }, [applyResult, applyError, state.selectedModel])
+
         const status = state.status
         const loggedIn = !!(status && status.loggedIn)
         const user = status && status.user ? status.user : null
+        const workspace = status && status.workspace ? status.workspace : null
+        const models = workspace && Array.isArray(workspace.models) ? workspace.models : []
+        const selectedModel =
+          state.selectedModel ||
+          (workspace && workspace.defaultModel && workspace.defaultModel.provider === 'tako-j'
+            ? workspace.defaultModel.model
+            : models[0] && models[0].id) ||
+          ''
 
         return h(
           'div',
@@ -197,6 +228,24 @@ window.__ModuleLoader__.load({
                         'div',
                         { style: { fontSize: '13px', opacity: 0.75 } },
                         `访问令牌有效期至 ${formatTime(status.expiresAt)}${status.expired ? '（已过期，可刷新）' : ''}`,
+                      )
+                    : null,
+                  workspace
+                    ? h(
+                        'div',
+                        { style: { fontSize: '13px', opacity: 0.75, marginTop: '8px' } },
+                        `网关 ${workspace.gatewayUrl || '—'} · 模型 ${models.length} 个${
+                          workspace.virtualKey && workspace.virtualKey.name
+                            ? ' · 虚拟 Key ' + workspace.virtualKey.name
+                            : ''
+                        }`,
+                      )
+                    : null,
+                  status.workspaceError
+                    ? h(
+                        'div',
+                        { style: { fontSize: '13px', color: '#dc2626', marginTop: '8px' } },
+                        status.workspaceError,
                       )
                     : null,
                 )
@@ -241,6 +290,18 @@ window.__ModuleLoader__.load({
                   '刷新令牌',
                 )
               : null,
+            loggedIn
+              ? h(
+                  'button',
+                  {
+                    type: 'button',
+                    onClick: onBootstrap,
+                    disabled: state.busy,
+                    style: buttonStyle(state.busy),
+                  },
+                  '同步配置',
+                )
+              : null,
             h(
               'button',
               {
@@ -252,6 +313,42 @@ window.__ModuleLoader__.load({
               '刷新状态',
             ),
           ),
+          loggedIn && models.length > 0
+            ? h(
+                'div',
+                { style: { marginTop: '16px', display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' } },
+                h(
+                  'select',
+                  {
+                    value: selectedModel,
+                    disabled: state.busy,
+                    onChange: (event) =>
+                      setState((prev) => ({ ...prev, selectedModel: event.target.value })),
+                    style: { padding: '8px 10px', fontSize: '14px', borderRadius: '8px' },
+                  },
+                  models.map((model) =>
+                    h('option', { key: model.id, value: model.id }, model.name || model.id),
+                  ),
+                ),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    onClick: onSetDefault,
+                    disabled: state.busy || !selectedModel,
+                    style: buttonStyle(state.busy || !selectedModel),
+                  },
+                  '用 tako-j 模型作为默认',
+                ),
+                workspace && workspace.defaultModel
+                  ? h(
+                      'span',
+                      { style: { fontSize: '12px', opacity: 0.65 } },
+                      `当前默认 ${workspace.defaultModel.provider}/${workspace.defaultModel.model}`,
+                    )
+                  : null,
+              )
+            : null,
           state.error
             ? h(
                 'p',

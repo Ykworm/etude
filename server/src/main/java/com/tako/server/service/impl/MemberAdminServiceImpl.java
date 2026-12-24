@@ -357,6 +357,7 @@ public class MemberAdminServiceImpl implements MemberAdminService {
       support.cleanupGatewayKey(created.id());
       throw e;
     }
+    support.markVirtualKeyPlaintextPending(memberId);
     MemberRow row = memberMapper.selectRow(tenantId, memberId);
     return support.toMemberVO(row, null, row.getVersion(), null);
   }
@@ -449,6 +450,7 @@ public class MemberAdminServiceImpl implements MemberAdminService {
       throw new BusinessException(
           ErrorCodes.GATEWAY_MISMATCH, 502, "网关返回结果与本地校验不一致（需补偿）");
     }
+    support.markVirtualKeyPlaintextPending(memberId);
     MemberRow row = memberMapper.selectRow(tenantId, memberId);
     return support.toMemberVO(row, newValue, row.getVersion(), null);
   }

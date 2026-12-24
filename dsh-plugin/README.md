@@ -3,7 +3,7 @@
 给 DSH 用的 tako-j 插件，第一版先放在本 worktree 里，后面再拆成独立仓库。
 
 - 设计/讨论：`docs/09-DSH客户端登录/讨论.md`、`docs/09-DSH客户端登录/方案.md`
-- 当前状态：登录流程第一版 —— 面板点「登录 tako-j」→ 拉起浏览器登录网页 → 确认授权 → 回环回调 → 换令牌 → 存 macOS 钥匙串；支持退出登录、刷新令牌。
+- 当前状态：登录后会拉 bootstrap，把虚拟 Key 写入 DSH 凭据 `TAKO_VIRTUAL_KEY`，并热注册 `tako-j` 模型路由。默认模型不自动切换，需在面板里点「用 tako-j 模型作为默认」。
 - 登录流程（Host 半 `index.js`）：
   1. 从钥匙串（service `tako-j-login`，account `device`）取设备 ID，没有就生成 UUID 存进去
   2. 生成 PKCE（S256）的 `code_verifier` / `code_challenge` 和随机 `state`
@@ -12,10 +12,11 @@
   5. 用户登录并在网页确认授权后，浏览器跳回 `127.0.0.1:<port>/callback?code=ac_…&state=…`
   6. Host 半校验 `state` 后调 `POST /api/client/auth/token`（授权码 + deviceId + code_verifier）
   7. 拿到 `accessToken` / `refreshToken` 后整条 JSON 存进钥匙串（account `session`），不写明文文件
-  8. 退出登录调 `POST /api/client/auth/logout` 并删除钥匙串里的 session（device 保留）
+  8. 用访问令牌拉 `GET /api/client/bootstrap`。虚拟 Key 明文只在登录后首次与轮换后下发；插件把拿到的值写入 `TAKO_VIRTUAL_KEY`，后续 `value` 为 `null` 时沿用已存凭据，并注册 `tako-j` provider
+  9. 退出登录调 `POST /api/client/auth/logout`，删除钥匙串里的 session（device 保留），并注销 provider、清掉 `TAKO_VIRTUAL_KEY`
 - 存储：macOS 登录钥匙串（通过 `/usr/bin/security` 存取，读写不弹框）；其他平台暂未实现
 - 配置：默认 `serverUrl=http://127.0.0.1:8090`、`webUrl=http://127.0.0.1:5174`，可用环境变量 `TAKO_SERVER_URL` / `TAKO_WEB_URL` 或 cordis 配置覆盖
-- 给其他插件的服务：Host 半 `ctx.provide('takoAuth', { status, login, logout, refresh, getAccessToken })`；Client 半走 RPC 通道 `/tako-j-auth`（方法 `status` / `login` / `logout` / `refresh` / `accessToken`）
+- 给其他插件的服务：Host 半 `ctx.provide('takoAuth', { status, login, logout, refresh, getAccessToken, syncWorkspace, setDefaultModel })`；Client 半走 RPC 通道 `/tako-j-auth`（方法 `status` / `login` / `logout` / `refresh` / `accessToken` / `bootstrap` / `setDefaultModel`）
 - 文件：
   - `package.json`：`dsh.bundle.patch` + `dsh.client` 声明；`engines.dsh` 对齐本机 DSH `^0.3.0-rc.5`
   - `cordis.patch.yml`：把 `tako-j-plugin` 插进 profile
